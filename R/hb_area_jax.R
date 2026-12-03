@@ -270,6 +270,7 @@
   vardir = NULL,
   trials = NULL,
   exposure = NULL,
+  households = NULL,
   me = NULL,
   engine = jax_engine(),
   sb_info = NULL,
@@ -350,6 +351,14 @@
     W_sar = if (spatial == "sar") W_obj$W_mat else NULL,
     benchmark = FALSE
   )
+  if (family == "extbeta") {
+    run_args$households <- as.numeric(households)
+    # uniform prior of the paper; "lognormal" (that of tipsae) is a developer option for
+    # benchmarks/validation/extbeta_lambda_prior.R
+    run_args$extbeta_lambda_prior <- match.arg(
+      getOption("fastsae.extbeta_lambda_prior", "uniform"), c("uniform", "lognormal")
+    )
+  }
   run_args <- c(run_args, .me_jax_args(me, colnames(X_mat)))
   if (family == "nbinomial" && !is.null(vardir_num)) {
     # Two stages, as the INLA engine: the size of each area from the posterior mean of
@@ -384,6 +393,13 @@
   df_hb$ci_upper <- as.numeric(fit_py$hb_ci_upper)
   df_hb$random_effect <- as.numeric(fit_py$rand_eff_mean)
   df_hb <- .hb_aux_columns(df_hb, family, y, vardir, trials, exposure, beta_phi = run_args$beta_phi)
+  if (family == "extbeta") {
+    df_hb$households <- households
+    df_hb$mu <- as.numeric(fit_py$extbeta$mu)
+    # posterior means of the probabilities of a 0 and a 1; NA for domains without a direct estimate
+    df_hb$p0 <- ifelse(is.nan(fit_py$extbeta$p0), NA_real_, as.numeric(fit_py$extbeta$p0))
+    df_hb$p1 <- ifelse(is.nan(fit_py$extbeta$p1), NA_real_, as.numeric(fit_py$extbeta$p1))
+  }
 
   hyper <- fit_py$hyperparameters
   if (!is.null(me)) names(hyper) <- .me_rename(names(hyper), me$cov)
@@ -420,6 +436,7 @@
     phi = hyper$phi,
     rho = hyper$rho_spatial,
     rho_time = hyper$rho_t,
+    lambda = hyper$lambda,
     measurement_error = measurement_error,
     goodness = c(
       DIC = as.numeric(fit_py$dic), pD = as.numeric(fit_py$p_dic),

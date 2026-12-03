@@ -483,6 +483,33 @@ rh <- tm[tm$engine != "inla", ]
   `r dec(max(rh$rhat_max[rh$engine != "tipsae"], na.rm = TRUE), 3)`.
   `r if (any(rh$engine == "tipsae")) { tr <- rh[rh$engine == "tipsae", ]; worst <- tr[which.max(tr$rhat_max), ]; sprintf("Untuk tipsae nilainya %s (pada $D = %s$ di %s)%s.", dec(worst$rhat_max, 3), fmt_n(worst$n), worst$machine, if (worst$rhat_max > 1.05) ", di atas ambang lazim 1,05, sehingga panjang rantai bawaannya belum cukup pada ukuran itu" else "") } else ""`
 
+## Extended Beta: hanya JAX
+
+`family = "extbeta"` mengestimasi model Extended Beta dari De Nicolò, Fabrizi dan Gardini
+(2024), yaitu model `likelihood = "ExtBeta"` di tipsae, untuk proporsi yang estimasi
+langsungnya bisa bernilai 0 atau 1 (misalnya tingkat kemiskinan di area yang semua rumah
+tangga sampelnya miskin, atau tidak ada satu pun). Estimasi seperti itu diperlakukan sebagai
+tersensor: peluangnya bergantung pada rata-rata $\mu_d$, banyaknya rumah tangga sampel $m_d$,
+dan satu parameter $\lambda$ untuk ketergantungan antarrumah tangga. Bagian Beta mengambil
+presisinya dari ukuran sampel efektif, $\phi_d = n_d - 1$.
+
+```r
+fit <- hb_area(y ~ x1 + x2, data = d, family = "extbeta",
+               trials = "n_eff", households = "m",
+               engine = jax_engine())
+fit$lambda                     # ketergantungan antarrumah tangga
+fit$df_hb[, c("hb", "mu", "p0", "p1")]
+```
+
+INLA tidak punya *likelihood* ini, dan *support* $\lambda$ bergantung pada rata-rata semua
+area tersampel, sehingga `inla_engine()` berhenti dengan pesan kesalahan. Pada lima data simulasi
+berisi 60 area, rata-rata posteriornya sesuai dengan tipsae dalam selisih 0,006 (0,06
+simpangan baku posterior tipsae) dan $\lambda$ dalam selisih 0,001 bila keduanya memakai
+prior tipsae untuk $\lambda$ (`benchmarks/validation/extbeta_tipsae.R`). `hb_area()` memakai
+prior uniform dari paper; prior ini menggeser estimasi paling banyak 0,008 (0,18 simpangan
+baku), dan dalam simulasi kedua prior sama akuratnya
+(`benchmarks/validation/extbeta_lambda_prior.R`).
+
 ## Memakai GPU
 
 ```r

@@ -250,6 +250,7 @@ utils::globalVariables(c("density", ".data"))
     gaussian = "difference",
     binomial = "logit",
     beta = "logit",
+    extbeta = "logit",
     "ratio" # poisson, nbinomial, gamma
   )
 }

@@ -120,6 +120,36 @@ def horseshoe_shrinkage(tau, lam, c2, xp=np):
     lam_tilde = xp.sqrt(c2) * lam / xp.sqrt(c2 + tau ** 2 * lam ** 2)
     return lam_tilde, 1.0 / (1.0 + (tau * lam_tilde) ** 2)
 
+def extbeta_lambda(mu_obs, lam_star, xp=np):
+    """Extended Beta (De Nicolo, Fabrizi & Gardini, 2024, Sec. 4.1): lambda on its support
+    [lambda_L, 1], lambda_L = max(0, max_d (2 mu_d - 1) / mu_d) over the sampled areas, from
+    lam_star in (0, 1), as tipsae does. The bound keeps 1 + mu_d (lambda - 2) >= 0 in every area."""
+    lam_low = xp.maximum(0.0, xp.max((2.0 * mu_obs - 1.0) / mu_obs))
+    return lam_low + (1.0 - lam_low) * lam_star
+
+
+def extbeta_log_p01(mu, lam, m, xp=np):
+    """Log probabilities of a direct estimate equal to 0 and to 1 under the Extended Beta
+    model with m sampled households (Eqs. 5-6 of De Nicolo et al., 2024):
+    p0 = [1 + mu (lambda - 2)]^(m - 1) / (1 - mu)^(m - 2), p1 = mu lambda^(m - 1)."""
+    log_p0 = ((m - 1.0) * xp.log(xp.maximum(1.0 + mu * (lam - 2.0), 1e-30))
+              - (m - 2.0) * xp.log1p(-mu))
+    log_p1 = xp.log(mu) + (m - 1.0) * xp.log(xp.maximum(lam, 1e-30))
+    return log_p0, log_p1
+
+
+def extbeta_loglik(y, mu, lam, m, phi, betaln, xp=np):
+    """Pointwise log-likelihood of the Extended Beta model: point masses p0 at 0 and p1 at 1,
+    and (1 - p0 - p1) Beta(mu phi, (1 - mu) phi) in between (Eq. 4 of De Nicolo et al., 2024)."""
+    log_p0, log_p1 = extbeta_log_p01(mu, lam, m, xp=xp)
+    log_rest = xp.log(xp.maximum(1.0 - xp.exp(log_p0) - xp.exp(log_p1), 1e-30))
+    y_in = xp.clip(y, 1e-6, 1.0 - 1e-6)
+    a = xp.maximum(mu * phi, 1e-4)
+    b = xp.maximum((1.0 - mu) * phi, 1e-4)
+    log_beta = (a - 1.0) * xp.log(y_in) + (b - 1.0) * xp.log1p(-y_in) - betaln(a, b)
+    return xp.where(y <= 0.0, log_p0, xp.where(y >= 1.0, log_p1, log_rest + log_beta))
+
+
 def init_coefficients_at_zero(site=None, init_to_median=None, values=None):
     """NumPyro init strategy: coefficients at 0, the sites in `values` at the given
     values, every other site at its prior median. The median of 15 prior draws of an
@@ -302,7 +332,7 @@ _DIAG_SCALARS = (
     ("sigma2_t", "sigma2_t"), ("sigma2_st", "sigma2_st"), ("sigma2_subarea", "sigma2_subarea"), ("sigma2_e", "sigma2_e"),
     ("phi_est", "phi"), ("rho_spatial", "rho_spatial"), ("rho_t", "rho_t"), ("nu_u", "nu"),
     ("tau_horseshoe", "tau_horseshoe"), ("alpha_dispersion", "alpha_dispersion"),
-    ("shape_param", "shape_param"), ("phi_beta", "phi_beta"),
+    ("shape_param", "shape_param"), ("phi_beta", "phi_beta"), ("lambda_eb", "lambda"),
 )
 
 def ebfmi(energy):
@@ -383,6 +413,8 @@ def fit_numpyro_hb(
     W_sar=None,
     nb_size=None,
     beta_phi=None,
+    households=None,
+    extbeta_lambda_prior="uniform",
     me_cols=None,
     me_group=None,
     me_w=None,
@@ -522,6 +554,17 @@ def fit_numpyro_hb(
     beta_phi_np = np.asarray(beta_phi, dtype=np.float64)[obs_idx] if (family == "beta" and beta_phi is not None) else None
     beta_phi_obs = jnp.asarray(beta_phi_np, dtype=jnp.float32) if beta_phi_np is not None else None
 
+    # Extended Beta: sampled households m_d and the known Beta precision phi_d = n_eff,d - 1
+    # of each sampled area (De Nicolo et al., 2024, Sec. 4.1, F_d = n_eff,d - 1)
+    eb_m_np = eb_phi_np = None
+    eb_m_obs = eb_phi_obs = None
+    if family == "extbeta":
+        eb_m_np = np.asarray(households, dtype=np.float64)[obs_idx]
+        eb_phi_np = np.maximum(trials_np[obs_idx].astype(np.float64) - 1.0, 1.0)
+        eb_m_obs = jnp.asarray(eb_m_np, dtype=jnp.float32)
+        eb_phi_obs = jnp.asarray(eb_phi_np, dtype=jnp.float32)
+    from jax.scipy.special import betaln as jbetaln
+
     # Gamma with vardir: known shape y^2 / vardir per area (INLA's scale; 1 when invalid)
     gamma_shape_np = None
     gamma_shape_obs = None
@@ -560,7 +603,7 @@ def fit_numpyro_hb(
             # a wider one let chains drift with the area effects on the centred scale)
             beta_scale = np.sqrt(1000.0) / y_s
         else:
-            beta_scale = 2.5 if family in ("beta", "binomial") else 10.0
+            beta_scale = 2.5 if family in ("beta", "extbeta", "binomial") else 10.0
         if prior_beta == "horseshoe" and len(pen_idx) > 0:
             # Regularized Horseshoe (Finnish Horseshoe) prior (Carvalho et al. 2010; Piironen & Vehtari 2017)
             # Penalized coefficients: every column except the intercept (if any)
@@ -754,7 +797,7 @@ def fit_numpyro_hb(
             rand_total = rand_total + u_st
 
         eta_raw = linpred_fixed + rand_total
-        eta = jnp.clip(eta_raw, -8.0, 8.0) if family in ("beta", "binomial") else eta_raw
+        eta = jnp.clip(eta_raw, -8.0, 8.0) if family in ("beta", "extbeta", "binomial") else eta_raw
         # Only S x N sites that are not derivable from others are recorded (each is kept on
         # the device for every draw): linear_pred = link(hb_est) is computed after sampling.
         numpyro.deterministic("rand_eff", rand_total)
@@ -806,6 +849,28 @@ def fit_numpyro_hb(
             b = jnp.maximum((1.0 - p[obs_idx]) * phi_beta, 1e-4)
             y_obs_clipped = jnp.clip(y_obs, 1e-5, 1.0 - 1e-5)
             numpyro.sample("y_obs", dist.Beta(a, b), obs=y_obs_clipped)
+
+        elif family == "extbeta":
+            # Extended Beta (De Nicolo, Fabrizi & Gardini, 2024): censoring probabilities of
+            # 0 and 1 from mu_d, the households m_d and one lambda; the area parameter is the
+            # expectation theta_d = (1 - p0 - p1) mu_d + p1 (Eq. 7) for sampled areas and
+            # mu_d for the others (Sec. 4.1.3)
+            mu = jax.nn.sigmoid(eta)
+            mu_o = mu[obs_idx]
+            lam_star = numpyro.sample("lambda_star", dist.Uniform(0.0, 1.0))
+            if extbeta_lambda_prior == "lognormal":
+                # tipsae: lambda_star ~ lognormal(0, 1) truncated to (0, 1)
+                numpyro.factor("lambda_star_prior", dist.LogNormal(0.0, 1.0).log_prob(lam_star))
+            lam = extbeta_lambda(mu_o, lam_star, xp=jnp)
+            numpyro.deterministic("lambda_eb", lam)
+            numpyro.deterministic("mu_eb", mu)
+            log_p0, log_p1 = extbeta_log_p01(mu_o, lam, eb_m_obs, xp=jnp)
+            p0 = jnp.exp(log_p0)
+            p1 = jnp.exp(log_p1)
+            numpyro.deterministic("hb_est", mu.at[obs_idx].set((1.0 - p0 - p1) * mu_o + p1))
+            numpyro.factor("y_obs", jnp.sum(
+                extbeta_loglik(y_obs, mu_o, lam, eb_m_obs, eb_phi_obs, jbetaln, xp=jnp)
+            ))
 
         elif family == "nbinomial":
             if nb_size_obs is not None:
@@ -1023,8 +1088,10 @@ def fit_numpyro_hb(
     # Linear predictor on the link scale, recovered from hb_est = inverse_link(eta)
     if family == "gaussian":
         linpred_mean = hb_mean
-    elif family in ("beta", "binomial"):
-        p64 = np.clip(hb_samples.astype(np.float64), 1e-12, 1.0 - 1e-12)
+    elif family in ("beta", "binomial", "extbeta"):
+        # Extended Beta: the linear predictor is logit(mu), not logit(theta)
+        p_src = samples["mu_eb"] if family == "extbeta" else hb_samples
+        p64 = np.clip(np.asarray(p_src, dtype=np.float64), 1e-12, 1.0 - 1e-12)
         linpred_mean = np.mean(np.log(p64) - np.log1p(-p64), axis=0)
     else:
         linpred_mean = np.mean(np.log(np.maximum(hb_samples.astype(np.float64), 1e-300)), axis=0)
@@ -1061,6 +1128,8 @@ def fit_numpyro_hb(
         hyperparams["rho_t"] = float(np.mean(samples["rho_t"]))
     if "alpha_dispersion" in samples:
         hyperparams["alpha_dispersion"] = float(np.mean(samples["alpha_dispersion"]))
+    if "lambda_eb" in samples:
+        hyperparams["lambda"] = float(np.mean(samples["lambda_eb"]))
     if "shape_param" in samples:
         hyperparams["shape_param"] = float(np.mean(samples["shape_param"]))
     if "phi_beta" in samples:
@@ -1138,6 +1207,16 @@ def fit_numpyro_hb(
         a_mean = np.maximum(p_mean * phi_mean, 1e-4)
         b_mean = np.maximum((1.0 - p_mean) * phi_mean, 1e-4)
         ll_mean = (a_mean - 1.0) * np.log(y_val_clip) + (b_mean - 1.0) * np.log(1.0 - y_val_clip) - betaln(a_mean, b_mean)
+    elif family == "extbeta":
+        from scipy.special import betaln
+        mu_post = np.asarray(samples["mu_eb"], dtype=np.float64)[:, obs_idx]
+        lam_post = np.asarray(samples["lambda_eb"], dtype=np.float64)[:, None]
+        y64 = y_obs_val.astype(np.float64)
+        ll = extbeta_loglik(y64, mu_post, lam_post, eb_m_np, eb_phi_np, betaln)
+        # plug-in at the posterior means, lambda kept on its support given mean mu
+        mu_mean = np.mean(mu_post, axis=0)
+        lam_mean = max(float(np.mean(lam_post)), float(np.max((2.0 * mu_mean - 1.0) / mu_mean)), 0.0)
+        ll_mean = extbeta_loglik(y64, mu_mean, lam_mean, eb_m_np, eb_phi_np, betaln)
     elif family == "nbinomial":
         from scipy.special import gammaln
         rate_post = np.clip(hb_samples[:, obs_idx], 1e-6, 1e8)
@@ -1173,6 +1252,20 @@ def fit_numpyro_hb(
     else:
         ll = np.zeros((S_total, len(obs_idx)))
         ll_mean = np.zeros(len(obs_idx))
+
+    # Extended Beta: posterior means of mu_d (every row) and of p0_d, p1_d (sampled rows)
+    extbeta_summary = None
+    if family == "extbeta":
+        log_p0_s, log_p1_s = extbeta_log_p01(mu_post, lam_post, eb_m_np)
+        p0_mean = np.full(N, np.nan)
+        p1_mean = np.full(N, np.nan)
+        p0_mean[obs_idx] = np.mean(np.exp(log_p0_s), axis=0)
+        p1_mean[obs_idx] = np.mean(np.exp(log_p1_s), axis=0)
+        extbeta_summary = {
+            "mu": np.mean(np.asarray(samples["mu_eb"], dtype=np.float64), axis=0),
+            "p0": p0_mean,
+            "p1": p1_mean,
+        }
 
     lppd = float(np.sum(logsumexp(ll, axis=0) - np.log(S_total)))
     p_waic = float(np.sum(np.var(ll, axis=0, ddof=1)))
@@ -1214,6 +1307,7 @@ def fit_numpyro_hb(
         "area_ci_lower": area_ci_lower,
         "area_ci_upper": area_ci_upper,
         "shrinkage_weights": shrinkage_weights,
+        "extbeta": extbeta_summary,
         "rhat_max": rhat_max,
         "diagnostics": diag_table,
         "trace": diag_trace,

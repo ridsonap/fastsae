@@ -29,7 +29,7 @@ fake_backend <- function(env, hyper = list(sigma2_u = 0.2, phi = 0.4)) {
     n <- nrow(X)
     S <- 200
     set.seed(3)
-    centre <- if (args$family %in% c("binomial", "beta")) stats::plogis(drop(X %*% rep(0.3, ncol(X)))) else 1 + 0.5 * X[, ncol(X)]
+    centre <- if (args$family %in% c("binomial", "beta", "extbeta")) stats::plogis(drop(X %*% rep(0.3, ncol(X)))) else 1 + 0.5 * X[, ncol(X)]
     draws <- matrix(rep(centre, each = S), S, n) * exp(matrix(stats::rnorm(S * n, sd = 0.05), S, n))
     list(
       beta_mean = rep(0.5, ncol(X)), beta_sd = rep(0.1, ncol(X)),
@@ -41,6 +41,9 @@ fake_backend <- function(env, hyper = list(sigma2_u = 0.2, phi = 0.4)) {
       hyperparameters = hyper,
       dic = 10, p_dic = 3, waic = 11, p_waic = 3.5,
       device_used = "cpu", rhat_max = 1.01, shrinkage_weights = NULL,
+      extbeta = if (args$family == "extbeta") {
+        list(mu = colMeans(draws), p0 = ifelse(is.na(y), NaN, 0.2), p1 = ifelse(is.na(y), NaN, 0.05))
+      },
       hb_draws = draws
     )
   })
@@ -98,6 +101,94 @@ test_that("engine constructors validate their settings", {
 
   expect_match(printed(jax_engine()), "JAX engine")
   expect_match(printed(eng), "control.compute")
+})
+
+# Extended Beta data (De Nicolo, Fabrizi & Gardini, 2024, Eqs. 4-7): direct estimates
+# with zeros and ones, effective sample size n and m sampled households
+sim_extbeta_df <- function(D = 40, lambda_star = 0.5, n_oos = 4, seed = 5) {
+  set.seed(seed)
+  x <- rnorm(D)
+  mu <- plogis(-1 + 0.8 * x + rnorm(D, 0, 0.3))
+  m <- sample(4:12, D, replace = TRUE)
+  obs <- seq_len(D) > n_oos
+  lam_low <- max(0, max((2 * mu[obs] - 1) / mu[obs]))
+  lambda <- lam_low + (1 - lam_low) * lambda_star
+  p1 <- mu * lambda^(m - 1)
+  p0 <- (1 + mu * (lambda - 2))^(m - 1) / (1 - mu)^(m - 2)
+  phi <- 2 * m - 1
+  u <- runif(D)
+  y <- ifelse(u < p0, 0, ifelse(u < p0 + p1, 1, stats::rbeta(D, mu * phi, (1 - mu) * phi)))
+  y[!obs] <- NA
+  data.frame(area = seq_len(D), y = y, x = x, n = 2 * m, m = m, lambda = lambda)
+}
+
+test_that("family = 'extbeta' validates its inputs before fitting", {
+  d <- sim_extbeta_df()
+  eb <- function(data = d, ...) {
+    args <- utils::modifyList(
+      list(formula = y ~ x, data = data, family = "extbeta", trials = "n", households = "m",
+           engine = "jax", print_result = FALSE),
+      list(...)
+    )
+    do.call(hb_area, args)
+  }
+  expect_error(eb(engine = "inla"), "jax_engine")
+  expect_error(eb(engine = inla_engine()), "jax_engine")
+  expect_error(
+    hb_area(y ~ x, data = d, family = "beta", trials = "n", households = "m", print_result = FALSE),
+    "extbeta"
+  )
+  d$v <- 0.01
+  expect_error(eb(vardir = "v"), "cannot be used")
+  expect_error(eb(trials = NULL), "needs .*trials")
+  expect_error(eb(households = NULL), "needs .*households")
+  expect_error(eb(data = transform(d, m = as.character(m))), "numeric")
+  expect_error(eb(data = transform(d, y = NA_real_)), "at least one")
+  expect_error(eb(data = transform(d, y = ifelse(area == 10, 1.2, y))), "\\[0, 1\\]")
+  expect_error(eb(data = transform(d, n = ifelse(area == 10, 0, n))), "trials.*1 invalid")
+  expect_error(eb(data = transform(d, m = ifelse(area == 10, 2.5, m))), "whole numbers.*1 invalid")
+  expect_error(eb(data = transform(d, m = ifelse(area == 10, 0, m))), "whole numbers")
+  one <- transform(d, m = ifelse(area == 10, 1, m), y = ifelse(area == 10, 0.4, y))
+  expect_error(eb(data = one), "one household")
+})
+
+test_that("engine = 'jax' passes the households of an extbeta model and reports lambda", {
+  env <- new.env()
+  local_fake_backend(env, hyper = list(sigma2_u = 0.2, lambda = 0.62))
+  d <- sim_extbeta_df()
+  # domains without a direct estimate need neither trials nor households
+  d$n[1] <- NA
+  d$m[1] <- NA
+  obs <- !is.na(d$y)
+  fit <- hb_area(y ~ x,
+    data = d, domain = "area", family = "ExtBeta", trials = "n", households = "m",
+    engine = "jax", print_result = FALSE
+  )
+  expect_equal(env$args$family, "extbeta")
+  expect_equal(env$args$households, d$m)
+  expect_equal(env$args$trials, d$n)
+  expect_equal(env$args$extbeta_lambda_prior, "uniform")
+  expect_equal(fit$family, "extbeta")
+  expect_equal(fit$lambda, 0.62)
+  h <- fit$df_hb
+  expect_true(all(c("trials", "precision", "households", "mu", "p0", "p1") %in% names(h)))
+  expect_equal(h$precision[obs], d$n[obs] - 1)
+  expect_equal(h$households, d$m)
+  expect_true(all(is.na(h$p0[!obs]) & is.na(h$p1[!obs])))
+  expect_equal(h$p0[obs], rep(0.2, sum(obs)))
+  expect_match(printed(fit), "Extended Beta dependence \\(lambda\\): 0.62")
+  expect_match(fit$model, "HB-EXTBETA")
+
+  # developer option for the prior study (benchmarks/validation/extbeta_lambda_prior.R)
+  op <- options(fastsae.extbeta_lambda_prior = "lognormal")
+  on.exit(options(op), add = TRUE)
+  hb_area(y ~ x, data = d, family = "extbeta", trials = "n", households = "m", engine = "jax", print_result = FALSE)
+  expect_equal(env$args$extbeta_lambda_prior, "lognormal")
+  options(fastsae.extbeta_lambda_prior = "gamma")
+  expect_error(
+    hb_area(y ~ x, data = d, family = "extbeta", trials = "n", households = "m", engine = "jax", print_result = FALSE),
+    "should be one of"
+  )
 })
 
 test_that("engine strings map to default engine objects", {
@@ -805,4 +896,134 @@ test_that("engine = 'jax' reports sigma2_st with its diagnostics and uses target
   expect_true("sigma2_st" %in% fit$hyperpar$Parameter)
   expect_true("sigma2_st" %in% fit$mcmc_diagnostics$parameter)
   expect_true("sigma2_st" %in% dimnames(fit$trace)$parameter)
+})
+
+test_that("the Extended Beta probabilities and log-likelihood follow De Nicolo et al. (2024)", {
+  skip_if_no_numpyro()
+  py <- reticulate::import_from_path("hb_area_numpyro", system.file("python", package = "fastsae"))
+  np <- reticulate::import("numpy", convert = FALSE)
+  mu <- c(0.1, 0.35, 0.6)
+  m <- c(2, 5, 12)
+  # lambda = mu: independent households, p0 = (1 - mu)^m and p1 = mu^m (Sec. 4.1)
+  lp <- lapply(reticulate::py_to_r(py$extbeta_log_p01(np$array(mu), np$array(mu), np$array(m))), as.numeric)
+  expect_equal(exp(lp[[1]]), (1 - mu)^m, tolerance = 1e-10)
+  expect_equal(exp(lp[[2]]), mu^m, tolerance = 1e-10)
+  # lambda on [lambda_L, 1], lambda_L = max(0, max (2 mu - 1) / mu)
+  lam_low <- max(0, max((2 * mu - 1) / mu))
+  expect_equal(py$extbeta_lambda(np$array(mu), 0), lam_low, tolerance = 1e-10)
+  expect_equal(py$extbeta_lambda(np$array(mu), 1), 1, tolerance = 1e-10)
+  lam <- py$extbeta_lambda(np$array(mu), 0.4)
+  # point masses at 0 and 1, Beta(mu phi, (1 - mu) phi) in between
+  p0 <- (1 + mu * (lam - 2))^(m - 1) / (1 - mu)^(m - 2)
+  p1 <- mu * lam^(m - 1)
+  phi <- c(3, 9, 23)
+  y <- c(0, 1, 0.45)
+  ref <- c(log(p0[1]), log(p1[2]), log(1 - p0[3] - p1[3]) + stats::dbeta(0.45, mu[3] * phi[3], (1 - mu[3]) * phi[3], log = TRUE))
+  sp <- reticulate::import("scipy.special", convert = FALSE)
+  ll <- as.numeric(reticulate::py_to_r(py$extbeta_loglik(np$array(y), np$array(mu), lam, np$array(m), np$array(phi), sp$betaln)))
+  expect_equal(ll, ref, tolerance = 1e-8)
+})
+
+test_that("engine = 'jax' fits the Extended Beta model end to end", {
+  skip_if_no_numpyro()
+  d <- sim_extbeta_df(D = 60)
+  expect_true(any(d$y == 0, na.rm = TRUE) && any(d$y > 0 & d$y < 1, na.rm = TRUE))
+  fit <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "extbeta", trials = "n", households = "m",
+    engine = jax_eng, print_result = FALSE
+  ))
+  h <- fit$df_hb
+  obs <- !is.na(d$y)
+  expect_true(all(h$hb > 0 & h$hb < 1))
+  # areas without a direct estimate: theta = mu (Sec. 4.1.3)
+  expect_equal(h$hb[!obs], h$mu[!obs], tolerance = 1e-5)
+  expect_true(all(h$p0[obs] > 0 & h$p0[obs] + h$p1[obs] < 1))
+  expect_true(fit$lambda >= max(0, max((2 * h$mu[obs] - 1) / h$mu[obs])) - 0.05 && fit$lambda <= 1)
+  expect_lt(abs(fit$lambda - d$lambda[1]), 0.1)
+  expect_true("lambda" %in% fit$mcmc_diagnostics$parameter)
+  expect_true(all(is.finite(fit$goodness)))
+
+  # posterior self-benchmarking on the logit scale
+  fit_bm <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "extbeta", trials = "n", households = "m",
+    engine = jax_eng, self_benchmark = TRUE, benchmark_weight = "n", print_result = FALSE
+  ))
+  expect_equal(fit_bm$benchmark_summary$discrepancy, 0, tolerance = 1e-6)
+})
+
+test_that("engine = 'jax' combines the Extended Beta likelihood with spatial and temporal effects", {
+  skip_if_no_numpyro()
+  d <- sim_extbeta_df(D = 30, n_oos = 2)
+  fit_sp <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "extbeta", trials = "n", households = "m",
+    spatial = "bym2", W = chain_W(30), engine = jax_eng, print_result = FALSE
+  ))
+  expect_false(is.null(fit_sp$phi))
+  expect_true(all(fit_sp$df_hb$hb > 0 & fit_sp$df_hb$hb < 1))
+
+  panel <- do.call(rbind, lapply(1:3, function(t) transform(sim_extbeta_df(D = 15, n_oos = 1, seed = t), year = t)))
+  fit_t <- quiet_mcmc(hb_area(y ~ x,
+    data = panel, domain = "area", time = "year", family = "extbeta", trials = "n",
+    households = "m", temporal = "ar1", engine = jax_eng, print_result = FALSE
+  ))
+  expect_false(is.null(fit_t$rho_time))
+  expect_true("time" %in% names(fit_t$df_hb))
+  expect_true(all(is.finite(fit_t$df_hb$hb)))
+})
+
+test_that("engine = 'jax' passes covariates measured with error of an extbeta model with the households", {
+  env <- new.env()
+  local_fake_backend(env, hyper = list(sigma2_u = 0.2, lambda = 0.6, `mu_x[1]` = 0, `sigma2_x[1]` = 1))
+  d <- sim_extbeta_df()
+  d$vx <- 0.2
+  fit <- hb_area(y ~ x,
+    data = d, domain = "area", family = "extbeta", trials = "n", households = "m",
+    var_x = c(x = "vx"), engine = "jax", print_result = FALSE
+  )
+  expect_equal(env$args$households, d$m)
+  expect_equal(env$args$me_cols, list(1L))
+  expect_equal(env$args$me_model, "structural")
+  expect_equal(fit$measurement_error$covariates, "x")
+  expect_equal(unname(fit$measurement_error$sigma2_x), 1)
+  expect_equal(fit$lambda, 0.6)
+})
+
+test_that("engine = 'jax' corrects the attenuation of an Extended Beta coefficient", {
+  skip_if_no_numpyro()
+  set.seed(2)
+  D <- 120
+  x <- rnorm(D)
+  vx <- runif(D, 0.3, 0.8)
+  mu <- plogis(-1 + 0.8 * x + rnorm(D, 0, 0.3))
+  m <- sample(4:12, D, replace = TRUE)
+  lam <- max(0, max((2 * mu - 1) / mu)) + 0.5 * (1 - max(0, max((2 * mu - 1) / mu)))
+  p1 <- mu * lam^(m - 1)
+  p0 <- (1 + mu * (lam - 2))^(m - 1) / (1 - mu)^(m - 2)
+  u <- runif(D)
+  y <- ifelse(u < p0, 0, ifelse(u < p0 + p1, 1, stats::rbeta(D, mu * (2 * m - 1), (1 - mu) * (2 * m - 1))))
+  d <- data.frame(area = seq_len(D), y = y, w = x + rnorm(D, 0, sqrt(vx)), vx = vx, n = 2 * m, m = m)
+  d$y[1:6] <- NA
+  fit_eb <- function(...) {
+    quiet_mcmc(hb_area(y ~ w,
+      data = d, domain = "area", family = "extbeta", trials = "n", households = "m",
+      engine = jax_eng, print_result = FALSE, ...
+    ))
+  }
+  fit_s <- fit_eb(var_x = c(w = "vx"))
+  fit_f <- fit_eb(var_x = c(w = "vx"), me_model = "functional")
+  fit_n <- fit_eb()
+  b <- function(fit) fit$estcoef["w", "beta"]
+  expect_lt(abs(b(fit_s) - 0.8), abs(b(fit_n) - 0.8))
+  expect_lt(fit_s$estcoef["w", "ci_lower"], 0.8)
+  expect_gt(fit_s$estcoef["w", "ci_upper"], 0.8)
+  # the flat prior on the true values gives about the naive coefficient
+  expect_lt(abs(b(fit_f) - b(fit_n)), abs(b(fit_s) - b(fit_n)))
+  expect_equal(unname(fit_s$measurement_error$sigma2_x), 1, tolerance = 0.4)
+  # lambda describes the households, not the covariate
+  expect_lt(abs(fit_s$lambda - fit_n$lambda), 0.05)
+  expect_identical(names(fit_s$df_hb), names(fit_n$df_hb))
+  oos <- is.na(d$y)
+  expect_equal(fit_s$df_hb$hb[oos], fit_s$df_hb$mu[oos], tolerance = 1e-5)
+  expect_true(all(fit_s$df_hb$hb > 0 & fit_s$df_hb$hb < 1))
+  expect_true(all(c("mu_x[w]", "sigma2_x[w]", "lambda") %in% fit_s$mcmc_diagnostics$parameter))
 })

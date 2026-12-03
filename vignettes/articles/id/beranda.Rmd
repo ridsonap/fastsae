@@ -33,7 +33,7 @@ lang: id
 
 `fastsae` memakai INLA melalui paket R [`INLA`](https://www.r-inla-download.org) untuk mengestimasi model area kecil Bayesian hierarkis dengan:
 
-- **6 keluarga likelihood**: Gaussian, Beta, Binomial, Poisson, Binomial Negatif, Gamma;
+- **6 keluarga likelihood**: Gaussian, Beta, Binomial, Poisson, Binomial Negatif, Gamma (ditambah model Extended Beta untuk proporsi dengan estimasi 0 atau 1, dengan `jax_engine()`);
 - **efek acak spasial**: Besag ICAR, BYM, BYM2, Leroux, SAR, *spatial lag*;
 - **efek acak temporal**: RW1, RW2, AR(1), iid;
 - **interaksi spatio-temporal**: tren khusus per domain, medan ruang-waktu terpisah (*separable*), dan Knorr-Held tipe I–IV.

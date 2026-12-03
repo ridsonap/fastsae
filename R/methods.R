@@ -141,6 +141,9 @@ print.fastsae <- function(x, ...) {
   if (!is.null(x$phi)) {
     cat("Spatial mixing fraction (phi):", round(x$phi, 4), "\n")
   }
+  if (!is.null(x$lambda)) {
+    cat("Extended Beta dependence (lambda):", round(x$lambda, 4), "\n")
+  }
 
   if (!is.null(x$estcoef)) {
     cat("\nFixed Effects Coefficients:\n")
