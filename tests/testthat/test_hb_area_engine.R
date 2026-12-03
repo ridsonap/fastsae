@@ -1027,3 +1027,110 @@ test_that("engine = 'jax' corrects the attenuation of an Extended Beta coefficie
   expect_true(all(fit_s$df_hb$hb > 0 & fit_s$df_hb$hb < 1))
   expect_true(all(c("mu_x[w]", "sigma2_x[w]", "lambda") %in% fit_s$mcmc_diagnostics$parameter))
 })
+
+# ---------------------------------------------------------------------------
+# jax_engine(fixed_sd = ): random-effect SDs held fixed
+# ---------------------------------------------------------------------------
+
+test_that("jax_engine() validates fixed_sd", {
+  expect_null(jax_engine()$fixed_sd)
+  expect_identical(jax_engine(fixed_sd = c(area = 0.3))$fixed_sd, c(area = 0.3))
+  expect_identical(jax_engine(fixed_sd = list(area = 0.3, time = 0.1))$fixed_sd, c(area = 0.3, time = 0.1))
+  expect_error(jax_engine(fixed_sd = 0.3), "named numeric")
+  expect_error(jax_engine(fixed_sd = c(area = -1)), "positive")
+  expect_error(jax_engine(fixed_sd = c(area = NA_real_)), "positive")
+  expect_error(jax_engine(fixed_sd = c(area = 0.3, area = 0.2)), "named numeric")
+  expect_error(jax_engine(fixed_sd = c(region = 0.3)), "Unknown")
+  expect_error(jax_engine(fixed_sd = "0.3"), "named numeric")
+  expect_match(printed(jax_engine(fixed_sd = c(area = 0.3))), "Fixed random-effect SD: area = 0.3")
+})
+
+test_that("fixed_sd reaches the backend as site names, unused names are dropped with a warning", {
+  env <- new.env()
+  local_fake_backend(env)
+  d <- sim_engine_df()
+  hb_area(y ~ x, data = d, domain = "area", vardir = "vardir", engine = "jax", print_result = FALSE)
+  expect_null(env$args$fixed_sd)
+  hb_area(y ~ x,
+    data = d, domain = "area", vardir = "vardir",
+    engine = jax_engine(fixed_sd = c(area = 0.3)), print_result = FALSE
+  )
+  expect_identical(env$args$fixed_sd, list(sigma_s = 0.3))
+  expect_warning(
+    hb_area(y ~ x,
+      data = d, domain = "area", vardir = "vardir",
+      engine = jax_engine(fixed_sd = c(area = 0.3, time = 0.1)), print_result = FALSE
+    ),
+    "\"time\" is not part of this model"
+  )
+  expect_identical(env$args$fixed_sd, list(sigma_s = 0.3))
+  expect_warning(
+    hb_area(y ~ x,
+      data = d, domain = "area", vardir = "vardir",
+      engine = jax_engine(fixed_sd = c(subarea = 0.1)), print_result = FALSE
+    ),
+    "not part of this model"
+  )
+  expect_null(env$args$fixed_sd)
+
+  sites <- fastsae:::.jax_fixed_sd_sites
+  all_sd <- c(area = 0.3, area_iid = 0.2, time = 0.1, st = 0.05, subarea = 0.4)
+  expect_identical(
+    sites(all_sd, list(spatial = "bym", temporal = "ar1", st_interaction = "type1", subarea_idx = 0:3)),
+    list(sigma_s = 0.3, sigma_iid = 0.2, sigma_t = 0.1, sigma_st = 0.05, sigma_subarea = 0.4)
+  )
+  expect_warning(
+    out <- sites(all_sd, list(spatial = "bym2", temporal = "none", st_interaction = "none")),
+    "are not part of this model"
+  )
+  expect_identical(out, list(sigma_s = 0.3))
+  expect_null(sites(NULL, list()))
+})
+
+test_that("engine = 'jax' with a fixed area SD reports it and agrees with INLA", {
+  skip_if_no_numpyro()
+  skip_if_not_installed("INLA")
+  set.seed(11)
+  D <- 60
+  x <- rnorm(D)
+  n <- sample(20:80, D, replace = TRUE)
+  p <- plogis(-1 + 0.6 * x + rnorm(D, 0, 0.4))
+  d <- data.frame(area = seq_len(D), x = x, n = n, y = rbinom(D, n, p) / n)
+  sd_fix <- 0.25
+  eng <- jax_engine(warmup = 500, samples = 1000, chains = 2, device = "cpu", progress = FALSE, fixed_sd = c(area = sd_fix))
+  fit_j <- quiet_mcmc(hb_area(y ~ x, data = d, domain = "area", family = "binomial", trials = "n", engine = eng, print_result = FALSE))
+  fit_i <- hb_area(y ~ x,
+    data = d, domain = "area", family = "binomial", trials = "n",
+    engine = inla_engine(prior_prec = list(initial = log(1 / sd_fix^2), fixed = TRUE)), print_result = FALSE
+  )
+  expect_equal(fit_j$random_effect_var, sd_fix^2, tolerance = 1e-6)
+  expect_true(fit_j$convergence)
+  expect_false("sigma2_u" %in% fit_j$mcmc_diagnostics$parameter[is.finite(fit_j$mcmc_diagnostics$rhat)])
+  # same model: area estimates within a fraction of their posterior SD
+  z <- (fit_j$df_hb$hb - fit_i$df_hb$hb) / fit_i$df_hb$sd
+  expect_lt(max(abs(z)), 0.25)
+  expect_equal(fit_j$df_hb$sd, fit_i$df_hb$sd, tolerance = 0.1)
+  expect_equal(fit_j$estcoef["x", "beta"], fit_i$estcoef["x", "beta"], tolerance = 0.05)
+
+  # Gaussian: the fixed SD is on the response scale, not on the standardised scale
+  data("mys", package = "fastsae")
+  fit_g <- quiet_mcmc(hb_area(y ~ x1 + x2 + x3,
+    data = mys, vardir = "vardir",
+    engine = jax_engine(warmup = 300, samples = 300, chains = 2, device = "cpu", progress = FALSE, fixed_sd = c(area = 2)),
+    print_result = FALSE
+  ))
+  expect_equal(fit_g$random_effect_var, 4, tolerance = 1e-5)
+})
+
+test_that("engine = 'jax' fixes the area SD of an extbeta model", {
+  skip_if_no_numpyro()
+  d <- sim_extbeta_df()
+  fit <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "extbeta", trials = "n", households = "m",
+    engine = jax_engine(warmup = 300, samples = 300, chains = 2, device = "cpu", progress = FALSE, fixed_sd = c(area = 0.2)),
+    print_result = FALSE
+  ))
+  expect_equal(fit$random_effect_var, 0.04, tolerance = 1e-6)
+  expect_true(fit$convergence)
+  expect_true(is.finite(fit$lambda))
+})

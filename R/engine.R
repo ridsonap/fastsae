@@ -229,6 +229,21 @@ inla_engine <- function(
 #'   periods) at the cost of longer sampling (Betancourt, 2017, A conceptual
 #'   introduction to Hamiltonian Monte Carlo, arXiv:1701.02434). The value used is
 #'   returned in \code{fit$fit$target_accept_prob}.
+#' @param fixed_sd Random-effect standard deviations held fixed instead of estimated:
+#'   \code{NULL} (default, all estimated) or a named numeric vector (or list) with names
+#'   among \code{"area"} (the area effect; the ICAR part of \code{spatial = "bym"}, the total
+#'   BYM2, Leroux or SAR effect), \code{"area_iid"} (the iid part of \code{"bym"}),
+#'   \code{"time"} (the temporal effect), \code{"st"} (the space-time interaction) and
+#'   \code{"subarea"} (\code{hb_twofold()}). Values are on the scale of the linear
+#'   predictor: the response for \code{family = "gaussian"}, the link scale (logit, log)
+#'   otherwise. This is the counterpart of \code{inla_engine(prior_prec = list(initial =
+#'   log(1 / sd^2), fixed = TRUE))}, and is available for every family, including
+#'   \code{"extbeta"}, which has no INLA engine. A fixed SD is an assumption (for example
+#'   that areas change little), not an estimate: it removes the uncertainty about the SD from
+#'   the posterior, and a value smaller than the data support shrinks the estimates more
+#'   towards the regression and understates their uncertainty. The fixed SD is reported in
+#'   \code{random_effect_var} (squared) and has no R-hat or ESS. A name the model does not
+#'   have is ignored with a warning.
 #' @export
 jax_engine <- function(
   warmup = 500,
@@ -241,7 +256,8 @@ jax_engine <- function(
   robust = FALSE,
   keep_draws = TRUE,
   progress = interactive(),
-  target_accept = 0.85
+  target_accept = 0.85,
+  fixed_sd = NULL
 ) {
   .check_flag(robust, "robust")
   if (!is.numeric(target_accept) || length(target_accept) != 1 || !is.finite(target_accept) ||
@@ -263,7 +279,8 @@ jax_engine <- function(
       robust = robust,
       keep_draws = keep_draws,
       progress = progress,
-      target_accept = as.numeric(target_accept)
+      target_accept = as.numeric(target_accept),
+      fixed_sd = .check_fixed_sd(fixed_sd)
     ),
     class = c("fastsae_engine_jax", "fastsae_engine")
   )
@@ -282,6 +299,10 @@ print.fastsae_engine <- function(x, ...) {
       "*" = "Prior on coefficients: {x$prior_beta}{if (x$robust) ', Student-t random effects' else ''}",
       "*" = "Priors: {x$priors}"
     ))
+    if (!is.null(x$fixed_sd)) {
+      fx <- paste0(names(x$fixed_sd), " = ", format(x$fixed_sd), collapse = ", ")
+      cli::cli_bullets(c("*" = "Fixed random-effect SD: {fx}"))
+    }
   } else {
     cli::cli_text("{.strong INLA engine}")
     bullets <- c(
@@ -530,4 +551,32 @@ print.fastsae_engine <- function(x, ...) {
     cli::cli_abort("{.arg {arg}} must be a whole number >= {min}.")
   }
   as.integer(x)
+}
+
+#' Validate jax_engine(fixed_sd = )
+#' @noRd
+.check_fixed_sd <- function(fixed_sd) {
+  if (is.null(fixed_sd)) {
+    return(NULL)
+  }
+  if (is.list(fixed_sd) && all(vapply(fixed_sd, function(v) is.numeric(v) && length(v) == 1, logical(1)))) {
+    fixed_sd <- unlist(fixed_sd)
+  }
+  ok <- c("area", "area_iid", "time", "st", "subarea")
+  nms <- names(fixed_sd)
+  if (!is.numeric(fixed_sd) || length(fixed_sd) == 0 || is.null(nms) || any(is.na(nms) | !nzchar(nms)) ||
+    anyDuplicated(nms) || any(!is.finite(fixed_sd)) || any(fixed_sd <= 0)) {
+    cli::cli_abort(c(
+      "{.arg fixed_sd} must be {.code NULL} or a named numeric vector of positive, finite standard deviations.",
+      "i" = "For example {.code fixed_sd = c(area = 0.3)}."
+    ))
+  }
+  bad <- setdiff(nms, ok)
+  if (length(bad) > 0) {
+    cli::cli_abort(c(
+      "Unknown {.arg fixed_sd} name{?s}: {.val {bad}}.",
+      "i" = "Allowed names: {.val {ok}}."
+    ))
+  }
+  stats::setNames(as.numeric(fixed_sd), nms)
 }

@@ -33,7 +33,8 @@ jax_engine(
   robust = FALSE,
   keep_draws = TRUE,
   progress = interactive(),
-  target_accept = 0.85
+  target_accept = 0.85,
+  fixed_sd = NULL
 )
 
 \method{print}{fastsae_engine}(x, ...)
@@ -157,6 +158,22 @@ funnel-shaped posteriors (for example a variance estimated from a few
 periods) at the cost of longer sampling (Betancourt, 2017, A conceptual
 introduction to Hamiltonian Monte Carlo, arXiv:1701.02434). The value used is
 returned in \code{fit$fit$target_accept_prob}.}
+
+\item{fixed_sd}{Random-effect standard deviations held fixed instead of estimated:
+\code{NULL} (default, all estimated) or a named numeric vector (or list) with names
+among \code{"area"} (the area effect; the ICAR part of \code{spatial = "bym"}, the total
+BYM2, Leroux or SAR effect), \code{"area_iid"} (the iid part of \code{"bym"}),
+\code{"time"} (the temporal effect), \code{"st"} (the space-time interaction) and
+\code{"subarea"} (\code{hb_twofold()}). Values are on the scale of the linear
+predictor: the response for \code{family = "gaussian"}, the link scale (logit, log)
+otherwise. This is the counterpart of \code{inla_engine(prior_prec = list(initial =
+log(1 / sd^2), fixed = TRUE))}, and is available for every family, including
+\code{"extbeta"}, which has no INLA engine. A fixed SD is an assumption (for example
+that areas change little), not an estimate: it removes the uncertainty about the SD from
+the posterior, and a value smaller than the data support shrinks the estimates more
+towards the regression and understates their uncertainty. The fixed SD is reported in
+\code{random_effect_var} (squared) and has no R-hat or ESS. A name the model does not
+have is ignored with a warning.}
 
 \item{x}{A \code{"fastsae_engine"} object.}
 }

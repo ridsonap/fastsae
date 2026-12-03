@@ -37,6 +37,18 @@
 
 ## New features
 
+* `jax_engine(fixed_sd = )` holds random-effect standard deviations fixed instead of estimating
+  them, as `inla_engine(prior_prec = list(initial = log(1 / sd^2), fixed = TRUE))` does with
+  INLA. Names: `"area"`, `"area_iid"` (iid part of `spatial = "bym"`), `"time"`, `"st"` and
+  `"subarea"` (`hb_twofold()`); values on the scale of the linear predictor (the response
+  for Gaussian models, the link scale otherwise). It works for every family, including
+  `"extbeta"`, which has no INLA engine. A name the model does not have is ignored with a
+  warning. The fixed SD is reported in `random_effect_var` and has no R-hat or ESS. On a
+  simulated binomial model the area estimates agreed with INLA at the same fixed precision
+  within 0.25 posterior SD (`tests/testthat/test_hb_area_engine.R`). A fixed SD is an
+  assumption, not an estimate: a value below what the data support shrinks the estimates
+  more and understates their uncertainty.
+
 * `autoplot(type = "divergence")` shows where the divergent transitions of a `jax_engine()`
   fit are (Gabry et al., 2019): the draws of two parameters with the divergent ones in red.
   By default the area with the largest R-hat against the log of the first variance, the
