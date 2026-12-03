@@ -190,7 +190,9 @@ mengestimasi model area kecil Bayesian hierarkis dengan:</p>
 <ul>
 <li>
 <strong>6 keluarga likelihood</strong>: Gaussian, Beta, Binomial,
-Poisson, Binomial Negatif, Gamma;</li>
+Poisson, Binomial Negatif, Gamma (ditambah model Extended Beta untuk
+proporsi dengan estimasi 0 atau 1, dengan
+<code><a href="../../reference/hb_engine.html">jax_engine()</a></code>);</li>
 <li>
 <strong>efek acak spasial</strong>: Besag ICAR, BYM, BYM2, Leroux,
 SAR, <em>spatial lag</em>;</li>

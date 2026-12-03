@@ -166,6 +166,40 @@ median rasio simpangan baku posterior (*engine* / INLA).
   M4), di atas ambang lazim 1,05, sehingga panjang rantai bawaannya
   belum cukup pada ukuran itu.
 
+## Extended Beta: hanya JAX
+
+`family = "extbeta"` mengestimasi model Extended Beta dari De Nicolò,
+Fabrizi dan Gardini (2024), yaitu model `likelihood = "ExtBeta"` di
+tipsae, untuk proporsi yang estimasi langsungnya bisa bernilai 0 atau 1
+(misalnya tingkat kemiskinan di area yang semua rumah tangga sampelnya
+miskin, atau tidak ada satu pun). Estimasi seperti itu diperlakukan
+sebagai tersensor: peluangnya bergantung pada rata-rata $`\mu_d`$,
+banyaknya rumah tangga sampel $`m_d`$, dan satu parameter $`\lambda`$
+untuk ketergantungan antarrumah tangga. Bagian Beta mengambil presisinya
+dari ukuran sampel efektif, $`\phi_d = n_d - 1`$.
+
+``` r
+
+fit <- hb_area(y ~ x1 + x2, data = d, family = "extbeta",
+               trials = "n_eff", households = "m",
+               engine = jax_engine())
+fit$lambda                     # ketergantungan antarrumah tangga
+fit$df_hb[, c("hb", "mu", "p0", "p1")]
+```
+
+INLA tidak punya *likelihood* ini, dan *support* $`\lambda`$ bergantung
+pada rata-rata semua area tersampel, sehingga
+[`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+berhenti dengan pesan kesalahan. Pada lima data simulasi berisi 60 area,
+rata-rata posteriornya sesuai dengan tipsae dalam selisih 0,006 (0,06
+simpangan baku posterior tipsae) dan $`\lambda`$ dalam selisih 0,001
+bila keduanya memakai prior tipsae untuk $`\lambda`$
+(`benchmarks/validation/extbeta_tipsae.R`).
+[`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
+memakai prior uniform dari paper; prior ini menggeser estimasi paling
+banyak 0,008 (0,18 simpangan baku), dan dalam simulasi kedua prior sama
+akuratnya (`benchmarks/validation/extbeta_lambda_prior.R`).
+
 ## Memakai GPU
 
 ``` r

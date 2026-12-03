@@ -756,9 +756,48 @@ bawaannya belum cukup pada ukuran itu.</li>
 </ul>
 </div>
 <div class="section level2">
+<h2 id="extended-beta-hanya-jax">Extended Beta: hanya JAX<a class="anchor" aria-label="anchor" href="#extended-beta-hanya-jax"></a>
+</h2>
+<p><code>family = "extbeta"</code> mengestimasi model Extended Beta dari
+De Nicolò, Fabrizi dan Gardini (2024), yaitu model
+<code>likelihood = "ExtBeta"</code> di tipsae, untuk proporsi yang
+estimasi langsungnya bisa bernilai 0 atau 1 (misalnya tingkat kemiskinan
+di area yang semua rumah tangga sampelnya miskin, atau tidak ada satu
+pun). Estimasi seperti itu diperlakukan sebagai tersensor: peluangnya
+bergantung pada rata-rata
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>d</mi></msub><annotation encoding="application/x-tex">\mu_d</annotation></semantics></math>,
+banyaknya rumah tangga sampel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>d</mi></msub><annotation encoding="application/x-tex">m_d</annotation></semantics></math>,
+dan satu parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+untuk ketergantungan antarrumah tangga. Bagian Beta mengambil presisinya
+dari ukuran sampel efektif,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mi>d</mi></msub><mo>=</mo><msub><mi>n</mi><mi>d</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\phi_d = n_d - 1</annotation></semantics></math>.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/hb_area.html">hb_area</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">d</span>, family <span class="op">=</span> <span class="st">"extbeta"</span>,</span>
+<span>               trials <span class="op">=</span> <span class="st">"n_eff"</span>, households <span class="op">=</span> <span class="st">"m"</span>,</span>
+<span>               engine <span class="op">=</span> <span class="fu"><a href="../../reference/hb_engine.html">jax_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">lambda</span>                     <span class="co"># ketergantungan antarrumah tangga</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hb"</span>, <span class="st">"mu"</span>, <span class="st">"p0"</span>, <span class="st">"p1"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>INLA tidak punya <em>likelihood</em> ini, dan <em>support</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+bergantung pada rata-rata semua area tersampel, sehingga
+<code><a href="../../reference/hb_engine.html">inla_engine()</a></code> berhenti dengan pesan kesalahan. Pada lima
+data simulasi berisi 60 area, rata-rata posteriornya sesuai dengan
+tipsae dalam selisih 0,006 (0,06 simpangan baku posterior tipsae) dan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+dalam selisih 0,001 bila keduanya memakai prior tipsae untuk
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+(<code>benchmarks/validation/extbeta_tipsae.R</code>).
+<code><a href="../../reference/hb_area.html">hb_area()</a></code> memakai prior uniform dari paper; prior ini
+menggeser estimasi paling banyak 0,008 (0,18 simpangan baku), dan dalam
+simulasi kedua prior sama akuratnya
+(<code>benchmarks/validation/extbeta_lambda_prior.R</code>).</p>
+</div>
+<div class="section level2">
 <h2 id="memakai-gpu">Memakai GPU<a class="anchor" aria-label="anchor" href="#memakai-gpu"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Penyiapan lingkungan Python sekali saja (CUDA di Linux/Windows, Metal di Apple silicon)</span></span>
 <span><span class="fu">fastsae</span><span class="fu">::</span><span class="fu"><a href="../../reference/setup_numpyro_env.html">setup_numpyro_env</a></span><span class="op">(</span>device <span class="op">=</span> <span class="st">"cuda"</span><span class="op">)</span>   <span class="co"># atau device = "metal"</span></span>
 <span></span>

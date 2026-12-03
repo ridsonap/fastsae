@@ -67,7 +67,9 @@ ribuan sampel, INLA:
 kecil Bayesian hierarkis dengan:
 
 - **6 keluarga likelihood**: Gaussian, Beta, Binomial, Poisson, Binomial
-  Negatif, Gamma;
+  Negatif, Gamma (ditambah model Extended Beta untuk proporsi dengan
+  estimasi 0 atau 1, dengan
+  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md));
 - **efek acak spasial**: Besag ICAR, BYM, BYM2, Leroux, SAR, *spatial
   lag*;
 - **efek acak temporal**: RW1, RW2, AR(1), iid;

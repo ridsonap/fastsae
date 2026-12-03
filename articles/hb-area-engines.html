@@ -744,9 +744,47 @@ is not quite enough there.</li>
 </ul>
 </div>
 <div class="section level2">
+<h2 id="extended-beta-jax-only">Extended Beta: JAX only<a class="anchor" aria-label="anchor" href="#extended-beta-jax-only"></a>
+</h2>
+<p><code>family = "extbeta"</code> fits the Extended Beta model of De
+Nicolò, Fabrizi and Gardini (2024), the
+<code>likelihood = "ExtBeta"</code> model of tipsae, for proportions
+whose direct estimates may be 0 or 1 (for instance a poverty rate in an
+area where every sampled household is poor, or none is). Such estimates
+are treated as censored: their probabilities depend on the mean
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>d</mi></msub><annotation encoding="application/x-tex">\mu_d</annotation></semantics></math>,
+the number of sampled households
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>d</mi></msub><annotation encoding="application/x-tex">m_d</annotation></semantics></math>
+and one parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+for the dependence between households. The Beta part takes its precision
+from the effective sample size,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mi>d</mi></msub><mo>=</mo><msub><mi>n</mi><mi>d</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\phi_d = n_d - 1</annotation></semantics></math>.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hb_area.html">hb_area</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">d</span>, family <span class="op">=</span> <span class="st">"extbeta"</span>,</span>
+<span>               trials <span class="op">=</span> <span class="st">"n_eff"</span>, households <span class="op">=</span> <span class="st">"m"</span>,</span>
+<span>               engine <span class="op">=</span> <span class="fu"><a href="../reference/hb_engine.html">jax_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">lambda</span>                     <span class="co"># dependence between households</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hb"</span>, <span class="st">"mu"</span>, <span class="st">"p0"</span>, <span class="st">"p1"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>INLA has no such likelihood, and the support of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+depends on the means of all sampled areas, so <code><a href="../reference/hb_engine.html">inla_engine()</a></code>
+stops with an error. On five simulated data sets of 60 areas, the
+posterior means agreed with tipsae within 0.006 (0.06 posterior SD of
+tipsae) and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+within 0.001 when both use the prior of tipsae on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+(<code>benchmarks/validation/extbeta_tipsae.R</code>).
+<code><a href="../reference/hb_area.html">hb_area()</a></code> uses the uniform prior of the paper instead; it
+moves the estimates by at most 0.008 (0.18 SD), and in a simulation the
+two priors were equally accurate
+(<code>benchmarks/validation/extbeta_lambda_prior.R</code>).</p>
+</div>
+<div class="section level2">
 <h2 id="using-a-gpu">Using a GPU<a class="anchor" aria-label="anchor" href="#using-a-gpu"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># One-time setup of the Python environment (CUDA on Linux/Windows, Metal on Apple silicon)</span></span>
 <span><span class="fu">fastsae</span><span class="fu">::</span><span class="fu"><a href="../reference/setup_numpyro_env.html">setup_numpyro_env</a></span><span class="op">(</span>device <span class="op">=</span> <span class="st">"cuda"</span><span class="op">)</span>   <span class="co"># or device = "metal"</span></span>
 <span></span>

@@ -157,6 +157,39 @@ the posterior standard deviations (engine / INLA).
   For tipsae it is 3.710 (at $`D = 100`$ on Apple M4), above the usual
   1.05 threshold, so its default run length is not quite enough there.
 
+## Extended Beta: JAX only
+
+`family = "extbeta"` fits the Extended Beta model of De Nicolò, Fabrizi
+and Gardini (2024), the `likelihood = "ExtBeta"` model of tipsae, for
+proportions whose direct estimates may be 0 or 1 (for instance a poverty
+rate in an area where every sampled household is poor, or none is). Such
+estimates are treated as censored: their probabilities depend on the
+mean $`\mu_d`$, the number of sampled households $`m_d`$ and one
+parameter $`\lambda`$ for the dependence between households. The Beta
+part takes its precision from the effective sample size,
+$`\phi_d = n_d - 1`$.
+
+``` r
+
+fit <- hb_area(y ~ x1 + x2, data = d, family = "extbeta",
+               trials = "n_eff", households = "m",
+               engine = jax_engine())
+fit$lambda                     # dependence between households
+fit$df_hb[, c("hb", "mu", "p0", "p1")]
+```
+
+INLA has no such likelihood, and the support of $`\lambda`$ depends on
+the means of all sampled areas, so
+[`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+stops with an error. On five simulated data sets of 60 areas, the
+posterior means agreed with tipsae within 0.006 (0.06 posterior SD of
+tipsae) and $`\lambda`$ within 0.001 when both use the prior of tipsae
+on $`\lambda`$ (`benchmarks/validation/extbeta_tipsae.R`).
+[`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
+uses the uniform prior of the paper instead; it moves the estimates by
+at most 0.008 (0.18 SD), and in a simulation the two priors were equally
+accurate (`benchmarks/validation/extbeta_lambda_prior.R`).
+
 ## Using a GPU
 
 ``` r

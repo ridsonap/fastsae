@@ -59,7 +59,9 @@ thousands of samples, INLA:
 Bayesian small area models with:
 
 - **6 likelihood families**: Gaussian, Beta, Binomial, Poisson, Negative
-  Binomial, Gamma
+  Binomial, Gamma (plus the Extended Beta model for proportions with
+  estimates of 0 or 1, with
+  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md))
 - **Spatial random effects**: Besag ICAR, BYM, BYM2, Leroux, SAR,
   spatial lag
 - **Temporal random effects**: RW1, RW2, AR(1), iid
