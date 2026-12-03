@@ -68,6 +68,7 @@
     }
   }
 
+  fixed_sd <- .jax_fixed_sd_sites(engine$fixed_sd, list(...))
   backend <- .get_numpyro_backend(device = engine$device)
   cli::cli_alert_info("Running NumPyro NUTS ({engine$chains} chain{?s} x {engine$samples} draws, {engine$warmup} warmup)...")
   t0 <- Sys.time()
@@ -85,7 +86,8 @@
     # engine objects created before target_accept existed: the former fixed value
     target_accept_prob = engine$target_accept %||% 0.85,
     return_draws = TRUE,
-    progress_bar = engine$progress
+    progress_bar = engine$progress,
+    fixed_sd = fixed_sd
   )
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   cli::cli_alert_success("Sampling completed in {round(elapsed, 2)} seconds.")
@@ -119,6 +121,37 @@
   .warn_mcmc(rhat_max, mcmc, engine$chains)
 
   list(fit = fit_py, draws = draws, estcoef = estcoef, rhat_max = rhat_max, mcmc = mcmc, elapsed = elapsed)
+}
+
+#' Random-effect SDs held fixed, as backend site names
+#'
+#' Maps the names of `jax_engine(fixed_sd = )` to the NumPyro sites of `fit_numpyro_hb()`
+#' (`sample_sd()`), from the model arguments of `.run_numpyro()`. A name the model does
+#' not have (e.g. `time` without a temporal effect) is ignored with a warning, as the
+#' INLA engine does with priors the model does not use. NULL when nothing is fixed.
+#' @noRd
+.jax_fixed_sd_sites <- function(fixed_sd, args) {
+  if (is.null(fixed_sd)) {
+    return(NULL)
+  }
+  used <- c(
+    area = TRUE,
+    area_iid = identical(args$spatial, "bym"),
+    time = !is.null(args$temporal) && !identical(args$temporal, "none"),
+    st = !is.null(args$st_interaction) && !identical(args$st_interaction, "none"),
+    subarea = !is.null(args$subarea_idx)
+  )
+  in_model <- used[names(fixed_sd)]
+  if (any(!in_model)) {
+    unused <- names(fixed_sd)[!in_model]
+    cli::cli_warn("{.arg fixed_sd} {.val {unused}} {?is/are} not part of this model and {?is/are} ignored.")
+  }
+  keep <- fixed_sd[in_model]
+  if (length(keep) == 0) {
+    return(NULL)
+  }
+  site <- c(area = "sigma_s", area_iid = "sigma_iid", time = "sigma_t", st = "sigma_st", subarea = "sigma_subarea")
+  stats::setNames(as.list(as.numeric(keep)), site[names(keep)])
 }
 
 #' Convergence diagnostics of a NumPyro fit

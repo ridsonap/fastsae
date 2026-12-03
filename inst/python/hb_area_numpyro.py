@@ -438,7 +438,8 @@ def fit_numpyro_hb(
     draw_rows=None,
     progress_bar=True,
     max_tree_depth=10,
-    target_accept_prob=0.85
+    target_accept_prob=0.85,
+    fixed_sd=None
 ):
     jax, jnp, numpyro, dist, MCMC, NUTS, init_to_median, dev_str = init_jax_environment(device)
 
@@ -587,7 +588,13 @@ def fit_numpyro_hb(
             sd_scale = 1.0
     else:
         sd_scale = 1.0
+    # fixed_sd: {site: value} of random-effect SDs held fixed (jax_engine(fixed_sd = )), given
+    # on the response scale (the link scale for non-Gaussian families); the Gaussian model
+    # works on the standardised scale, so the value is divided by y_s.
+    fixed_sd = dict(fixed_sd) if fixed_sd else {}
     def sample_sd(name):
+        if name in fixed_sd:
+            return numpyro.deterministic(name, jnp.asarray(float(fixed_sd[name]) / y_s))
         return numpyro.sample(name, dist.HalfNormal(sd_scale / y_s if inla_priors else 1.0))
 
     pc_phi_gm1 = None
