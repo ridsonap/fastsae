@@ -124,7 +124,8 @@ their defaults.</p>
 <span>  robust <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  keep_draws <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  progress <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  target_accept <span class="op">=</span> <span class="fl">0.85</span></span>
+<span>  target_accept <span class="op">=</span> <span class="fl">0.85</span>,</span>
+<span>  fixed_sd <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'fastsae_engine'</span></span>
@@ -296,6 +297,24 @@ funnel-shaped posteriors (for example a variance estimated from a few
 periods) at the cost of longer sampling (Betancourt, 2017, A conceptual
 introduction to Hamiltonian Monte Carlo, arXiv:1701.02434). The value used is
 returned in <code>fit$fit$target_accept_prob</code>.</p></dd>
+
+
+<dt id="arg-fixed-sd">fixed_sd<a class="anchor" aria-label="anchor" href="#arg-fixed-sd"></a></dt>
+<dd><p>Random-effect standard deviations held fixed instead of estimated:
+<code>NULL</code> (default, all estimated) or a named numeric vector (or list) with names
+among <code>"area"</code> (the area effect; the ICAR part of <code>spatial = "bym"</code>, the total
+BYM2, Leroux or SAR effect), <code>"area_iid"</code> (the iid part of <code>"bym"</code>),
+<code>"time"</code> (the temporal effect), <code>"st"</code> (the space-time interaction) and
+<code>"subarea"</code> (<code><a href="hb_twofold.html">hb_twofold()</a></code>). Values are on the scale of the linear
+predictor: the response for <code>family = "gaussian"</code>, the link scale (logit, log)
+otherwise. This is the counterpart of <code>inla_engine(prior_prec = list(initial =
+log(1 / sd^2), fixed = TRUE))</code>, and is available for every family, including
+<code>"extbeta"</code>, which has no INLA engine. A fixed SD is an assumption (for example
+that areas change little), not an estimate: it removes the uncertainty about the SD from
+the posterior, and a value smaller than the data support shrinks the estimates more
+towards the regression and understates their uncertainty. The fixed SD is reported in
+<code>random_effect_var</code> (squared) and has no R-hat or ESS. A name the model does not
+have is ignored with a warning.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>

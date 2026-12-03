@@ -40,7 +40,8 @@ jax_engine(
   robust = FALSE,
   keep_draws = TRUE,
   progress = interactive(),
-  target_accept = 0.85
+  target_accept = 0.85,
+  fixed_sd = NULL
 )
 
 # S3 method for class 'fastsae_engine'
@@ -229,6 +230,28 @@ print(x, ...)
   A conceptual introduction to Hamiltonian Monte Carlo,
   arXiv:1701.02434). The value used is returned in
   `fit$fit$target_accept_prob`.
+
+- fixed_sd:
+
+  Random-effect standard deviations held fixed instead of estimated:
+  `NULL` (default, all estimated) or a named numeric vector (or list)
+  with names among `"area"` (the area effect; the ICAR part of
+  `spatial = "bym"`, the total BYM2, Leroux or SAR effect), `"area_iid"`
+  (the iid part of `"bym"`), `"time"` (the temporal effect), `"st"` (the
+  space-time interaction) and `"subarea"`
+  ([`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md)).
+  Values are on the scale of the linear predictor: the response for
+  `family = "gaussian"`, the link scale (logit, log) otherwise. This is
+  the counterpart of
+  `inla_engine(prior_prec = list(initial = log(1 / sd^2), fixed = TRUE))`,
+  and is available for every family, including `"extbeta"`, which has no
+  INLA engine. A fixed SD is an assumption (for example that areas
+  change little), not an estimate: it removes the uncertainty about the
+  SD from the posterior, and a value smaller than the data support
+  shrinks the estimates more towards the regression and understates
+  their uncertainty. The fixed SD is reported in `random_effect_var`
+  (squared) and has no R-hat or ESS. A name the model does not have is
+  ignored with a warning.
 
 - x:
 
