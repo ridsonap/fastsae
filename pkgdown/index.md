@@ -32,7 +32,7 @@
 
 `fastsae` uses INLA through the [`INLA`](https://www.r-inla-download.org) R package to fit hierarchical Bayesian small area models with:
 
-- **6 likelihood families**: Gaussian, Beta, Binomial, Poisson, Negative Binomial, Gamma
+- **6 likelihood families**: Gaussian, Beta, Binomial, Poisson, Negative Binomial, Gamma (plus the Extended Beta model for proportions with estimates of 0 or 1, with `jax_engine()`)
 - **Spatial random effects**: Besag ICAR, BYM, BYM2, Leroux, SAR, spatial lag
 - **Temporal random effects**: RW1, RW2, AR(1), iid
 - **Spatio-temporal interactions**: domain-specific trends, a separable space-time field, and Knorr-Held types I–IV

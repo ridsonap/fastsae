@@ -9,7 +9,7 @@ hb_area(
   data,
   domain = NULL,
   time = NULL,
-  family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma"),
+  family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta"),
   spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar", "slm"),
   temporal = c("none", "rw1", "rw2", "ar1", "iid"),
   st_interaction = c("none", "domain-specific", "separable", "type1", "type2", "type3",
@@ -18,6 +18,7 @@ hb_area(
   vardir = NULL,
   trials = NULL,
   exposure = NULL,
+  households = NULL,
   var_x = NULL,
   me_model = c("structural", "functional"),
   engine = "inla",
@@ -87,6 +88,32 @@ Options:
     the precision is estimated from one observation per area, which is weakly
     identified against the area effect (a warning; with INLA the 95\% intervals
     covered 83-88\% of the true means in a simulation, 91-95\% with \code{vardir}).
+  \item \code{"extbeta"}: Extended Beta model of De Nicolò, Fabrizi and Gardini (2024)
+    for proportions in [0, 1], with \code{\link{jax_engine}()} only. Direct estimates of 0
+    or 1 are treated as censored: with \eqn{m_i} sampled households (\code{households}),
+    \eqn{y_i} is 0 with probability
+    \eqn{p_{0i} = [1 + \mu_i(\lambda - 2)]^{m_i - 1} / (1 - \mu_i)^{m_i - 2}}, 1 with
+    probability \eqn{p_{1i} = \mu_i \lambda^{m_i - 1}}, and otherwise
+    \eqn{\mathrm{Beta}(\mu_i \phi_i, (1 - \mu_i)\phi_i)} with \eqn{\phi_i = n_i - 1} from
+    the effective sample sizes in \code{trials} (their Eqs. 4-6); \eqn{\mathrm{logit}(\mu_i)}
+    is the linear predictor. One parameter \eqn{\lambda}, the probability that a household
+    is poor given that another one is, carries the dependence between households; it
+    lies in \eqn{[\lambda_L, 1]}, \eqn{\lambda_L = \max\{0, \max_i (2\mu_i - 1)/\mu_i\}} over
+    the sampled areas, and \eqn{\lambda = \mu_i} means independent households. The area
+    parameter \code{hb} is \eqn{\theta_i = (1 - p_{0i} - p_{1i})\mu_i + p_{1i}} (their
+    Eq. 7) in sampled areas and \eqn{\mu_i} in areas without a direct estimate (their
+    Sec. 4.1.3). The prior on \eqn{\lambda} is uniform on its support, as in the paper (Sec.
+    4.1.1); \pkg{tipsae} 1.0.3 puts a lognormal(0, 1) truncated to (0, 1) on
+    \eqn{(\lambda - \lambda_L)/(1 - \lambda_L)} instead. In a simulation (30 and 80 areas,
+    \code{benchmarks/validation/extbeta_lambda_prior.R}) the two priors gave the same area
+    estimates (RMSE within 0.001, same interval coverage) and neither estimated
+    \eqn{\lambda} better in every scenario. Against \pkg{tipsae} with the same prior on
+    \eqn{\lambda}, the posterior means agreed within 0.006 (0.06 posterior SD); with the
+    uniform prior, within 0.008 (0.18 SD). \code{vardir} is not accepted
+    (it is not defined for estimates of 0 or 1), and an area with one household cannot have
+    an estimate strictly inside (0, 1). This is the \code{likelihood = "ExtBeta"} model of
+    \pkg{tipsae} (De Nicolò and Gardini, 2024). INLA has no such likelihood: the bound
+    \eqn{\lambda_L} ties every area to the means of all the others.
 }}
 
 \item{spatial}{Character string specifying the spatial random effect structure:
@@ -170,11 +197,15 @@ direct estimator (for \code{family = "gaussian"}, \code{"beta"}, \code{"gamma"} 
 \code{"nbinomial"}).}
 
 \item{trials}{Vector, column name, or formula specifying sample sizes / total trials
-per area (for \code{family = "binomial"}); effective sample sizes (sample size divided by
-the design effect) need not be whole numbers.}
+per area (for \code{family = "binomial"}, \code{"beta"} or \code{"extbeta"}); effective
+sample sizes (sample size divided by the design effect) need not be whole numbers.}
 
 \item{exposure}{Vector, column name, or formula specifying expected counts or population
 exposure offsets (for \code{family = "poisson"} or \code{"nbinomial"}).}
+
+\item{households}{Vector, column name, or formula specifying the number of sampled
+households (clusters) of each area, for \code{family = "extbeta"} only (required there):
+whole numbers of at least 1. Areas without a direct estimate may have \code{NA}.}
 
 \item{var_x}{Optional variances of the errors of covariates measured with error, for
 instance the squared standard errors of covariates that are themselves survey estimates:
@@ -242,7 +273,10 @@ An object of class \code{c("fastsae_hb_area", "fastsae_hb", "fastsae")} containi
     \code{rse} (\%),
     95\% credible interval (\code{ci_lower}, \code{ci_upper}), and \code{random_effect}.
     With \code{vardir}, also \code{vardir} and, for the beta and gamma families, the
-    \code{precision} of each area the model was fitted with.
+    \code{precision} of each area the model was fitted with. For \code{family = "extbeta"},
+    also \code{trials}, \code{precision} (\eqn{n_i - 1}), \code{households}, the posterior
+    means of \eqn{\mu_i} (\code{mu}) and of the probabilities of a direct estimate of 0
+    and 1 (\code{p0}, \code{p1}; \code{NA} in areas without a direct estimate).
   \item \code{estcoef}: Data frame of estimated regression coefficients.
   \item \code{hyperpar}: Data frame of hyperparameter posterior estimates.
   \item \code{random_effect_var}: Posterior mean of the area random effect variance (see
@@ -256,6 +290,8 @@ An object of class \code{c("fastsae_hb_area", "fastsae_hb", "fastsae")} containi
     effects; with INLA these two have no separate interaction term.
   \item \code{phi}: Estimated spatial variance proportion (for BYM2) or spatial autocorrelation.
   \item \code{rho_time}: Estimated temporal autocorrelation parameter (for AR1).
+  \item \code{lambda}: Posterior mean of the dependence parameter \eqn{\lambda} of the
+    Extended Beta model (\code{family = "extbeta"}), \code{NULL} otherwise.
   \item \code{measurement_error}: With \code{var_x}, a list with the \code{model}, the
     \code{covariates} measured with error and, for the structural model, the mean
     \code{mu_x} and variance \code{sigma2_x} of their true values; \code{NULL} otherwise.
@@ -281,7 +317,8 @@ An object of class \code{c("fastsae_hb_area", "fastsae_hb", "fastsae")} containi
 }
 \description{
 Estimates small area parameters using area-level Hierarchical Bayesian models
-under various distributions (Gaussian, Binomial, Poisson, Negative Binomial, Beta, Gamma)
+under various distributions (Gaussian, Binomial, Poisson, Negative Binomial, Beta, Gamma,
+Extended Beta)
 and spatial random effect structures (non-spatial, BYM2, BYM, Besag/ICAR, Leroux, SAR).
 Two estimation engines are available through \code{engine}:
 \itemize{
@@ -303,7 +340,7 @@ Both engines return the same structure, so \code{print}, \code{summary},
 with either. Feature support:
 \tabular{lcc}{
   \strong{Feature} \tab \strong{inla} \tab \strong{jax} \cr
-  Families \tab all six \tab all six \cr
+  Families \tab all but \code{"extbeta"} \tab all seven \cr
   \code{spatial} \tab all \tab all but \code{"slm"} \cr
   \code{temporal} \tab all \tab all but \code{"rw2"} \cr
   \code{st_interaction} \tab all \tab all \cr
@@ -444,6 +481,22 @@ if (setup_numpyro_env(check_only = TRUE)) {
     vardir = "vardir",
     engine = jax_engine(samples = 500, chains = 2)
   )
+
+  # 5. Extended Beta model (JAX only): proportions with direct estimates of 0 and 1,
+  #    effective sample sizes n_eff and sampled households m (simulated here)
+  set.seed(1)
+  m <- sample(4:12, 40, replace = TRUE)
+  d_eb <- data.frame(x = rnorm(40), n_eff = 2 * m, m = m)
+  mu <- plogis(-1 + 0.8 * d_eb$x)
+  d_eb$y <- ifelse(runif(40) < (1 - mu)^m, 0, rbeta(40, mu * (2 * m - 1), (1 - mu) * (2 * m - 1)))
+  m_eb <- hb_area(
+    y ~ x,
+    data = d_eb,
+    family = "extbeta",
+    trials = "n_eff",
+    households = "m",
+    engine = jax_engine(samples = 500, chains = 2)
+  )
 }
 }
 }
@@ -476,6 +529,9 @@ if (setup_numpyro_env(check_only = TRUE)) {
     for disease mapping that accounts for scaling. \emph{Statistical Methods in Medical Research}, 25(4), 1145-1165.
   \item Marhuenda, Y., Molina, I., and Morales, D. (2013). Small area estimation with spatio-temporal Fay-Herriot models.
     \emph{Computational Statistics & Data Analysis}, 58, 308-325.
+  \item De Nicolò, S., Fabrizi, E., and Gardini, A. (2024). Extended Beta models for poverty
+    mapping. An application integrating survey and remote sensing data in Bangladesh.
+    \emph{The Annals of Applied Statistics}, 18(4), 3229-3252. \doi{10.1214/24-AOAS1934}
   \item De Nicolò, S., and Gardini, A. (2024). The R Package tipsae: Tools for Mapping Proportions and Indicators on the Unit Interval.
     \emph{Journal of Statistical Software}, 108(1), 1-36.
   \item Phan, D., Pradhan, N., and Jankowiak, M. (2019). Composable effects for flexible and

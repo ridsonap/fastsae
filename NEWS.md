@@ -13,6 +13,27 @@
   sub-proportion are used as they are and the fit reports their convergence (R-hat, ESS,
   divergences, E-BFMI; `autoplot(type = "trace")`). On simulated data the two engines agreed
   within 0.25 posterior SD (`tests/testthat/test_hb_ratio_engine.R`).
+* `hb_area(family = "extbeta")`: the Extended Beta model of De Nicolò, Fabrizi and Gardini
+  (2024, *Annals of Applied Statistics*, doi:10.1214/24-AOAS1934), the `likelihood = "ExtBeta"`
+  model of tipsae, for proportions whose direct estimates may be 0 or 1. Such estimates are
+  treated as censored, with probabilities set by the mean, the number of sampled households
+  (new argument `households`) and one dependence parameter `lambda` (reported in `fit$lambda`
+  and printed). The Beta part takes its precision from the effective sample sizes in `trials`
+  (`trials - 1`); `vardir` is not accepted. The area estimate is the expectation
+  `(1 - p0 - p1) mu + p1` in sampled areas and `mu` elsewhere, as in the paper; `df_hb` also
+  holds `mu`, `p0` and `p1`. Available with `jax_engine()` only: INLA has no such likelihood,
+  and the support of `lambda` depends on the means of all sampled areas, so
+  `inla_engine()` stops with an error. The prior on `lambda` is uniform on its support, as in
+  the paper; tipsae puts a truncated lognormal(0, 1) on the rescaled `lambda`. In a simulation
+  the two priors gave the same area estimates (RMSE within 0.001, same 95% coverage) and
+  neither estimated `lambda` better in every scenario
+  (`benchmarks/validation/extbeta_lambda_prior.R`). With the tipsae prior, the posterior means
+  agreed with tipsae within 0.006 (0.06 posterior SD) and `lambda` within 0.001; with the
+  uniform prior, within 0.008 (0.18 SD) (`benchmarks/validation/extbeta_tipsae.R`).
+  Covariates measured with error (`var_x`) work with it as with the other families: on three
+  simulated data sets of 150 areas with error variances of 30-80% of the covariate variance,
+  the structural model gave coefficients of 0.69-0.85 (95% intervals covering the true 0.8)
+  where the naive fit gave 0.42-0.52, and `lambda` was unchanged.
 
 ## New features
 

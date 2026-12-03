@@ -78,7 +78,7 @@ reproduces the `sae` estimates where both use the same method.
 
 | Function | Model level | Likelihoods | Random effects |
 |:---|:---|:---|:---|
-| `hb_area()` | Area | Gaussian, beta, binomial, Poisson, negative binomial, gamma | iid, Besag ICAR, BYM, BYM2, Leroux, SAR, spatial lag; RW1, RW2, AR(1); space-time interactions |
+| `hb_area()` | Area | Gaussian, beta, binomial, Poisson, negative binomial, gamma; Extended Beta (JAX engine) | iid, Besag ICAR, BYM, BYM2, Leroux, SAR, spatial lag; RW1, RW2, AR(1); space-time interactions |
 | `hb_unit()` | Unit | Gaussian, binomial, Poisson | iid, Besag ICAR or BYM2 area effects |
 | `hb_twofold()` | Sub-area | Gaussian, binomial, Poisson | iid, Besag ICAR or BYM2 area effects + iid sub-area effects |
 | `hb_ratio()` | Area | Binomial share of a given parent indicator (never above the parent) | as `hb_area()` |

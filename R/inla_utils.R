@@ -723,7 +723,7 @@
     if (family == "binomial") {
       df_hb <- .direct_on_hb_scale(df_hb, y, family, trials)
       df_hb$estimated_total <- hb_est * trials
-    } else if (family == "beta" && is.null(vardir)) {
+    } else if (family %in% c("beta", "extbeta") && is.null(vardir)) {
       df_hb$precision <- pmax(trials - 1, 1, na.rm = TRUE)
     }
   }
