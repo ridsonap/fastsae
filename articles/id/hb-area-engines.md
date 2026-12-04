@@ -200,6 +200,45 @@ memakai prior uniform dari paper; prior ini menggeser estimasi paling
 banyak 0,008 (0,18 simpangan baku), dan dalam simulasi kedua prior sama
 akuratnya (`benchmarks/validation/extbeta_lambda_prior.R`).
 
+## Binomial *zero-inflated*: hanya JAX
+
+`family = "zib"` mengestimasi model binomial *zero-inflated* (Lambert,
+1992; Hall, 2000) untuk proporsi dengan banyak estimasi langsung
+bernilai 0, misalnya kemiskinan ekstrem per kabupaten/kota. Sebuah area
+merupakan nol struktural (tidak ada kasus di populasinya) dengan peluang
+$`\pi_d`$; jika bukan, banyaknya kasus efektif $`y_d n_d`$ berdistribusi
+binomial dengan peluang $`p_d`$. Formula model dan efek acak membentuk
+$`\mathrm{logit}(p_d)`$, sedangkan `zi_formula` membentuk
+$`\mathrm{logit}(\pi_d)`$ (bawaan `~ 1`). Estimasi area adalah
+$`\theta_d = (1 - s_d) p_d`$, dengan indikator nol struktural $`s_d`$
+ditarik pada setiap draw posterior berdasarkan data: area dengan
+estimasi langsung positif tidak pernah menjadi nol struktural.
+
+``` r
+
+fit <- hb_area(y ~ x1 + x2, data = d, family = "zib",
+               trials = "n_eff", zi_formula = ~ urban,
+               spatial = "bym2", W = W, engine = jax_engine())
+fit$zi_estcoef                 # koefisien logit(pi)
+fit$df_hb[, c("hb", "p", "pi", "prob_struct")]
+```
+
+Dengan sampel kecil, nol struktural dan nol sampling (tidak ada rumah
+tangga eligible dalam sampel) hanya lemah dibedakan. Pada lima data
+simulasi berisi 100 area *tanpa* nol struktural (45-54% nol), rata-rata
+posterior $`\pi`$ sebesar 0,04-0,19, estimasi area bernilai nol 3-20%
+lebih rendah daripada `family = "binomial"`, RMSE hingga 22% lebih
+tinggi, dan cakupan interval 95% 0,79-0,97 dibanding 0,91-0,97
+(`benchmarks/validation/zib_sampling_zeros.R`). Gunakan model ini bila
+nol struktural masuk akal, dan bandingkan dengan hasil binomial.
+*Likelihood* binomial *zero-inflated* di INLA hanya menerima kasus dan
+*trials* bilangan bulat serta $`\pi`$ konstan, sehingga
+[`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+berhenti dengan pesan kesalahan. Pada lima data simulasi berisi 80 area,
+rata-rata posteriornya sesuai dengan model yang sama di Stan dalam
+selisih 0,05 simpangan baku posterior, dan simpangan baku posteriornya
+dalam selisih 2% (`benchmarks/validation/zib_stan.R`).
+
 ## Memakai GPU
 
 ``` r

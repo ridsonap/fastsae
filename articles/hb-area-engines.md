@@ -190,6 +190,43 @@ uses the uniform prior of the paper instead; it moves the estimates by
 at most 0.008 (0.18 SD), and in a simulation the two priors were equally
 accurate (`benchmarks/validation/extbeta_lambda_prior.R`).
 
+## Zero-inflated binomial: JAX only
+
+`family = "zib"` fits a zero-inflated binomial model (Lambert, 1992;
+Hall, 2000) for proportions with many direct estimates of 0, such as
+extreme poverty by district. An area is a structural zero (no case in
+its population) with probability $`\pi_d`$; otherwise its effective
+number of cases $`y_d n_d`$ is binomial with probability $`p_d`$. The
+model formula and the random effects give $`\mathrm{logit}(p_d)`$, and
+`zi_formula` gives $`\mathrm{logit}(\pi_d)`$ (`~ 1` by default). The
+area estimate is $`\theta_d = (1 - s_d) p_d`$, with the structural-zero
+indicator $`s_d`$ drawn in each posterior draw given the data: an area
+with a positive direct estimate is never a structural zero.
+
+``` r
+
+fit <- hb_area(y ~ x1 + x2, data = d, family = "zib",
+               trials = "n_eff", zi_formula = ~ urban,
+               spatial = "bym2", W = W, engine = jax_engine())
+fit$zi_estcoef                 # coefficients of logit(pi)
+fit$df_hb[, c("hb", "p", "pi", "prob_struct")]
+```
+
+With small samples, structural zeros and sampling zeros (no eligible
+household in the sample) are only weakly told apart. On five simulated
+data sets of 100 areas *without* structural zeros (45-54% zeros), the
+posterior mean of $`\pi`$ was 0.04-0.19, the estimates of the zero areas
+were 3-20% lower than with `family = "binomial"`, the RMSE up to 22%
+higher and the 95% coverage 0.79-0.97 against 0.91-0.97
+(`benchmarks/validation/zib_sampling_zeros.R`). Use the model when
+structural zeros are plausible, and compare it with the binomial fit.
+INLA’s zero-inflated binomial likelihoods take whole numbers of cases
+and trials and a constant $`\pi`$, so
+[`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+stops with an error. On five simulated data sets of 80 areas, the
+posterior means agreed with the same model in Stan within 0.05 posterior
+SD and the posterior SDs within 2% (`benchmarks/validation/zib_stan.R`).
+
 ## Using a GPU
 
 ``` r

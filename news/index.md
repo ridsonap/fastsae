@@ -56,6 +56,41 @@
   variances of 30-80% of the covariate variance, the structural model
   gave coefficients of 0.69-0.85 (95% intervals covering the true 0.8)
   where the naive fit gave 0.42-0.52, and `lambda` was unchanged.
+- `hb_area(family = "zib")`: a zero-inflated binomial model (Lambert,
+  1992; Hall, 2000, *Biometrics*,
+  <doi:10.1111/j.0006-341X.2000.01030.x>) for proportions with many
+  direct estimates of 0, with
+  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+  only. An area is a structural zero with probability `pi`, otherwise
+  its (effective, possibly non-integer) number of cases `y * trials` is
+  binomial, extended to real values with the gamma function as INLA’s
+  `"xbinomial"`. `logit(p)` takes the model formula and all the random
+  effects; the new argument `zi_formula` (default `~ 1`) gives
+  `logit(pi)`, with a Logistic(0, 1) prior on its intercept (uniform
+  `pi`) and N(0, 2.5^2) on the other coefficients. The area estimate is
+  `theta = (1 - s) p`, with the structural-zero indicator `s` drawn in
+  each posterior draw from its distribution given the data
+  (`pi / P(y = 0)` for an estimate of 0, 0 for a positive one, `pi` for
+  unsampled areas). `df_hb` also holds `p`, `pi` and `prob_struct`; the
+  coefficients of `zi_formula` are in `fit$zi_estcoef`, printed, and in
+  the MCMC diagnostics as `zi_<term>`. Works with the spatial and
+  temporal effects and posterior self-benchmarking (logit scale). INLA’s
+  zero-inflated binomial likelihoods take whole numbers of cases and
+  trials and a constant `pi` only, so
+  [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+  stops with an error. The linear predictor of `p` is bounded to \[-20,
+  20\] instead of the \[-8, 8\] of the binomial and beta families, which
+  held `p` at 0.03% or more: on simulated data with `logit(p)` near -9
+  the bound kept every draw at -8 and let the intercept drift to about
+  -40. Against the same model in Stan, on 5 simulated data sets of 80
+  areas, the posterior means of `theta` agreed within 0.05 posterior SD,
+  the posterior SDs within 2% and the coefficients of `logit(pi)` within
+  0.02 (`benchmarks/validation/zib_stan.R`). With small samples the
+  model tells structural and sampling zeros apart only weakly: on data
+  without structural zeros it put the posterior mean of `pi` at
+  0.04-0.19, lowered the zero areas by 3-20% and had up to 22% higher
+  RMSE and coverage down to 0.79 against 0.91-0.97 for `"binomial"`
+  (`benchmarks/validation/zib_sampling_zeros.R`); compare the two fits.
 
 ### New features
 

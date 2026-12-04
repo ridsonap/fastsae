@@ -782,9 +782,55 @@ two priors were equally accurate
 (<code>benchmarks/validation/extbeta_lambda_prior.R</code>).</p>
 </div>
 <div class="section level2">
+<h2 id="zero-inflated-binomial-jax-only">Zero-inflated binomial: JAX only<a class="anchor" aria-label="anchor" href="#zero-inflated-binomial-jax-only"></a>
+</h2>
+<p><code>family = "zib"</code> fits a zero-inflated binomial model
+(Lambert, 1992; Hall, 2000) for proportions with many direct estimates
+of 0, such as extreme poverty by district. An area is a structural zero
+(no case in its population) with probability
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>d</mi></msub><annotation encoding="application/x-tex">\pi_d</annotation></semantics></math>;
+otherwise its effective number of cases
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>d</mi></msub><msub><mi>n</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">y_d n_d</annotation></semantics></math>
+is binomial with probability
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>d</mi></msub><annotation encoding="application/x-tex">p_d</annotation></semantics></math>.
+The model formula and the random effects give
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>p</mi><mi>d</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{logit}(p_d)</annotation></semantics></math>,
+and <code>zi_formula</code> gives
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>π</mi><mi>d</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{logit}(\pi_d)</annotation></semantics></math>
+(<code>~ 1</code> by default). The area estimate is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>d</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>d</mi></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>p</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">\theta_d = (1 - s_d) p_d</annotation></semantics></math>,
+with the structural-zero indicator
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>d</mi></msub><annotation encoding="application/x-tex">s_d</annotation></semantics></math>
+drawn in each posterior draw given the data: an area with a positive
+direct estimate is never a structural zero.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hb_area.html">hb_area</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">d</span>, family <span class="op">=</span> <span class="st">"zib"</span>,</span>
+<span>               trials <span class="op">=</span> <span class="st">"n_eff"</span>, zi_formula <span class="op">=</span> <span class="op">~</span> <span class="va">urban</span>,</span>
+<span>               spatial <span class="op">=</span> <span class="st">"bym2"</span>, W <span class="op">=</span> <span class="va">W</span>, engine <span class="op">=</span> <span class="fu"><a href="../reference/hb_engine.html">jax_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">zi_estcoef</span>                 <span class="co"># coefficients of logit(pi)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hb"</span>, <span class="st">"p"</span>, <span class="st">"pi"</span>, <span class="st">"prob_struct"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>With small samples, structural zeros and sampling zeros (no eligible
+household in the sample) are only weakly told apart. On five simulated
+data sets of 100 areas <em>without</em> structural zeros (45-54% zeros),
+the posterior mean of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>
+was 0.04-0.19, the estimates of the zero areas were 3-20% lower than
+with <code>family = "binomial"</code>, the RMSE up to 22% higher and the
+95% coverage 0.79-0.97 against 0.91-0.97
+(<code>benchmarks/validation/zib_sampling_zeros.R</code>). Use the model
+when structural zeros are plausible, and compare it with the binomial
+fit. INLA’s zero-inflated binomial likelihoods take whole numbers of
+cases and trials and a constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>,
+so <code><a href="../reference/hb_engine.html">inla_engine()</a></code> stops with an error. On five simulated
+data sets of 80 areas, the posterior means agreed with the same model in
+Stan within 0.05 posterior SD and the posterior SDs within 2%
+(<code>benchmarks/validation/zib_stan.R</code>).</p>
+</div>
+<div class="section level2">
 <h2 id="using-a-gpu">Using a GPU<a class="anchor" aria-label="anchor" href="#using-a-gpu"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># One-time setup of the Python environment (CUDA on Linux/Windows, Metal on Apple silicon)</span></span>
 <span><span class="fu">fastsae</span><span class="fu">::</span><span class="fu"><a href="../reference/setup_numpyro_env.html">setup_numpyro_env</a></span><span class="op">(</span>device <span class="op">=</span> <span class="st">"cuda"</span><span class="op">)</span>   <span class="co"># or device = "metal"</span></span>
 <span></span>

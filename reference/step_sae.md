@@ -193,5 +193,5 @@ sel
 #>  - x3 141.0402
 sel$model$formula
 #> y ~ x2
-#> <environment: 0x5a8c548f7310>
+#> <environment: 0x6183207e6330>
 ```

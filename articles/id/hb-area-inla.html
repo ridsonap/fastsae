@@ -620,34 +620,34 @@ varians sampling <code>vars</code> yang diketahui:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_beta_st</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variance Components:</span></span>
-<span><span class="co">#&gt; sigma2_u: 0.074071 </span></span>
+<span><span class="co">#&gt; sigma2_u: 0.074072 </span></span>
 <span><span class="co">#&gt; sigma2_t (temporal): 0.008529 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
 <span><span class="co">#&gt;                    beta   std.error      zvalue      pvalue    ci_lower</span></span>
 <span><span class="co">#&gt; (Intercept) -2.2696e+00  1.5370e-02 -1.4766e+02  0.0000e+00 -2.2998e+00</span></span>
-<span><span class="co">#&gt; x            4.1691e-01  6.6161e-02  6.3015e+00  2.9475e-10  2.8685e-01</span></span>
+<span><span class="co">#&gt; x            4.1691e-01  6.6161e-02  6.3015e+00  2.9476e-10  2.8685e-01</span></span>
 <span><span class="co">#&gt;             ci_upper</span></span>
 <span><span class="co">#&gt; (Intercept)  -2.2395</span></span>
 <span><span class="co">#&gt; x             0.5465</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Hyperparameters:</span></span>
 <span><span class="co">#&gt;                                  mean        sd 0.025quant  0.5quant 0.975quant</span></span>
-<span><span class="co">#&gt; Precision for ..domain_id..  15.25269  5.508473   7.224595  14.33826   28.60613</span></span>
-<span><span class="co">#&gt; Precision for ..time_id..   136.59476 57.255881  60.485009 125.04448  281.20577</span></span>
+<span><span class="co">#&gt; Precision for ..domain_id..  15.25265  5.508547   7.224476  14.33821   28.60629</span></span>
+<span><span class="co">#&gt; Precision for ..time_id..   136.59301 57.254771  60.484415 125.04303  281.20100</span></span>
 <span><span class="co">#&gt;                                  mode</span></span>
-<span><span class="co">#&gt; Precision for ..domain_id..  12.67092</span></span>
-<span><span class="co">#&gt; Precision for ..time_id..   104.92242</span></span>
+<span><span class="co">#&gt; Precision for ..domain_id..  12.67083</span></span>
+<span><span class="co">#&gt; Precision for ..time_id..   104.92145</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Goodness of Fit:</span></span>
 <span><span class="co">#&gt;                                                   DIC </span></span>
-<span><span class="co">#&gt;                                            -971.94521 </span></span>
+<span><span class="co">#&gt;                                            -971.94513 </span></span>
 <span><span class="co">#&gt;                                                    pD </span></span>
-<span><span class="co">#&gt;                                              60.69151 </span></span>
+<span><span class="co">#&gt;                                              60.69168 </span></span>
 <span><span class="co">#&gt;                                                  WAIC </span></span>
-<span><span class="co">#&gt;                                            -979.78121 </span></span>
+<span><span class="co">#&gt;                                            -979.78128 </span></span>
 <span><span class="co">#&gt;                                                 pWAIC </span></span>
-<span><span class="co">#&gt;                                              42.46186 </span></span>
+<span><span class="co">#&gt;                                              42.46187 </span></span>
 <span><span class="co">#&gt; Marginal_LogLik.log marginal-likelihood (integration) </span></span>
 <span><span class="co">#&gt;                                             432.98607 </span></span>
 <span><span class="co">#&gt; </span></span>
@@ -674,20 +674,20 @@ varians sampling <code>vars</code> yang diketahui:</p>
 simpangan baku posterior, dan selang kredibel 95%:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_beta_st</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"time"</span>, <span class="st">"y"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"rse"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                domain time      y         hb          sd      rse   ci_lower</span></span>
-<span><span class="co">#&gt; 1 CASALECCHIO DI RENO 2014 0.0404 0.05102824 0.005596851 10.96814 0.04062431</span></span>
-<span><span class="co">#&gt; 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182496 0.006281350  7.67657 0.07003562</span></span>
-<span><span class="co">#&gt; 3               IMOLA 2014 0.1033 0.09310380 0.010890462 11.69712 0.07366717</span></span>
-<span><span class="co">#&gt; 4         PIANURA EST 2014 0.0633 0.06365559 0.006408107 10.06684 0.05185446</span></span>
-<span><span class="co">#&gt; 5       PIANURA OVEST 2014 0.0625 0.06937249 0.007927315 11.42717 0.05493782</span></span>
-<span><span class="co">#&gt; 6      PORRETTA TERME 2014 0.1276 0.09446579 0.014070631 14.89495 0.06968687</span></span>
+<span><span class="co">#&gt;                domain time      y         hb          sd       rse   ci_lower</span></span>
+<span><span class="co">#&gt; 1 CASALECCHIO DI RENO 2014 0.0404 0.05102822 0.005596851 10.968149 0.04062429</span></span>
+<span><span class="co">#&gt; 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182494 0.006281354  7.676576 0.07003560</span></span>
+<span><span class="co">#&gt; 3               IMOLA 2014 0.1033 0.09310384 0.010890475 11.697128 0.07366717</span></span>
+<span><span class="co">#&gt; 4         PIANURA EST 2014 0.0633 0.06365559 0.006408115 10.066853 0.05185444</span></span>
+<span><span class="co">#&gt; 5       PIANURA OVEST 2014 0.0625 0.06937249 0.007927323 11.427186 0.05493781</span></span>
+<span><span class="co">#&gt; 6      PORRETTA TERME 2014 0.1276 0.09446583 0.014070665 14.894979 0.06968684</span></span>
 <span><span class="co">#&gt;     ci_upper</span></span>
-<span><span class="co">#&gt; 1 0.06256395</span></span>
+<span><span class="co">#&gt; 1 0.06256393</span></span>
 <span><span class="co">#&gt; 2 0.09467500</span></span>
-<span><span class="co">#&gt; 3 0.11635697</span></span>
-<span><span class="co">#&gt; 4 0.07700998</span></span>
-<span><span class="co">#&gt; 5 0.08602892</span></span>
-<span><span class="co">#&gt; 6 0.12479133</span></span></code></pre></div>
+<span><span class="co">#&gt; 3 0.11635702</span></span>
+<span><span class="co">#&gt; 4 0.07700999</span></span>
+<span><span class="co">#&gt; 5 0.08602894</span></span>
+<span><span class="co">#&gt; 6 0.12479141</span></span></code></pre></div>
 <hr>
 </div>
 </div>
@@ -1135,19 +1135,19 @@ dengan <em>offset</em> jumlah penduduk:</p>
 <span><span class="co">#&gt;                    beta   std.error      zvalue      pvalue    ci_lower</span></span>
 <span><span class="co">#&gt; (Intercept)  1.4161e-01  1.3846e-01  1.0228e+00  3.0643e-01 -1.3129e-01</span></span>
 <span><span class="co">#&gt; x1           3.8646e-01  5.0100e-02  7.7137e+00  1.2220e-14  2.8774e-01</span></span>
-<span><span class="co">#&gt; x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0480e-19 -3.6547e-01</span></span>
+<span><span class="co">#&gt; x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0479e-19 -3.6547e-01</span></span>
 <span><span class="co">#&gt;             ci_upper</span></span>
 <span><span class="co">#&gt; (Intercept)   0.4149</span></span>
 <span><span class="co">#&gt; x1            0.4853</span></span>
 <span><span class="co">#&gt; x2           -0.2327</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Hyperparameters:</span></span>
-<span><span class="co">#&gt;                                   mean        sd  0.025quant  0.5quant</span></span>
-<span><span class="co">#&gt; Precision for ..domain_id.. 15.6289945 4.4994349 8.488627931 15.060386</span></span>
-<span><span class="co">#&gt; Phi for ..domain_id..        0.1595241 0.1562708 0.007220483  0.105517</span></span>
+<span><span class="co">#&gt;                                  mean        sd  0.025quant   0.5quant</span></span>
+<span><span class="co">#&gt; Precision for ..domain_id.. 15.629003 4.4994498 8.488613082 15.0603917</span></span>
+<span><span class="co">#&gt; Phi for ..domain_id..        0.159526 0.1562772 0.007219384  0.1055151</span></span>
 <span><span class="co">#&gt;                             0.975quant        mode</span></span>
-<span><span class="co">#&gt; Precision for ..domain_id.. 26.0450534 14.01274992</span></span>
-<span><span class="co">#&gt; Phi for ..domain_id..        0.5934121  0.01700044</span></span>
+<span><span class="co">#&gt; Precision for ..domain_id.. 26.0450956 14.01275331</span></span>
+<span><span class="co">#&gt; Phi for ..domain_id..        0.5934339  0.01699662</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Goodness of Fit:</span></span>
 <span><span class="co">#&gt;                                                   DIC </span></span>
@@ -1155,9 +1155,9 @@ dengan <em>offset</em> jumlah penduduk:</p>
 <span><span class="co">#&gt;                                                    pD </span></span>
 <span><span class="co">#&gt;                                              31.88700 </span></span>
 <span><span class="co">#&gt;                                                  WAIC </span></span>
-<span><span class="co">#&gt;                                             309.67484 </span></span>
+<span><span class="co">#&gt;                                             309.67485 </span></span>
 <span><span class="co">#&gt;                                                 pWAIC </span></span>
-<span><span class="co">#&gt;                                              17.15906 </span></span>
+<span><span class="co">#&gt;                                              17.15907 </span></span>
 <span><span class="co">#&gt; Marginal_LogLik.log marginal-likelihood (integration) </span></span>
 <span><span class="co">#&gt;                                            -185.87987 </span></span>
 <span><span class="co">#&gt; </span></span>
@@ -1168,7 +1168,7 @@ dengan <em>offset</em> jumlah penduduk:</p>
 <span><span class="co">#&gt;  Median :1.3850   Median : 0.3240   Median :0.07685   Median :0.0059062  </span></span>
 <span><span class="co">#&gt;  Mean   :1.5294   Mean   : 0.2381   Mean   :0.16304   Mean   :0.0690516  </span></span>
 <span><span class="co">#&gt;  3rd Qu.:2.3016   3rd Qu.: 0.8023   3rd Qu.:0.12189   3rd Qu.:0.0148681  </span></span>
-<span><span class="co">#&gt;  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76549   Max.   :0.5859681  </span></span>
+<span><span class="co">#&gt;  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76549   Max.   :0.5859678  </span></span>
 <span><span class="co">#&gt;       rse        </span></span>
 <span><span class="co">#&gt;  Min.   : 2.791  </span></span>
 <span><span class="co">#&gt;  1st Qu.: 5.164  </span></span>
@@ -1221,15 +1221,15 @@ yang tidak mengandung galat.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;                 beta  ci_lower  ci_upper</span></span>
 <span><span class="co">#&gt; naive      0.5855003 0.4338812 0.7374279</span></span>
-<span><span class="co">#&gt; structural 0.7276602 0.5812818 0.8782206</span></span>
+<span><span class="co">#&gt; structural 0.7277563 0.5813063 0.8784352</span></span>
 <span></span>
 <span><span class="co"># Rata-rata simpangan baku posterior area menurut varians galat kovariatnya</span></span>
 <span><span class="va">sds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>var_x1 <span class="op">=</span> <span class="va">d_me</span><span class="op">$</span><span class="va">var_x1</span>, naive <span class="op">=</span> <span class="va">fit_naive</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">sd</span>, structural <span class="op">=</span> <span class="va">fit_me</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">sd</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">naive</span>, <span class="va">structural</span><span class="op">)</span> <span class="op">~</span> <span class="va">var_x1</span>, data <span class="op">=</span> <span class="va">sds</span>, FUN <span class="op">=</span> <span class="va">mean</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   var_x1     naive structural</span></span>
-<span><span class="co">#&gt; 1   0.05 0.8049355  0.6125285</span></span>
-<span><span class="co">#&gt; 2   0.50 0.7694046  0.6626731</span></span>
-<span><span class="co">#&gt; 3   4.00 0.7674870  0.7991458</span></span></code></pre></div>
+<span><span class="co">#&gt; 1   0.05 0.8049357  0.6121177</span></span>
+<span><span class="co">#&gt; 2   0.50 0.7694047  0.6624095</span></span>
+<span><span class="co">#&gt; 3   4.00 0.7674869  0.7990514</span></span></code></pre></div>
 <p>Selang koefisien dari model naif tidak mencakup nilai sebenarnya, dan
 model naif memberikan simpangan baku posterior yang hampir sama untuk
 area dengan kovariat yang presisi maupun yang tidak. Model galat
@@ -1306,12 +1306,12 @@ nasional 2,5%) dan tetap menjaga estimasi di bawah induknya:</p>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_ratio</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"hb"</span>, <span class="st">"rse"</span>, <span class="st">"rse_cond"</span>, <span class="st">"ratio"</span>, <span class="st">"parent"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain         hb      rse  rse_cond     ratio     parent</span></span>
-<span><span class="co">#&gt; 1      1 0.01082261 19.87842 12.837745 0.1369327 0.07903595</span></span>
-<span><span class="co">#&gt; 2      2 0.02623410 18.05617 10.474276 0.2030471 0.12920204</span></span>
-<span><span class="co">#&gt; 3      3 0.01018307 20.10046 13.716323 0.1294855 0.07864257</span></span>
-<span><span class="co">#&gt; 4      4 0.04154266 18.28154 10.153225 0.3775099 0.11004389</span></span>
-<span><span class="co">#&gt; 5      5 0.02305273 17.98399  9.478648 0.2226433 0.10354109</span></span>
-<span><span class="co">#&gt; 6      6 0.01270608 20.53944 13.435432 0.1268785 0.10014374</span></span>
+<span><span class="co">#&gt; 1      1 0.01082260 19.87844 12.837769 0.1369327 0.07903595</span></span>
+<span><span class="co">#&gt; 2      2 0.02623410 18.05619 10.474300 0.2030471 0.12920204</span></span>
+<span><span class="co">#&gt; 3      3 0.01018307 20.10048 13.716343 0.1294855 0.07864257</span></span>
+<span><span class="co">#&gt; 4      4 0.04154267 18.28155 10.153239 0.3775100 0.11004389</span></span>
+<span><span class="co">#&gt; 5      5 0.02305273 17.98400  9.478669 0.2226433 0.10354109</span></span>
+<span><span class="co">#&gt; 6      6 0.01270608 20.53945 13.435454 0.1268785 0.10014374</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">fit_ratio</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">hb</span> <span class="op">&lt;=</span> <span class="va">d_r</span><span class="op">$</span><span class="va">p0</span><span class="op">)</span> <span class="co"># tidak pernah melebihi induknya</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="va">fit_ratio</span><span class="op">$</span><span class="va">benchmark</span><span class="op">$</span><span class="va">achieved</span> <span class="co"># rata-rata berbobot setelah benchmarking</span></span>
@@ -1332,12 +1332,12 @@ dipublikasikan dapat berupa kelas beserta peluangnya:</p>
 <code class="sourceCode R"><span><span class="va">flags</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/add_reliability_flags.html">add_reliability_flags</a></span><span class="op">(</span><span class="va">fit_ratio</span>, classes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.01</span>, <span class="fl">0.02</span>, <span class="fl">0.03</span><span class="op">)</span>, draws <span class="op">=</span> <span class="va">fit_ratio</span><span class="op">$</span><span class="va">draws</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">flags</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"hb"</span>, <span class="st">"rse"</span>, <span class="st">"est_class"</span>, <span class="st">"p_class"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain         hb      rse    est_class p_class</span></span>
-<span><span class="co">#&gt; 1      1 0.01082261 19.87842 0.01 - &lt;0.02  0.6590</span></span>
-<span><span class="co">#&gt; 2      2 0.02623410 18.05617 0.02 - &lt;0.03  0.7020</span></span>
-<span><span class="co">#&gt; 3      3 0.01018307 20.10046 0.01 - &lt;0.02  0.5055</span></span>
-<span><span class="co">#&gt; 4      4 0.04154266 18.28154      &gt;= 0.03  0.9450</span></span>
-<span><span class="co">#&gt; 5      5 0.02305273 17.98399 0.02 - &lt;0.03  0.7135</span></span>
-<span><span class="co">#&gt; 6      6 0.01270608 20.53944 0.01 - &lt;0.02  0.8420</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      1 0.01082260 19.87844 0.01 - &lt;0.02  0.6590</span></span>
+<span><span class="co">#&gt; 2      2 0.02623410 18.05619 0.02 - &lt;0.03  0.7020</span></span>
+<span><span class="co">#&gt; 3      3 0.01018307 20.10048 0.01 - &lt;0.02  0.5055</span></span>
+<span><span class="co">#&gt; 4      4 0.04154267 18.28155      &gt;= 0.03  0.9450</span></span>
+<span><span class="co">#&gt; 5      5 0.02305273 17.98400 0.02 - &lt;0.03  0.7135</span></span>
+<span><span class="co">#&gt; 6      6 0.01270608 20.53945 0.01 - &lt;0.02  0.8420</span></span></code></pre></div>
 <p>Model pangsa juga dapat diestimasi dengan MCMC. Hasilnya lalu memuat
 diagnostik konvergensi model tersebut, dan grafik <em>trace</em>,
 peringkat, serta divergensi menampilkan rantainya, dengan

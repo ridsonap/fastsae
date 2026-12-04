@@ -795,9 +795,57 @@ simulasi kedua prior sama akuratnya
 (<code>benchmarks/validation/extbeta_lambda_prior.R</code>).</p>
 </div>
 <div class="section level2">
+<h2 id="binomial-zero-inflated-hanya-jax">Binomial <em>zero-inflated</em>: hanya JAX<a class="anchor" aria-label="anchor" href="#binomial-zero-inflated-hanya-jax"></a>
+</h2>
+<p><code>family = "zib"</code> mengestimasi model binomial
+<em>zero-inflated</em> (Lambert, 1992; Hall, 2000) untuk proporsi dengan
+banyak estimasi langsung bernilai 0, misalnya kemiskinan ekstrem per
+kabupaten/kota. Sebuah area merupakan nol struktural (tidak ada kasus di
+populasinya) dengan peluang
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>d</mi></msub><annotation encoding="application/x-tex">\pi_d</annotation></semantics></math>;
+jika bukan, banyaknya kasus efektif
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>d</mi></msub><msub><mi>n</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">y_d n_d</annotation></semantics></math>
+berdistribusi binomial dengan peluang
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>d</mi></msub><annotation encoding="application/x-tex">p_d</annotation></semantics></math>.
+Formula model dan efek acak membentuk
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>p</mi><mi>d</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{logit}(p_d)</annotation></semantics></math>,
+sedangkan <code>zi_formula</code> membentuk
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>π</mi><mi>d</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{logit}(\pi_d)</annotation></semantics></math>
+(bawaan <code>~ 1</code>). Estimasi area adalah
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>d</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>d</mi></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>p</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">\theta_d = (1 - s_d) p_d</annotation></semantics></math>,
+dengan indikator nol struktural
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>d</mi></msub><annotation encoding="application/x-tex">s_d</annotation></semantics></math>
+ditarik pada setiap draw posterior berdasarkan data: area dengan
+estimasi langsung positif tidak pernah menjadi nol struktural.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/hb_area.html">hb_area</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">d</span>, family <span class="op">=</span> <span class="st">"zib"</span>,</span>
+<span>               trials <span class="op">=</span> <span class="st">"n_eff"</span>, zi_formula <span class="op">=</span> <span class="op">~</span> <span class="va">urban</span>,</span>
+<span>               spatial <span class="op">=</span> <span class="st">"bym2"</span>, W <span class="op">=</span> <span class="va">W</span>, engine <span class="op">=</span> <span class="fu"><a href="../../reference/hb_engine.html">jax_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">zi_estcoef</span>                 <span class="co"># koefisien logit(pi)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hb"</span>, <span class="st">"p"</span>, <span class="st">"pi"</span>, <span class="st">"prob_struct"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>Dengan sampel kecil, nol struktural dan nol sampling (tidak ada rumah
+tangga eligible dalam sampel) hanya lemah dibedakan. Pada lima data
+simulasi berisi 100 area <em>tanpa</em> nol struktural (45-54% nol),
+rata-rata posterior
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>
+sebesar 0,04-0,19, estimasi area bernilai nol 3-20% lebih rendah
+daripada <code>family = "binomial"</code>, RMSE hingga 22% lebih tinggi,
+dan cakupan interval 95% 0,79-0,97 dibanding 0,91-0,97
+(<code>benchmarks/validation/zib_sampling_zeros.R</code>). Gunakan model
+ini bila nol struktural masuk akal, dan bandingkan dengan hasil
+binomial. <em>Likelihood</em> binomial <em>zero-inflated</em> di INLA
+hanya menerima kasus dan <em>trials</em> bilangan bulat serta
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>
+konstan, sehingga <code><a href="../../reference/hb_engine.html">inla_engine()</a></code> berhenti dengan pesan
+kesalahan. Pada lima data simulasi berisi 80 area, rata-rata
+posteriornya sesuai dengan model yang sama di Stan dalam selisih 0,05
+simpangan baku posterior, dan simpangan baku posteriornya dalam selisih
+2% (<code>benchmarks/validation/zib_stan.R</code>).</p>
+</div>
+<div class="section level2">
 <h2 id="memakai-gpu">Memakai GPU<a class="anchor" aria-label="anchor" href="#memakai-gpu"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Penyiapan lingkungan Python sekali saja (CUDA di Linux/Windows, Metal di Apple silicon)</span></span>
 <span><span class="fu">fastsae</span><span class="fu">::</span><span class="fu"><a href="../../reference/setup_numpyro_env.html">setup_numpyro_env</a></span><span class="op">(</span>device <span class="op">=</span> <span class="st">"cuda"</span><span class="op">)</span>   <span class="co"># atau device = "metal"</span></span>
 <span></span>

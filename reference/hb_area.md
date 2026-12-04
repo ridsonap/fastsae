@@ -2,9 +2,10 @@
 
 Estimates small area parameters using area-level Hierarchical Bayesian
 models under various distributions (Gaussian, Binomial, Poisson,
-Negative Binomial, Beta, Gamma, Extended Beta) and spatial random effect
-structures (non-spatial, BYM2, BYM, Besag/ICAR, Leroux, SAR). Two
-estimation engines are available through `engine`:
+Negative Binomial, Beta, Gamma, Extended Beta, Zero-Inflated Binomial)
+and spatial random effect structures (non-spatial, BYM2, BYM,
+Besag/ICAR, Leroux, SAR). Two estimation engines are available through
+`engine`:
 
 - [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
   (default, or `"inla"`): Integrated Nested Laplace Approximations
@@ -30,7 +31,8 @@ hb_area(
   data,
   domain = NULL,
   time = NULL,
-  family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta"),
+  family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta",
+    "zib"),
   spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar", "slm"),
   temporal = c("none", "rw1", "rw2", "ar1", "iid"),
   st_interaction = c("none", "domain-specific", "separable", "type1", "type2", "type3",
@@ -40,6 +42,7 @@ hb_area(
   trials = NULL,
   exposure = NULL,
   households = NULL,
+  zi_formula = NULL,
   var_x = NULL,
   me_model = c("structural", "functional"),
   engine = "inla",
@@ -167,6 +170,47 @@ hb_area(
     2024). INLA has no such likelihood: the bound \\\lambda_L\\ ties
     every area to the means of all the others.
 
+  - `"zib"`: Zero-inflated binomial model (Lambert, 1992; Hall, 2000)
+    for proportions with many direct estimates of 0, with
+    [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+    only. Requires `trials`; proportions are turned into (effective)
+    numbers of cases \\y_i n_i\\ as for `"binomial"`, without rounding.
+    An area is a structural zero (\\s_i = 1\\, no case in the
+    population) with probability \\\pi_i\\; otherwise its cases are
+    binomial, extended to real \\y_i\\ and \\n_i\\ through the gamma
+    function as INLA's `"xbinomial"`: \\P(y_i = 0) = \pi_i + (1 -
+    \pi_i)(1 - p_i)^{n_i}\\ and, for \\y_i \> 0\\, \\(1 -
+    \pi_i)\\\mathrm{Bin}(y_i; n_i, p_i)\\. \\\mathrm{logit}(p_i)\\ is
+    the linear predictor with all the random effects;
+    \\\mathrm{logit}(\pi_i)\\ is given by `zi_formula`. The area
+    parameter `hb` is \\\theta_i = (1 - s_i) p_i\\: in each posterior
+    draw \\s_i\\ is drawn from its distribution given the data, with
+    probability \\\pi_i / P(y_i = 0)\\ for a direct estimate of 0, 0 for
+    a positive one, and \\\pi_i\\ in areas without a direct estimate
+    (draws from `seed` of the engine). Its posterior can therefore have
+    mass at 0. The intercept of `zi_formula` has a Logistic(0, 1) prior
+    (a uniform prior on \\\pi\\ when it is the only term), the other
+    coefficients N(0, 2.5^2): standardize their covariates. With small
+    samples, structural and sampling zeros (no eligible unit in the
+    sample) are only weakly told apart: on data without structural zeros
+    (5 simulated data sets of 100 areas, 45-54% zeros,
+    `benchmarks/validation/zib_sampling_zeros.R`) the posterior mean of
+    \\\pi\\ was 0.04-0.19, the estimates of the zero areas 3-20% lower
+    than with `"binomial"`, the RMSE up to 22% higher and the 95%
+    coverage 0.79-0.97 (binomial 0.91-0.97). Use it when structural
+    zeros are plausible, and compare with the binomial fit. Without any
+    direct estimate of 0, \\\pi\\ follows its prior (a warning). The
+    linear predictor of \\p_i\\ is bounded to \[-20, 20\], not the \[-8,
+    8\] of the binomial family, so rare outcomes (\\p_i\\ below 0.03%)
+    are not cut off. `vardir` is not accepted. INLA's zero-inflated
+    binomial likelihoods need whole numbers of cases and trials and a
+    constant \\\pi\\, so
+    [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+    stops with an error. Against the same model in Stan (5 simulated
+    data sets of 80 areas, `benchmarks/validation/zib_stan.R`) the
+    posterior means of \\\theta_i\\ agreed within 0.05 posterior SD and
+    the posterior SDs within 2%.
+
 - spatial:
 
   Character string specifying the spatial random effect structure:
@@ -290,9 +334,9 @@ hb_area(
 - trials:
 
   Vector, column name, or formula specifying sample sizes / total trials
-  per area (for `family = "binomial"`, `"beta"` or `"extbeta"`);
-  effective sample sizes (sample size divided by the design effect) need
-  not be whole numbers.
+  per area (for `family = "binomial"`, `"zib"`, `"beta"` or
+  `"extbeta"`); effective sample sizes (sample size divided by the
+  design effect) need not be whole numbers.
 
 - exposure:
 
@@ -306,6 +350,16 @@ hb_area(
   households (clusters) of each area, for `family = "extbeta"` only
   (required there): whole numbers of at least 1. Areas without a direct
   estimate may have `NA`.
+
+- zi_formula:
+
+  One-sided formula for the logit of the structural-zero probability
+  \\\pi_i\\ of `family = "zib"` (used by that family only). `NULL`
+  (default) means `~ 1`, one probability for all areas; e.g. `~ urban`
+  lets it depend on an area covariate. Its covariates must be complete
+  in every row of `data`, including areas without a direct estimate.
+  They are taken as measured without error, also when they appear in
+  `var_x`.
 
 - var_x:
 
@@ -412,9 +466,19 @@ containing:
   model was fitted with. For `family = "extbeta"`, also `trials`,
   `precision` (\\n_i - 1\\), `households`, the posterior means of
   \\\mu_i\\ (`mu`) and of the probabilities of a direct estimate of 0
-  and 1 (`p0`, `p1`; `NA` in areas without a direct estimate).
+  and 1 (`p0`, `p1`; `NA` in areas without a direct estimate). For
+  `family = "zib"`, as for `"binomial"`, `trials`, `cases` and
+  `estimated_total`, and the posterior means of the binomial probability
+  `p`, of the structural-zero probability `pi` and of the probability
+  that the area is a structural zero given the data, `prob_struct` (0
+  where the direct estimate is above 0, `pi` where there is none);
+  `linear_pred` is \\\mathrm{logit}(p_i)\\.
 
 - `estcoef`: Data frame of estimated regression coefficients.
+
+- `zi_estcoef`: For `family = "zib"`, the coefficients of `zi_formula`
+  on the logit scale of \\\pi_i\\, in the layout of `estcoef` (also in
+  `mcmc_diagnostics` as `zi_<term>`); `NULL` otherwise.
 
 - `hyperpar`: Data frame of hyperparameter posterior estimates.
 
@@ -489,7 +553,7 @@ and the other methods work with either. Feature support:
 |  |  |  |
 |----|----|----|
 | **Feature** | **inla** | **jax** |
-| Families | all but `"extbeta"` | all seven |
+| Families | all but `"extbeta"` and `"zib"` | all eight |
 | `spatial` | all | all but `"slm"` |
 | `temporal` | all | all but `"rw2"` |
 | `st_interaction` | all | all |
@@ -664,44 +728,52 @@ hyperparameters, \\\mu_k\\ and \\\sigma_k\\ moved the means by up to
     Statistics*, 18(4), 3229-3252.
     [doi:10.1214/24-AOAS1934](https://doi.org/10.1214/24-AOAS1934)
 
-13. De Nicolò, S., and Gardini, A. (2024). The R Package tipsae: Tools
+13. Lambert, D. (1992). Zero-inflated Poisson regression, with an
+    application to defects in manufacturing. *Technometrics*, 34(1),
+    1-14. [doi:10.2307/1269547](https://doi.org/10.2307/1269547)
+
+14. Hall, D. B. (2000). Zero-inflated Poisson and binomial regression
+    with random effects: a case study. *Biometrics*, 56(4), 1030-1039.
+    [doi:10.1111/j.0006-341X.2000.01030.x](https://doi.org/10.1111/j.0006-341X.2000.01030.x)
+
+15. De Nicolò, S., and Gardini, A. (2024). The R Package tipsae: Tools
     for Mapping Proportions and Indicators on the Unit Interval.
     *Journal of Statistical Software*, 108(1), 1-36.
 
-14. Phan, D., Pradhan, N., and Jankowiak, M. (2019). Composable effects
+16. Phan, D., Pradhan, N., and Jankowiak, M. (2019). Composable effects
     for flexible and accelerated probabilistic programming in NumPyro.
     *arXiv:1912.11554*.
 
-15. Piironen, J., and Vehtari, A. (2017). Sparsity information and
+17. Piironen, J., and Vehtari, A. (2017). Sparsity information and
     regularization in the horseshoe and other shrinkage priors.
     *Electronic Journal of Statistics*, 11(2), 5018-5051.
 
-16. Rue, H., Martino, S., and Chopin, N. (2009). Approximate Bayesian
+18. Rue, H., Martino, S., and Chopin, N. (2009). Approximate Bayesian
     inference for latent Gaussian models by using integrated nested
     Laplace approximations. *Journal of the Royal Statistical Society:
     Series B*, 71(2), 319-392.
 
-17. Knorr-Held, L. (2000). Bayesian modelling of inseparable space-time
+19. Knorr-Held, L. (2000). Bayesian modelling of inseparable space-time
     variation in disease risk. *Statistics in Medicine*, 19(17-18),
     2555-2567.
 
-18. van Niekerk, J., Krainski, E., Rustand, D., and Rue, H. (2023). A
+20. van Niekerk, J., Krainski, E., Rustand, D., and Rue, H. (2023). A
     new avenue for Bayesian inference with INLA. *Computational
     Statistics & Data Analysis*, 181, 107692.
 
-19. Ybarra, L. M. R., and Lohr, S. L. (2008). Small area estimation when
+21. Ybarra, L. M. R., and Lohr, S. L. (2008). Small area estimation when
     auxiliary information is measured with error. *Biometrika*, 95(4),
     919-931.
 
-20. Arima, S., Datta, G. S., and Liseo, B. (2015). Bayesian estimators
+22. Arima, S., Datta, G. S., and Liseo, B. (2015). Bayesian estimators
     for small area models when auxiliary information is measured with
     error. *Scandinavian Journal of Statistics*, 42(2), 518-529.
 
-21. Bell, W. R., Chung, H. C., Datta, G. S., and Franco, C. (2019).
+23. Bell, W. R., Chung, H. C., Datta, G. S., and Franco, C. (2019).
     Measurement error in small area estimation: Functional versus
     structural versus naive models. *Survey Methodology*, 45(1), 61-80.
 
-22. Muff, S., Riebler, A., Held, L., Rue, H., and Saner, P. (2015).
+24. Muff, S., Riebler, A., Held, L., Rue, H., and Saner, P. (2015).
     Bayesian analysis of measurement error models using integrated
     nested Laplace approximations. *Journal of the Royal Statistical
     Society: Series C (Applied Statistics)*, 64(2), 231-252.
@@ -753,14 +825,14 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> ✔ Convergence: Yes (INLA mode status 0)
 #> Model: HB-GAUSSIAN (Non-spatial)
 #> Engine: inla
-#> Random effect variance (sigma2_u): 2.880417 
+#> Random effect variance (sigma2_u): 2.880434 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.11016641  0.79793369  3.89777554  0.00009708  1.55566869
-#> x1          -0.00198357  0.01028857 -0.19279344  0.84712075 -0.02259571
-#> x2           0.05569460  0.06348803  0.87724575  0.38035317 -0.06834076
-#> x3           0.03345853  0.05993421  0.55825433  0.57667073 -0.08590252
+#> (Intercept)  3.1102e+00  7.9794e-01  3.8978e+00  9.7085e-05  1.5557e+00
+#> x1          -1.9836e-03  1.0289e-02 -1.9279e-01  8.4712e-01 -2.2596e-02
+#> x2           5.5695e-02  6.3488e-02  8.7724e-01  3.8035e-01 -6.8341e-02
+#> x3           3.3458e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02
 #>             ci_upper
 #> (Intercept)   4.7053
 #> x1            0.0181
@@ -769,19 +841,19 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.608034    7.608034 0.7646556 0.5846981 10.05063 6.123791
-#> 2      2 7.599650 6.779532    6.779532 0.8360713 0.6990153 12.33229 5.161196
-#> 3      3 5.514137 5.183059    5.183059 0.8343358 0.6961162 16.09736 3.557405
-#> 4      4 3.869326 4.201226    4.201226 0.7385935 0.5455204 17.58043 2.744930
-#> 5      5 6.305063 6.322898    6.322898 0.9421045 0.8875610 14.89989 4.473098
-#> 6      6 3.926807 4.048399    4.048399 0.5872602 0.3448746 14.50599 2.894943
+#> 1      1 8.359527 7.608040    7.608040 0.7646538 0.5846954 10.05060 6.123802
+#> 2      2 7.599650 6.779539    6.779539 0.8360699 0.6990129 12.33225 5.161206
+#> 3      3 5.514137 5.183062    5.183062 0.8343361 0.6961167 16.09736 3.557407
+#> 4      4 3.869326 4.201223    4.201223 0.7385939 0.5455210 17.58045 2.744927
+#> 5      5 6.305063 6.322898    6.322898 0.9421059 0.8875636 14.89991 4.473096
+#> 6      6 3.926807 4.048398    4.048398 0.5872605 0.3448749 14.50600 2.894942
 #>   ci_upper random_effect    vardir
-#> 1 9.121603     2.9389340 0.6618838
-#> 2 8.439307     2.5424484 0.8374691
-#> 3 6.830947     0.9605948 0.8822257
-#> 4 5.642493    -1.3194760 0.6581716
-#> 5 8.172683    -0.0398368 1.2788021
-#> 6 5.198417    -0.8211097 0.3878004
+#> 1 9.121608    2.93894050 0.6618838
+#> 2 8.439312    2.54245453 0.8374691
+#> 3 6.830951    0.96059619 0.8822257
+#> 4 5.642492   -1.31947986 0.6581716
+#> 5 8.172685   -0.03983712 1.2788021
+#> 6 5.198417   -0.82111213 0.3878004
 #> ... and 36 more rows.
 #> 
 #> 
@@ -794,14 +866,14 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> Model: HB-GAUSSIAN (Non-spatial)
 #> Engine: inla
 #> Self-Benchmarking: Active (benchmarked posterior draws)
-#> Random effect variance (sigma2_u): 2.880419 
+#> Random effect variance (sigma2_u): 2.880418 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.1102e+00  7.9793e-01  3.8978e+00  9.7081e-05  1.5557e+00
-#> x1          -1.9836e-03  1.0289e-02 -1.9279e-01  8.4712e-01 -2.2596e-02
-#> x2           5.5695e-02  6.3488e-02  8.7725e-01  3.8035e-01 -6.8341e-02
-#> x3           3.3459e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02
+#> (Intercept)  3.11016636  0.79793371  3.89777534  0.00009708  1.55566862
+#> x1          -0.00198357  0.01028857 -0.19279338  0.84712079 -0.02259571
+#> x2           0.05569460  0.06348803  0.87724568  0.38035321 -0.06834076
+#> x3           0.03345854  0.05993421  0.55825438  0.57667070 -0.08590252
 #>             ci_upper
 #> (Intercept)   4.7053
 #> x1            0.0181
@@ -810,19 +882,19 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.548675    7.608032 0.8034469 0.6455269 10.64355 6.018234
-#> 2      2 7.599650 6.732179    6.779530 0.8627689 0.7443701 12.81560 5.031504
-#> 3      3 5.514137 5.137429    5.183058 0.8600014 0.7396024 16.73992 3.477417
-#> 4      4 3.869326 4.134099    4.201226 0.7689548 0.5912914 18.60030 2.686802
-#> 5      5 6.305063 6.331229    6.322898 0.9148943 0.8370316 14.45050 4.501714
-#> 6      6 3.926807 4.020238    4.048399 0.6781482 0.4598850 16.86836 2.745387
+#> 1      1 8.359527 7.547161    7.608033 0.8037102 0.6459501 10.64917 5.934713
+#> 2      2 7.599650 6.731094    6.779531 0.8676141 0.7527542 12.88964 5.023064
+#> 3      3 5.514137 5.134007    5.183059 0.8630460 0.7448484 16.81038 3.486791
+#> 4      4 3.869326 4.131988    4.201226 0.7671666 0.5885446 18.56653 2.654516
+#> 5      5 6.305063 6.333495    6.322898 0.9157705 0.8386356 14.45917 4.515320
+#> 6      6 3.926807 4.017513    4.048399 0.6808411 0.4635446 16.94683 2.724425
 #>   ci_upper random_effect    vardir hb_unbenchmarked
-#> 1 9.123825     2.9389328 0.6618838         7.608032
-#> 2 8.469843     2.5424473 0.8374691         6.779530
-#> 3 6.892565     0.9605943 0.8822257         5.183058
-#> 4 5.634357    -1.3194755 0.6581716         4.201226
-#> 5 8.106789    -0.0398368 1.2788021         6.322898
-#> 6 5.352782    -0.8211093 0.3878004         4.048399
+#> 1 9.103444     2.9389338 0.6618838         7.608033
+#> 2 8.355407     2.5424483 0.8374691         6.779531
+#> 3 6.905985     0.9605947 0.8822257         5.183059
+#> 4 5.617998    -1.3194759 0.6581716         4.201226
+#> 5 8.100607    -0.0398368 1.2788021         6.322898
+#> 6 5.352781    -0.8211096 0.3878004         4.048399
 #> ... and 36 more rows.
 #> 
 #> 
@@ -835,37 +907,37 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> ✔ Convergence: Yes (INLA mode status 0)
 #> Model: HB-GAUSSIAN (BYM2)
 #> Engine: inla
-#> Random effect variance (sigma2_u): 3.009582 
+#> Random effect variance (sigma2_u): 3.010312 
 #> Spatial autocorrelation (rho): 0.157 
 #> Spatial mixing fraction (phi): 0.157 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.08483480  0.79905571  3.86060043  0.00011311  1.52667302
-#> x1          -0.00112334  0.01042988 -0.10770419  0.91423035 -0.02194704
-#> x2           0.05042941  0.06429413  0.78435478  0.43283196 -0.07552312
-#> x3           0.03819540  0.06062800  0.62999592  0.52869726 -0.08231077
+#> (Intercept)  3.08480500  0.79893825  3.86113068  0.00011286  1.52686720
+#> x1          -0.00112378  0.01042797 -0.10776592  0.91418138 -0.02194367
+#> x2           0.05043321  0.06428377  0.78454034  0.43272312 -0.07550114
+#> x3           0.03819242  0.06061852  0.63004530  0.52866494 -0.08229442
 #>             ci_upper
-#> (Intercept)   4.6805
+#> (Intercept)   4.6802
 #> x1            0.0193
 #> x2            0.1781
 #> x3            0.1568
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.578844    7.578844 0.7695626 0.5922266 10.15409 6.083687
-#> 2      2 7.599650 6.777207    6.777207 0.8383353 0.7028062 12.36992 5.153295
-#> 3      3 5.514137 5.158482    5.158482 0.8352099 0.6975756 16.19100 3.531674
-#> 4      4 3.869326 4.201975    4.201975 0.7376057 0.5440621 17.55378 2.747641
-#> 5      5 6.305063 6.286971    6.286971 0.9469937 0.8967971 15.06280 4.428651
-#> 6      6 3.926807 4.070626    4.070626 0.5896617 0.3477009 14.48577 2.912483
+#> 1      1 8.359527 7.578598    7.578598 0.7695197 0.5921606 10.15385 6.083581
+#> 2      2 7.599650 6.776903    6.776903 0.8383036 0.7027529 12.37001 5.153103
+#> 3      3 5.514137 5.158392    5.158392 0.8351600 0.6974922 16.19032 3.531682
+#> 4      4 3.869326 4.202086    4.202086 0.7375782 0.5440215 17.55267 2.747799
+#> 5      5 6.305063 6.287032    6.287032 0.9469192 0.8966560 15.06147 4.428842
+#> 6      6 3.926807 4.070628    4.070628 0.5896401 0.3476754 14.48524 2.912527
 #>   ci_upper random_effect    vardir
-#> 1 9.100737     2.8884771 0.6618838
-#> 2 8.440290     2.5410405 0.8374691
-#> 3 6.808514     0.9886674 0.8822257
-#> 4 5.641330    -1.2748211 0.6581716
-#> 5 8.147136    -0.0668848 1.2788021
-#> 6 5.225332    -0.7508208 0.3878004
+#> 1 9.100471    2.88826582 0.6618838
+#> 2 8.439986    2.54076385 0.8374691
+#> 3 6.808333    0.98857450 0.8822257
+#> 4 5.641383   -1.27471896 0.6581716
+#> 5 8.147039   -0.06682133 1.2788021
+#> 6 5.225292   -0.75082793 0.3878004
 #> ... and 36 more rows.
 #> 
 
@@ -893,6 +965,23 @@ if (setup_numpyro_env(check_only = TRUE)) {
     households = "m",
     engine = jax_engine(samples = 500, chains = 2)
   )
+
+  # 6. Zero-inflated binomial (JAX only): many direct estimates of 0, some of them
+  #    structural zeros whose probability depends on z (simulated here)
+  set.seed(2)
+  d_zi <- data.frame(x = rnorm(60), z = rbinom(60, 1, 0.5), n_eff = runif(60, 10, 60))
+  struct <- rbinom(60, 1, plogis(-1.5 + 1.5 * d_zi$z))
+  d_zi$y <- ifelse(struct == 1, 0, rbinom(60, round(d_zi$n_eff), plogis(-2.5 + 0.6 * d_zi$x)) /
+    round(d_zi$n_eff))
+  m_zi <- hb_area(
+    y ~ x,
+    data = d_zi,
+    family = "zib",
+    trials = "n_eff",
+    zi_formula = ~z,
+    engine = jax_engine(samples = 500, chains = 2)
+  )
+  m_zi$zi_estcoef
 }
 # }
 ```
