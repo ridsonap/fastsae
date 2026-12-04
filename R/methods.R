@@ -153,6 +153,10 @@ print.fastsae <- function(x, ...) {
       signif.stars = TRUE, ...
     )
   }
+  if (!is.null(x$zi_estcoef)) {
+    cat("\nZero-Inflation Coefficients (logit of the structural-zero probability):\n")
+    stats::printCoefmat(as.matrix(x$zi_estcoef), signif.stars = TRUE, ...)
+  }
 
   est_df <- .sae_table(x)
   if (!is.null(est_df)) {
