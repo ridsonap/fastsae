@@ -150,6 +150,55 @@ def extbeta_loglik(y, mu, lam, m, phi, betaln, xp=np):
     return xp.where(y <= 0.0, log_p0, xp.where(y >= 1.0, log_p1, log_rest + log_beta))
 
 
+def _log_sigmoid(x, xp=np):
+    """log(1 / (1 + exp(-x))), stable for large |x|."""
+    return -xp.logaddexp(0.0, -x)
+
+
+def _logit(p):
+    p = np.clip(np.asarray(p, dtype=np.float64), 1e-300, 1.0 - 1e-16)
+    return np.log(p) - np.log1p(-p)
+
+
+def zib_log_terms(y, n, eta_p, eta_pi, gammaln, xp=np):
+    """Zero-inflated binomial (Lambert, 1992; Hall, 2000): y is a structural zero with
+    probability pi = logistic(eta_pi), otherwise Binomial(n, p), p = logistic(eta_p), extended
+    to real y and n (effective numbers of cases and trials) through gammaln, as INLA's
+    xbinomial. Returns the pointwise log-likelihood and log P(structural zero | y), which is
+    log(pi) - log P(y = 0) for y = 0 and -inf for y > 0."""
+    log_p, log1m_p = _log_sigmoid(eta_p, xp), _log_sigmoid(-eta_p, xp)
+    log_pi, log1m_pi = _log_sigmoid(eta_pi, xp), _log_sigmoid(-eta_pi, xp)
+    log_binom = (gammaln(n + 1.0) - gammaln(y + 1.0) - gammaln(n - y + 1.0)
+                 + y * log_p + (n - y) * log1m_p)
+    log_zero = xp.logaddexp(log_pi, log1m_pi + n * log1m_p)
+    is_zero = y <= 0.0
+    ll = xp.where(is_zero, log_zero, log1m_pi + log_binom)
+    log_struct = xp.where(is_zero, log_pi - log_zero, -xp.inf)
+    return ll, log_struct
+
+
+def zib_loglik(y, n, eta_p, eta_pi, gammaln, xp=np):
+    """Pointwise log-likelihood of the zero-inflated binomial model (see zib_log_terms)."""
+    return zib_log_terms(y, n, eta_p, eta_pi, gammaln, xp=xp)[0]
+
+
+def zib_theta_draws(p, pi, y_obs, n_obs, obs_idx, rng, gammaln):
+    """Draws of the area parameter theta = (1 - s) p of the zero-inflated binomial model,
+    with s the structural-zero indicator drawn from its distribution given the data and the
+    parameters of the draw: P(s = 1) = pi / P(y = 0) for a direct estimate of 0, 0 for a
+    positive one, and pi for rows without a direct estimate. p, pi: draws x rows.
+    Returns theta and P(s = 1), both draws x rows."""
+    p = np.asarray(p, dtype=np.float64)
+    pi = np.asarray(pi, dtype=np.float64)
+    prob = pi.copy()
+    if len(obs_idx) > 0:
+        _, log_struct = zib_log_terms(np.asarray(y_obs, dtype=np.float64), np.asarray(n_obs, dtype=np.float64),
+                                      _logit(p[:, obs_idx]), _logit(pi[:, obs_idx]), gammaln)
+        prob[:, obs_idx] = np.exp(log_struct)
+    s = rng.random(p.shape) < prob
+    return np.where(s, 0.0, p), prob
+
+
 def init_coefficients_at_zero(site=None, init_to_median=None, values=None):
     """NumPyro init strategy: coefficients at 0, the sites in `values` at the given
     values, every other site at its prior median. The median of 15 prior draws of an
@@ -160,7 +209,7 @@ def init_coefficients_at_zero(site=None, init_to_median=None, values=None):
         return partial(init_coefficients_at_zero, init_to_median=init_to_median, values=values)
     if site["type"] == "sample" and not site["is_observed"]:
         import jax.numpy as jnp_
-        if site["name"] in ("beta", "beta_0"):
+        if site["name"] in ("beta", "beta_0", "zi_slope"):
             return jnp_.zeros(site["fn"].shape())
         if values is not None and site["name"] in values:
             return jnp_.asarray(values[site["name"]], dtype=jnp_.float32)
@@ -360,6 +409,11 @@ def mcmc_diagnostics(samples, num_chains, hb_rows=None, max_trace_beta=8):
             v = np.asarray(samples[key], dtype=np.float64)
             v = v.reshape(v.shape[0], -1)
             blocks.append((["%s[%d]" % (key, j + 1) for j in range(v.shape[1])], v))
+    # coefficients of the zero-inflation probability (family = "zib")
+    if "gamma_zi" in samples:
+        v = np.asarray(samples["gamma_zi"], dtype=np.float64)
+        v = v.reshape(v.shape[0], -1)
+        blocks.append((["zi[%d]" % (j + 1) for j in range(v.shape[1])], v))
     n_hyper = sum(len(b[0]) for b in blocks)
     beta = np.asarray(samples["beta"], dtype=np.float64)
     blocks.append((["beta[%d]" % (j + 1) for j in range(beta.shape[1])], beta))
@@ -415,6 +469,7 @@ def fit_numpyro_hb(
     beta_phi=None,
     households=None,
     extbeta_lambda_prior="uniform",
+    zi_X=None,
     me_cols=None,
     me_group=None,
     me_w=None,
@@ -566,6 +621,20 @@ def fit_numpyro_hb(
         eb_phi_obs = jnp.asarray(eb_phi_np, dtype=jnp.float32)
     from jax.scipy.special import betaln as jbetaln
 
+    # Zero-inflated binomial: design of logit(pi) (zi_formula in R) and the effective trials
+    # of the sampled rows; the intercept, if any, gets a Logistic(0, 1) prior (pi uniform on
+    # (0, 1) when it is the only term), the other coefficients N(0, 2.5^2)
+    zi_jnp = None
+    zi_int_col = None
+    zi_slope_cols = np.zeros(0, dtype=np.int64)
+    if family == "zib":
+        zi_np = np.asarray(zi_X, dtype=np.float64).reshape(N, -1)
+        zi_jnp = jnp.asarray(zi_np, dtype=jnp.float32)
+        zi_ones = np.where(np.all(zi_np == 1.0, axis=0))[0]
+        zi_int_col = int(zi_ones[0]) if len(zi_ones) > 0 else None
+        zi_slope_cols = np.array([j for j in range(zi_np.shape[1]) if j != zi_int_col], dtype=np.int64)
+    from jax.scipy.special import gammaln as jgammaln
+
     # Gamma with vardir: known shape y^2 / vardir per area (INLA's scale; 1 when invalid)
     gamma_shape_np = None
     gamma_shape_obs = None
@@ -610,7 +679,7 @@ def fit_numpyro_hb(
             # a wider one let chains drift with the area effects on the centred scale)
             beta_scale = np.sqrt(1000.0) / y_s
         else:
-            beta_scale = 2.5 if family in ("beta", "extbeta", "binomial") else 10.0
+            beta_scale = 2.5 if family in ("beta", "extbeta", "binomial", "zib") else 10.0
         if prior_beta == "horseshoe" and len(pen_idx) > 0:
             # Regularized Horseshoe (Finnish Horseshoe) prior (Carvalho et al. 2010; Piironen & Vehtari 2017)
             # Penalized coefficients: every column except the intercept (if any)
@@ -805,6 +874,11 @@ def fit_numpyro_hb(
 
         eta_raw = linpred_fixed + rand_total
         eta = jnp.clip(eta_raw, -8.0, 8.0) if family in ("beta", "extbeta", "binomial") else eta_raw
+        if family == "zib":
+            # rare outcomes: logit(p) of extreme poverty reaches -8 (p = 0.03%), which the
+            # [-8, 8] bound of the other families cut off; the ZIB likelihood works on the
+            # log-sigmoid scale and is stable far beyond
+            eta = jnp.clip(eta_raw, -20.0, 20.0)
         # Only S x N sites that are not derivable from others are recorded (each is kept on
         # the device for every draw): linear_pred = link(hb_est) is computed after sampling.
         numpyro.deterministic("rand_eff", rand_total)
@@ -829,6 +903,26 @@ def fit_numpyro_hb(
             p = jax.nn.sigmoid(eta)
             numpyro.deterministic("hb_est", p)
             numpyro.sample("y_obs", dist.Binomial(total_count=trials_obs, probs=p[obs_idx]), obs=y_obs)
+
+        elif family == "zib":
+            # Zero-inflated binomial (Lambert, 1992; Hall, 2000): logit(p) is the linear
+            # predictor with the random effects, logit(pi) = zi_X gamma. The area parameter
+            # theta = (1 - s) p is drawn after sampling (zib_theta_draws), as s is discrete.
+            p = jax.nn.sigmoid(eta)
+            gamma_zi = jnp.zeros(zi_jnp.shape[1])
+            if zi_int_col is not None:
+                gamma_zi = gamma_zi.at[zi_int_col].set(numpyro.sample("zi_intercept", dist.Logistic(0.0, 1.0)))
+            if len(zi_slope_cols) > 0:
+                gamma_zi = gamma_zi.at[zi_slope_cols].set(
+                    numpyro.sample("zi_slope", dist.Normal(0.0, 2.5).expand([len(zi_slope_cols)]))
+                )
+            numpyro.deterministic("gamma_zi", gamma_zi)
+            eta_pi = zi_jnp @ gamma_zi
+            numpyro.deterministic("p_zib", p)
+            numpyro.deterministic("pi_zib", jax.nn.sigmoid(eta_pi))
+            numpyro.factor("y_obs", jnp.sum(
+                zib_loglik(y_obs, trials_obs, eta[obs_idx], eta_pi[obs_idx], jgammaln, xp=jnp)
+            ))
 
         elif family == "poisson":
             rate = jnp.exp(eta)
@@ -970,6 +1064,14 @@ def fit_numpyro_hb(
         numpyro_util.tqdm = tqdm_module
 
     samples = mcmc.get_samples()
+    zib_prob_struct = None
+    if family == "zib":
+        from scipy.special import gammaln as sgammaln
+        samples = {k: np.asarray(v) for k, v in samples.items()}
+        samples["hb_est"], zib_prob_struct = zib_theta_draws(
+            samples["p_zib"], samples["pi_zib"], y_np[obs_idx], trials_np[obs_idx], obs_idx,
+            np.random.default_rng(seed), sgammaln
+        )
 
     # Divergent transitions and iterations that reached the maximum tree depth
     extra = mcmc.get_extra_fields()
@@ -1095,9 +1197,11 @@ def fit_numpyro_hb(
     # Linear predictor on the link scale, recovered from hb_est = inverse_link(eta)
     if family == "gaussian":
         linpred_mean = hb_mean
-    elif family in ("beta", "binomial", "extbeta"):
-        # Extended Beta: the linear predictor is logit(mu), not logit(theta)
-        p_src = samples["mu_eb"] if family == "extbeta" else hb_samples
+    elif family in ("beta", "binomial", "extbeta", "zib"):
+        # Extended Beta: the linear predictor is logit(mu), not logit(theta); zero-inflated
+        # binomial: logit(p)
+        p_src = {"extbeta": "mu_eb", "zib": "p_zib"}.get(family)
+        p_src = samples[p_src] if p_src is not None else hb_samples
         p64 = np.clip(np.asarray(p_src, dtype=np.float64), 1e-12, 1.0 - 1e-12)
         linpred_mean = np.mean(np.log(p64) - np.log1p(-p64), axis=0)
     else:
@@ -1187,6 +1291,15 @@ def fit_numpyro_hb(
         ll = log_comb + y_obs_val * np.log(p_post) + (n_val - y_obs_val) * np.log(1.0 - p_post)
         p_mean = np.mean(p_post, axis=0)
         ll_mean = log_comb + y_obs_val * np.log(p_mean) + (n_val - y_obs_val) * np.log(1.0 - p_mean)
+    elif family == "zib":
+        from scipy.special import gammaln
+        n_val = trials_np[obs_idx].astype(np.float64)
+        y64 = y_obs_val.astype(np.float64)
+        p_post = np.asarray(samples["p_zib"], dtype=np.float64)[:, obs_idx]
+        pi_post = np.asarray(samples["pi_zib"], dtype=np.float64)[:, obs_idx]
+        ll = zib_loglik(y64, n_val, _logit(p_post), _logit(pi_post), gammaln)
+        # plug-in at the posterior means of p and pi
+        ll_mean = zib_loglik(y64, n_val, _logit(np.mean(p_post, axis=0)), _logit(np.mean(pi_post, axis=0)), gammaln)
     elif family == "poisson":
         rate_post = np.clip(hb_samples[:, obs_idx], 1e-6, 1e8)
         e_val = exposure_np[obs_idx] if exposure_np is not None else 1.0
@@ -1274,6 +1387,22 @@ def fit_numpyro_hb(
             "p1": p1_mean,
         }
 
+    # Zero-inflated binomial: posterior means of p, pi and P(structural zero | data) of every
+    # row, and the coefficients of logit(pi)
+    zib_summary = None
+    if family == "zib":
+        g = np.asarray(samples["gamma_zi"], dtype=np.float64).reshape(S_total, -1)
+        g_lo, g_hi = np.percentile(g, [2.5, 97.5], axis=0)
+        zib_summary = {
+            "p": np.mean(np.asarray(samples["p_zib"], dtype=np.float64), axis=0),
+            "pi": np.mean(np.asarray(samples["pi_zib"], dtype=np.float64), axis=0),
+            "prob_struct": np.mean(zib_prob_struct, axis=0),
+            "zi_mean": np.mean(g, axis=0),
+            "zi_sd": np.std(g, axis=0),
+            "zi_ci_lower": g_lo,
+            "zi_ci_upper": g_hi,
+        }
+
     lppd = float(np.sum(logsumexp(ll, axis=0) - np.log(S_total)))
     p_waic = float(np.sum(np.var(ll, axis=0, ddof=1)))
     waic = float(-2.0 * (lppd - p_waic))
@@ -1315,6 +1444,7 @@ def fit_numpyro_hb(
         "area_ci_upper": area_ci_upper,
         "shrinkage_weights": shrinkage_weights,
         "extbeta": extbeta_summary,
+        "zib": zib_summary,
         "rhat_max": rhat_max,
         "diagnostics": diag_table,
         "trace": diag_trace,

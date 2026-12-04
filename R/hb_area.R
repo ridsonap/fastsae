@@ -3,7 +3,7 @@
 #' @description
 #' Estimates small area parameters using area-level Hierarchical Bayesian models
 #' under various distributions (Gaussian, Binomial, Poisson, Negative Binomial, Beta, Gamma,
-#' Extended Beta)
+#' Extended Beta, Zero-Inflated Binomial)
 #' and spatial random effect structures (non-spatial, BYM2, BYM, Besag/ICAR, Leroux, SAR).
 #' Two estimation engines are available through \code{engine}:
 #' \itemize{
@@ -24,7 +24,7 @@
 #' with either. Feature support:
 #' \tabular{lcc}{
 #'   \strong{Feature} \tab \strong{inla} \tab \strong{jax} \cr
-#'   Families \tab all but \code{"extbeta"} \tab all seven \cr
+#'   Families \tab all but \code{"extbeta"} and \code{"zib"} \tab all eight \cr
 #'   \code{spatial} \tab all \tab all but \code{"slm"} \cr
 #'   \code{temporal} \tab all \tab all but \code{"rw2"} \cr
 #'   \code{st_interaction} \tab all \tab all \cr
@@ -191,6 +191,39 @@
 #'       an estimate strictly inside (0, 1). This is the \code{likelihood = "ExtBeta"} model of
 #'       \pkg{tipsae} (De Nicolò and Gardini, 2024). INLA has no such likelihood: the bound
 #'       \eqn{\lambda_L} ties every area to the means of all the others.
+#'     \item \code{"zib"}: Zero-inflated binomial model (Lambert, 1992; Hall, 2000) for
+#'       proportions with many direct estimates of 0, with \code{\link{jax_engine}()} only.
+#'       Requires \code{trials}; proportions are turned into (effective) numbers of cases
+#'       \eqn{y_i n_i} as for \code{"binomial"}, without rounding. An area is a structural
+#'       zero (\eqn{s_i = 1}, no case in the population) with probability \eqn{\pi_i};
+#'       otherwise its cases are binomial, extended to real \eqn{y_i} and \eqn{n_i} through
+#'       the gamma function as INLA's \code{"xbinomial"}:
+#'       \eqn{P(y_i = 0) = \pi_i + (1 - \pi_i)(1 - p_i)^{n_i}} and, for \eqn{y_i > 0},
+#'       \eqn{(1 - \pi_i)\,\mathrm{Bin}(y_i; n_i, p_i)}. \eqn{\mathrm{logit}(p_i)} is the
+#'       linear predictor with all the random effects; \eqn{\mathrm{logit}(\pi_i)} is
+#'       given by \code{zi_formula}. The area parameter \code{hb} is
+#'       \eqn{\theta_i = (1 - s_i) p_i}: in each posterior draw \eqn{s_i} is drawn from its
+#'       distribution given the data, with probability
+#'       \eqn{\pi_i / P(y_i = 0)} for a direct estimate of 0, 0 for a positive one, and
+#'       \eqn{\pi_i} in areas without a direct estimate (draws from \code{seed} of the
+#'       engine). Its posterior can therefore have mass at 0. The intercept of
+#'       \code{zi_formula} has a Logistic(0, 1) prior (a uniform prior on \eqn{\pi} when it is
+#'       the only term), the other coefficients N(0, 2.5^2): standardize their covariates.
+#'       With small samples, structural and sampling zeros (no eligible unit in the sample)
+#'       are only weakly told apart: on data without structural zeros (5 simulated data sets
+#'       of 100 areas, 45-54\% zeros, \code{benchmarks/validation/zib_sampling_zeros.R}) the
+#'       posterior mean of \eqn{\pi} was 0.04-0.19, the estimates of the zero areas 3-20\%
+#'       lower than with \code{"binomial"}, the RMSE up to 22\% higher and the 95\% coverage
+#'       0.79-0.97 (binomial 0.91-0.97). Use it when structural zeros are plausible, and
+#'       compare with the binomial fit. Without any direct estimate of 0, \eqn{\pi} follows
+#'       its prior (a warning).
+#'       The linear predictor of \eqn{p_i} is bounded to [-20, 20], not the [-8, 8] of the
+#'       binomial family, so rare outcomes (\eqn{p_i} below 0.03\%) are not cut off.
+#'       \code{vardir} is not accepted. INLA's zero-inflated binomial likelihoods need whole
+#'       numbers of cases and trials and a constant \eqn{\pi}, so \code{inla_engine()}
+#'       stops with an error. Against the same model in Stan (5 simulated data sets of 80
+#'       areas, \code{benchmarks/validation/zib_stan.R}) the posterior means of
+#'       \eqn{\theta_i} agreed within 0.05 posterior SD and the posterior SDs within 2\%.
 #'   }
 #' @param spatial Character string specifying the spatial random effect structure:
 #'   \itemize{
@@ -225,13 +258,19 @@
 #'   direct estimator (for \code{family = "gaussian"}, \code{"beta"}, \code{"gamma"} or
 #'   \code{"nbinomial"}).
 #' @param trials Vector, column name, or formula specifying sample sizes / total trials
-#'   per area (for \code{family = "binomial"}, \code{"beta"} or \code{"extbeta"}); effective
+#'   per area (for \code{family = "binomial"}, \code{"zib"}, \code{"beta"} or \code{"extbeta"}); effective
 #'   sample sizes (sample size divided by the design effect) need not be whole numbers.
 #' @param exposure Vector, column name, or formula specifying expected counts or population
 #'   exposure offsets (for \code{family = "poisson"} or \code{"nbinomial"}).
 #' @param households Vector, column name, or formula specifying the number of sampled
 #'   households (clusters) of each area, for \code{family = "extbeta"} only (required there):
 #'   whole numbers of at least 1. Areas without a direct estimate may have \code{NA}.
+#' @param zi_formula One-sided formula for the logit of the structural-zero probability
+#'   \eqn{\pi_i} of \code{family = "zib"} (used by that family only). \code{NULL} (default)
+#'   means \code{~ 1}, one probability for all areas; e.g. \code{~ urban} lets it depend on
+#'   an area covariate. Its covariates must be complete in every row of \code{data},
+#'   including areas without a direct estimate. They are taken as measured without error,
+#'   also when they appear in \code{var_x}.
 #' @param var_x Optional variances of the errors of covariates measured with error, for
 #'   instance the squared standard errors of covariates that are themselves survey estimates:
 #'   a vector or list named by the covariates, each element a column name, one-sided formula
@@ -337,7 +376,16 @@
 #'     also \code{trials}, \code{precision} (\eqn{n_i - 1}), \code{households}, the posterior
 #'     means of \eqn{\mu_i} (\code{mu}) and of the probabilities of a direct estimate of 0
 #'     and 1 (\code{p0}, \code{p1}; \code{NA} in areas without a direct estimate).
+#'     For \code{family = "zib"}, as for \code{"binomial"}, \code{trials}, \code{cases} and
+#'     \code{estimated_total}, and the posterior means of the binomial probability
+#'     \code{p}, of the structural-zero probability \code{pi} and of the probability that the
+#'     area is a structural zero given the data, \code{prob_struct} (0 where the direct
+#'     estimate is above 0, \code{pi} where there is none); \code{linear_pred} is
+#'     \eqn{\mathrm{logit}(p_i)}.
 #'   \item \code{estcoef}: Data frame of estimated regression coefficients.
+#'   \item \code{zi_estcoef}: For \code{family = "zib"}, the coefficients of
+#'     \code{zi_formula} on the logit scale of \eqn{\pi_i}, in the layout of \code{estcoef}
+#'     (also in \code{mcmc_diagnostics} as \code{zi_<term>}); \code{NULL} otherwise.
 #'   \item \code{hyperpar}: Data frame of hyperparameter posterior estimates.
 #'   \item \code{random_effect_var}: Posterior mean of the area random effect variance (see
 #'     the Engines section on its accuracy when the variance is small).
@@ -407,6 +455,11 @@
 #'   \item De Nicolò, S., Fabrizi, E., and Gardini, A. (2024). Extended Beta models for poverty
 #'     mapping. An application integrating survey and remote sensing data in Bangladesh.
 #'     \emph{The Annals of Applied Statistics}, 18(4), 3229-3252. \doi{10.1214/24-AOAS1934}
+#'   \item Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects
+#'     in manufacturing. \emph{Technometrics}, 34(1), 1-14. \doi{10.2307/1269547}
+#'   \item Hall, D. B. (2000). Zero-inflated Poisson and binomial regression with random
+#'     effects: a case study. \emph{Biometrics}, 56(4), 1030-1039.
+#'     \doi{10.1111/j.0006-341X.2000.01030.x}
 #'   \item De Nicolò, S., and Gardini, A. (2024). The R Package tipsae: Tools for Mapping Proportions and Indicators on the Unit Interval.
 #'     \emph{Journal of Statistical Software}, 108(1), 1-36.
 #'   \item Phan, D., Pradhan, N., and Jankowiak, M. (2019). Composable effects for flexible and
@@ -494,6 +547,23 @@
 #'     households = "m",
 #'     engine = jax_engine(samples = 500, chains = 2)
 #'   )
+#'
+#'   # 6. Zero-inflated binomial (JAX only): many direct estimates of 0, some of them
+#'   #    structural zeros whose probability depends on z (simulated here)
+#'   set.seed(2)
+#'   d_zi <- data.frame(x = rnorm(60), z = rbinom(60, 1, 0.5), n_eff = runif(60, 10, 60))
+#'   struct <- rbinom(60, 1, plogis(-1.5 + 1.5 * d_zi$z))
+#'   d_zi$y <- ifelse(struct == 1, 0, rbinom(60, round(d_zi$n_eff), plogis(-2.5 + 0.6 * d_zi$x)) /
+#'     round(d_zi$n_eff))
+#'   m_zi <- hb_area(
+#'     y ~ x,
+#'     data = d_zi,
+#'     family = "zib",
+#'     trials = "n_eff",
+#'     zi_formula = ~z,
+#'     engine = jax_engine(samples = 500, chains = 2)
+#'   )
+#'   m_zi$zi_estcoef
 #' }
 #' }
 hb_area <- function(
@@ -501,7 +571,7 @@ hb_area <- function(
   data,
   domain = NULL,
   time = NULL,
-  family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta"),
+  family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta", "zib"),
   spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar", "slm"),
   temporal = c("none", "rw1", "rw2", "ar1", "iid"),
   st_interaction = c("none", "domain-specific", "separable", "type1", "type2", "type3", "type4"),
@@ -510,6 +580,7 @@ hb_area <- function(
   trials = NULL,
   exposure = NULL,
   households = NULL,
+  zi_formula = NULL,
   var_x = NULL,
   me_model = c("structural", "functional"),
   engine = "inla",
@@ -524,9 +595,12 @@ hb_area <- function(
 ) {
   call_matched <- match.call()
   benchmark_method <- match.arg(benchmark_method)
-  family <- match.arg(tolower(family), choices = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta"))
+  family <- match.arg(tolower(family), choices = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta", "zib"))
   if (!is.null(households) && family != "extbeta") {
     cli::cli_abort("{.arg households} is used by {.code family = \"extbeta\"} only.")
+  }
+  if (!is.null(zi_formula) && family != "zib") {
+    cli::cli_abort("{.arg zi_formula} is used by {.code family = \"zib\"} only.")
   }
   spatial <- match.arg(tolower(spatial), choices = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar", "slm"))
   if (spatial == "leroux") spatial <- "generic1" # same model; INLA calls it generic1
@@ -598,6 +672,13 @@ hb_area <- function(
     cli::cli_abort(c(
       "{.code family = \"extbeta\"} is available with {.code engine = jax_engine()} only.",
       "x" = "INLA has no Extended Beta likelihood: its correlation parameter is bounded by the means of all sampled areas.",
+      "i" = "Use {.code engine = jax_engine()} (NumPyro; see {.fn setup_numpyro_env})."
+    ))
+  }
+  if (family == "zib" && engine$name != "jax") {
+    cli::cli_abort(c(
+      "{.code family = \"zib\"} is available with {.code engine = jax_engine()} only.",
+      "x" = "INLA's zero-inflated binomial likelihoods take whole numbers of cases and trials and one constant zero probability, not effective sample sizes or {.arg zi_formula} covariates.",
       "i" = "Use {.code engine = jax_engine()} (NumPyro; see {.fn setup_numpyro_env})."
     ))
   }
@@ -675,9 +756,9 @@ hb_area <- function(
     ))
   }
 
-  if (family == "binomial") {
+  if (family %in% c("binomial", "zib")) {
     if (is.null(trials_vec)) {
-      cli::cli_abort("For {.code family = 'binomial'}, {.arg trials} (sample sizes / total trials per area) must be specified.")
+      cli::cli_abort("For {.code family = '{family}'}, {.arg trials} (sample sizes / total trials per area) must be specified.")
     }
     # Proportions become (effective) numbers of cases y * trials, not rounded
     y <- .binomial_cases(y, trials_vec, if (is.null(time_vec)) "area" else "observation")$y
@@ -687,6 +768,7 @@ hb_area <- function(
   if (family == "extbeta") {
     .check_extbeta_inputs(y, vardir_vec, trials_vec, households_vec)
   }
+  zi_X <- if (family == "zib") .zib_design(zi_formula, data, y, vardir_vec) else NULL
 
   if (family == "gamma") {
     y_non_na <- y[!is.na(y)]
@@ -744,7 +826,7 @@ hb_area <- function(
     # benchmark targets are computed from these.
     y_direct <- y
     if (benchmark_method == "posterior") {
-      if (family == "binomial") {
+      if (family %in% c("binomial", "zib")) {
         y_direct <- y / trials_vec
       } else if (family %in% c("poisson", "nbinomial") && !is.null(exposure_vec)) {
         y_direct <- y / exposure_vec
@@ -785,6 +867,7 @@ hb_area <- function(
       trials = trials_vec,
       exposure = exposure_vec,
       households = households_vec,
+      zi_X = zi_X,
       me = me,
       engine = engine,
       sb_info = sb_info,
@@ -1602,4 +1685,43 @@ hb_area <- function(
     ))
   }
   invisible(NULL)
+}
+
+#' Design matrix of the zero-inflation probability of family = "zib"
+#'
+#' `zi_formula` is a one-sided formula (default `~ 1`, one probability for all
+#' domains) evaluated on every row of `data`, so its covariates must be complete:
+#' domains without a direct estimate are predicted with them. The coefficients
+#' are identified by the sampled rows with a direct estimate of 0 against those
+#' above 0; without any 0 the probability is informed by its prior only.
+#' @noRd
+.zib_design <- function(zi_formula, data, y, vardir) {
+  if (!is.null(vardir)) {
+    cli::cli_abort(c(
+      "{.arg vardir} cannot be used with {.code family = \"zib\"}.",
+      "i" = "Give the effective sample sizes in {.arg trials}: the binomial variance of each domain follows from them."
+    ))
+  }
+  zi_formula <- zi_formula %||% ~1
+  if (!inherits(zi_formula, "formula") || length(zi_formula) != 2L) {
+    cli::cli_abort("{.arg zi_formula} must be a one-sided formula, such as {.code ~ 1} or {.code ~ urban}.")
+  }
+  mf <- stats::model.frame(zi_formula, data, na.action = stats::na.pass)
+  Z <- stats::model.matrix(attr(mf, "terms"), mf)
+  if (ncol(Z) == 0L) {
+    cli::cli_abort("{.arg zi_formula} has no terms; use {.code ~ 1} for one zero-inflation probability.")
+  }
+  if (anyNA(Z) || any(!is.finite(Z))) {
+    cli::cli_abort("The covariates of {.arg zi_formula} must be complete and finite in every row, including domains without a direct estimate.")
+  }
+  obs <- !is.na(y)
+  if (any(obs) && !any(y[obs] == 0)) {
+    cli::cli_warn(c(
+      "No sampled domain has a direct estimate of 0: the zero-inflation probability is informed by its prior only.",
+      "i" = "Use {.code family = \"binomial\"} unless structural zeros are expected."
+    ))
+  } else if (ncol(Z) > 1L) {
+    .check_design(Z[obs, , drop = FALSE], "sampled observations of zi_formula")
+  }
+  Z
 }

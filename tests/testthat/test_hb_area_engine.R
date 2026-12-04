@@ -29,7 +29,7 @@ fake_backend <- function(env, hyper = list(sigma2_u = 0.2, phi = 0.4)) {
     n <- nrow(X)
     S <- 200
     set.seed(3)
-    centre <- if (args$family %in% c("binomial", "beta", "extbeta")) stats::plogis(drop(X %*% rep(0.3, ncol(X)))) else 1 + 0.5 * X[, ncol(X)]
+    centre <- if (args$family %in% c("binomial", "beta", "extbeta", "zib")) stats::plogis(drop(X %*% rep(0.3, ncol(X)))) else 1 + 0.5 * X[, ncol(X)]
     draws <- matrix(rep(centre, each = S), S, n) * exp(matrix(stats::rnorm(S * n, sd = 0.05), S, n))
     list(
       beta_mean = rep(0.5, ncol(X)), beta_sd = rep(0.1, ncol(X)),
@@ -43,6 +43,14 @@ fake_backend <- function(env, hyper = list(sigma2_u = 0.2, phi = 0.4)) {
       device_used = "cpu", rhat_max = 1.01, shrinkage_weights = NULL,
       extbeta = if (args$family == "extbeta") {
         list(mu = colMeans(draws), p0 = ifelse(is.na(y), NaN, 0.2), p1 = ifelse(is.na(y), NaN, 0.05))
+      },
+      zib = if (args$family == "zib") {
+        q <- ncol(args$zi_X)
+        list(
+          p = colMeans(draws), pi = rep(0.1, n), prob_struct = ifelse(is.na(y), 0.1, ifelse(y == 0, 0.3, 0)),
+          zi_mean = seq(-2, by = 0.5, length.out = q), zi_sd = rep(0.4, q),
+          zi_ci_lower = seq(-2.8, by = 0.5, length.out = q), zi_ci_upper = seq(-1.2, by = 0.5, length.out = q)
+        )
       },
       hb_draws = draws
     )
@@ -1133,4 +1141,223 @@ test_that("engine = 'jax' fixes the area SD of an extbeta model", {
   expect_equal(fit$random_effect_var, 0.04, tolerance = 1e-6)
   expect_true(fit$convergence)
   expect_true(is.finite(fit$lambda))
+})
+
+# ---------------------------------------------------------------------------
+# family = "zib": zero-inflated binomial (JAX only)
+# ---------------------------------------------------------------------------
+
+# Zero-inflated binomial data: a structural zero with probability plogis(g0 + g1 z),
+# otherwise binomial with real-valued effective trials n and cases y n (not rounded)
+sim_zib_df <- function(D = 60, b = c(-2.5, 0.6), g = c(-1.5, 1.5), n_oos = 5, seed = 7) {
+  set.seed(seed)
+  x <- rnorm(D)
+  z <- rbinom(D, 1, 0.5)
+  n <- runif(D, 10, 60)
+  p <- plogis(b[1] + b[2] * x + rnorm(D, 0, 0.3))
+  s <- rbinom(D, 1, plogis(g[1] + g[2] * z))
+  cases <- ifelse(s == 1, 0, rbinom(D, round(n), p) * n / round(n))
+  y <- cases / n
+  y[seq_len(n_oos)] <- NA
+  data.frame(area = seq_len(D), y = y, n = n, x = x, z = z, s = s, theta = (1 - s) * p)
+}
+
+test_that("family = 'zib' validates its inputs before fitting", {
+  d <- sim_zib_df()
+  zib <- function(data = d, ...) {
+    args <- utils::modifyList(
+      list(formula = y ~ x, data = data, family = "zib", trials = "n", engine = "jax", print_result = FALSE),
+      list(...)
+    )
+    do.call(hb_area, args)
+  }
+  expect_error(zib(engine = "inla"), "jax_engine")
+  expect_error(zib(engine = inla_engine()), "jax_engine")
+  expect_error(
+    hb_area(y ~ x, data = d, family = "binomial", trials = "n", zi_formula = ~z, print_result = FALSE),
+    "zib"
+  )
+  expect_error(zib(trials = NULL), "trials")
+  d$v <- 0.01
+  expect_error(zib(data = d, vardir = "v"), "cannot be used")
+  expect_error(zib(zi_formula = y ~ z), "one-sided")
+  expect_error(zib(zi_formula = ~ 0), "no terms")
+  expect_error(zib(data = transform(d, z = ifelse(area == 1, NA, z)), zi_formula = ~z), "complete")
+  expect_error(zib(data = transform(d, z = 1), zi_formula = ~z), "linearly dependent")
+  expect_error(zib(data = transform(d, y = ifelse(area == 10, -0.2, y))), "between 0")
+})
+
+test_that("engine = 'jax' passes the zero-inflation design of a zib model and reports its coefficients", {
+  env <- new.env()
+  local_fake_backend(env, hyper = list(sigma2_u = 0.2))
+  d <- sim_zib_df()
+  obs <- !is.na(d$y)
+  fit <- hb_area(y ~ x,
+    data = d, domain = "area", family = "ZIB", trials = "n", zi_formula = ~z,
+    engine = "jax", print_result = FALSE
+  )
+  expect_equal(env$args$family, "zib")
+  expect_equal(unname(env$args$zi_X), unname(cbind(1, d$z)), ignore_attr = TRUE)
+  expect_equal(colnames(env$args$zi_X), c("(Intercept)", "z"))
+  # proportions become effective numbers of cases, not rounded
+  expect_equal(env$args$y[obs], d$y[obs] * d$n[obs])
+  expect_equal(fit$family, "zib")
+  expect_match(fit$model, "HB-ZIB")
+  h <- fit$df_hb
+  expect_true(all(c("trials", "cases", "p", "pi", "prob_struct") %in% names(h)))
+  # direct estimates on the scale of hb (proportions)
+  expect_equal(h$y, d$y)
+  expect_equal(h$prob_struct[obs & d$y > 0], rep(0, sum(obs & d$y > 0)))
+  expect_equal(rownames(fit$zi_estcoef), c("(Intercept)", "z"))
+  expect_equal(fit$zi_estcoef$beta, c(-2, -1.5))
+  expect_equal(names(fit$zi_estcoef), names(fit$estcoef))
+  out <- printed(fit)
+  expect_match(out, "Zero-Inflation Coefficients")
+  expect_match(out, "HB-ZIB")
+
+  # default zi_formula: one constant probability
+  hb_area(y ~ x, data = d, family = "zib", trials = "n", engine = "jax", print_result = FALSE)
+  expect_equal(unname(env$args$zi_X), matrix(1, nrow(d), 1), ignore_attr = TRUE)
+
+  # other families have no zero-inflation table
+  fit_b <- hb_area(y ~ x, data = d, family = "binomial", trials = "n", engine = "jax", print_result = FALSE)
+  expect_null(fit_b$zi_estcoef)
+  expect_null(env$args$zi_X)
+})
+
+test_that("family = 'zib' warns when no direct estimate is 0", {
+  env <- new.env()
+  local_fake_backend(env)
+  d <- sim_zib_df()
+  d$y[!is.na(d$y) & d$y == 0] <- 0.01
+  expect_warning(
+    hb_area(y ~ x, data = d, family = "zib", trials = "n", engine = "jax", print_result = FALSE),
+    "prior only"
+  )
+})
+
+test_that("the MCMC summary names the zero-inflation coefficients after zi_formula", {
+  fit_py <- list(diagnostics = list(
+    parameter = list("sigma2_u", "zi[1]", "zi[2]", "beta[1]", "beta[2]", "hb[1]"),
+    mean = 1:6, sd = 1:6, rhat = rep(1, 6), ess_bulk = rep(400, 6), ess_tail = rep(400, 6)
+  ))
+  tab <- .mcmc_summary(fit_py, c("(Intercept)", "x"), 2, zi_names = c("(Intercept)", "z"))$table
+  expect_equal(tab$parameter, c("sigma2_u", "zi_(Intercept)", "zi_z", "(Intercept)", "x", "hb[1]"))
+  # without zi_names (other families) zi[k] is left as it is
+  expect_equal(.mcmc_summary(fit_py, c("(Intercept)", "x"), 2)$table$parameter[2], "zi[1]")
+  expect_identical(.benchmark_type_for_family("zib"), "logit")
+})
+
+test_that("the zero-inflated binomial log-likelihood and theta draws follow the model", {
+  skip_if_no_numpyro()
+  py <- reticulate::import_from_path("hb_area_numpyro", system.file("python", package = "fastsae"))
+  np <- reticulate::import("numpy", convert = FALSE)
+  sp <- reticulate::import("scipy.special", convert = FALSE)
+  y <- c(0, 0, 3, 2.7, 0)
+  n <- c(10, 25.5, 12, 8.3, 40)
+  eta_p <- c(-2, -4, -1, 0.5, -9)
+  eta_pi <- c(-1, 2, -3, -0.2, -11)
+  p <- plogis(eta_p)
+  pz <- plogis(eta_pi)
+  # binomial density extended to real y and n with lgamma, as INLA's xbinomial
+  xb <- lgamma(n + 1) - lgamma(y + 1) - lgamma(n - y + 1) + y * log(p) + (n - y) * log1p(-p)
+  p0 <- pz + (1 - pz) * (1 - p)^n
+  ref_ll <- ifelse(y == 0, log(p0), log1p(-pz) + xb)
+  terms <- reticulate::py_to_r(py$zib_log_terms(np$array(y), np$array(n), np$array(eta_p), np$array(eta_pi), sp$gammaln))
+  expect_equal(as.numeric(reticulate::py_to_r(terms[[1]])), ref_ll, tolerance = 1e-10)
+  # P(structural zero | y) = pi / P(y = 0) at 0, impossible above 0
+  ps <- exp(as.numeric(reticulate::py_to_r(terms[[2]])))
+  expect_equal(ps, ifelse(y == 0, pz / p0, 0), tolerance = 1e-10)
+
+  # theta = (1 - s) p: s drawn with P(s = 1 | y) for sampled rows, pi for the others
+  S <- 20000
+  pm <- matrix(c(0.1, 0.2, 0.3), S, 3, byrow = TRUE)
+  pim <- matrix(c(0.4, 0.4, 0.25), S, 3, byrow = TRUE)
+  out <- reticulate::py_to_r(py$zib_theta_draws(
+    np$array(pm), np$array(pim), np$array(c(0, 4)), np$array(c(10, 10)), np$array(c(0L, 1L)),
+    np$random$default_rng(1L), sp$gammaln
+  ))
+  th <- as.matrix(reticulate::py_to_r(out[[1]]))
+  prob <- as.matrix(reticulate::py_to_r(out[[2]]))
+  ps1 <- 0.4 / (0.4 + 0.6 * 0.9^10)
+  expect_equal(prob[1, ], c(ps1, 0, 0.25), tolerance = 1e-10)
+  expect_true(all(th[, 2] == 0.2))
+  expect_true(all(th %in% c(0, 0.1, 0.2, 0.3)))
+  expect_equal(colMeans(th == 0)[c(1, 3)], c(ps1, 0.25), tolerance = 0.02)
+})
+
+test_that("engine = 'jax' fits the zero-inflated binomial model end to end", {
+  skip_if_no_numpyro()
+  d <- sim_zib_df(D = 150)
+  obs <- !is.na(d$y)
+  fit <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "zib", trials = "n", zi_formula = ~z,
+    engine = jax_eng, print_result = FALSE
+  ))
+  h <- fit$df_hb
+  zc <- fit$zi_estcoef
+  # the coefficients of logit(pi) are recovered (truth -1.5, 1.5)
+  expect_true(zc["(Intercept)", "ci_lower"] < -1.5 && -1.5 < zc["(Intercept)", "ci_upper"])
+  expect_true(zc["z", "ci_lower"] < 1.5 && 1.5 < zc["z", "ci_upper"])
+  expect_true(all(h$hb >= 0 & h$hb <= 1))
+  expect_true(all(h$prob_struct[obs & d$y > 0] == 0))
+  expect_true(all(h$prob_struct[obs & d$y == 0] > 0))
+  # unsampled rows: P(s = 1) = pi, and E(theta) = E((1 - pi) p) is below p
+  expect_equal(h$prob_struct[!obs], h$pi[!obs], tolerance = 1e-6)
+  expect_true(all(h$hb[!obs] < h$p[!obs]))
+  expect_equal(h$hb[!obs], (1 - h$pi[!obs]) * h$p[!obs], tolerance = 0.15)
+  # structural zeros have a higher posterior probability than sampling zeros
+  zero <- obs & d$y == 0
+  expect_gt(mean(h$prob_struct[zero & d$s == 1]), mean(h$prob_struct[zero & d$s == 0]))
+  expect_true(all(c("zi_(Intercept)", "zi_z") %in% fit$mcmc_diagnostics$parameter))
+  expect_true(all(c("zi_(Intercept)", "zi_z") %in% dimnames(fit$trace)$parameter))
+  expect_true(all(is.finite(fit$goodness)))
+  expect_lt(fit$estcoef["x", "ci_lower"], 0.6)
+  expect_gt(fit$estcoef["x", "ci_upper"], 0.6)
+
+  # same seed, same draws of s
+  fit2 <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "zib", trials = "n", zi_formula = ~z,
+    engine = jax_eng, print_result = FALSE
+  ))
+  expect_equal(fit2$df_hb$hb, h$hb)
+
+  # posterior self-benchmarking on the logit scale
+  fit_bm <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "zib", trials = "n",
+    engine = jax_eng, self_benchmark = TRUE, benchmark_weight = "n", print_result = FALSE
+  ))
+  expect_equal(fit_bm$benchmark_summary$discrepancy, 0, tolerance = 1e-6)
+})
+
+test_that("engine = 'jax' fits a zib model with a BYM2 effect", {
+  skip_if_no_numpyro()
+  d <- sim_zib_df(D = 40, n_oos = 3)
+  fit <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "zib", trials = "n",
+    spatial = "bym2", W = chain_W(40), engine = jax_eng, print_result = FALSE
+  ))
+  expect_false(is.null(fit$phi))
+  expect_true(all(fit$df_hb$hb >= 0 & fit$df_hb$hb <= 1))
+  expect_equal(rownames(fit$zi_estcoef), "(Intercept)")
+})
+
+test_that("the zib linear predictor is not cut off at -8 for rare outcomes", {
+  # logit(p) near -9 (p = 0.01%, e.g. extreme poverty): the [-8, 8] bound of the
+  # binomial and beta families held every draw at p >= plogis(-8)
+  skip_if_no_numpyro()
+  set.seed(4)
+  D <- 80
+  n <- runif(D, 3000, 6000)
+  x <- rnorm(D)
+  p <- plogis(-9.2 + 0.3 * x)
+  d <- data.frame(area = seq_len(D), x = x, n = n, y = rbinom(D, round(n), p) / round(n))
+  fit <- quiet_mcmc(hb_area(y ~ x,
+    data = d, domain = "area", family = "zib", trials = "n", engine = jax_eng, print_result = FALSE
+  ))
+  # with the bound, logit(p) sat at -8 in every draw and the intercept drifted to about -40
+  b0 <- fit$estcoef["(Intercept)", "beta"]
+  expect_true(b0 > -10.5 && b0 < -8.5)
+  expect_lt(mean(fit$df_hb$linear_pred), -8.5)
+  expect_lt(stats::median(fit$df_hb$p), stats::plogis(-8))
 })

@@ -68,7 +68,8 @@
     }
   }
 
-  fixed_sd <- .jax_fixed_sd_sites(engine$fixed_sd, list(...))
+  dots <- list(...)
+  fixed_sd <- .jax_fixed_sd_sites(engine$fixed_sd, dots)
   backend <- .get_numpyro_backend(device = engine$device)
   cli::cli_alert_info("Running NumPyro NUTS ({engine$chains} chain{?s} x {engine$samples} draws, {engine$warmup} warmup)...")
   t0 <- Sys.time()
@@ -114,7 +115,7 @@
   }
 
   rhat_max <- if (!is.null(fit_py$rhat_max)) as.numeric(fit_py$rhat_max) else NULL
-  mcmc <- .mcmc_summary(fit_py, colnames(X), engine$chains)
+  mcmc <- .mcmc_summary(fit_py, colnames(X), engine$chains, zi_names = colnames(dots$zi_X))
   fit_py$diagnostics <- NULL
   fit_py$trace <- NULL
   fit_py$divergent <- NULL
@@ -165,7 +166,7 @@
 #' divergent (`divergent`, iterations x chains, as the trace). NULL entries when the
 #' backend gives none.
 #' @noRd
-.mcmc_summary <- function(fit_py, coef_names, chains) {
+.mcmc_summary <- function(fit_py, coef_names, chains, zi_names = NULL) {
   tab <- fit_py$diagnostics
   ebfmi <- if (!is.null(fit_py$ebfmi)) as.numeric(fit_py$ebfmi) else NULL
   divergent <- NULL
@@ -183,7 +184,10 @@
   }
   rename <- function(p) {
     k <- suppressWarnings(as.integer(sub("^beta\\[([0-9]+)\\]$", "\\1", p)))
-    ifelse(grepl("^beta\\[", p) & !is.na(k) & k <= length(coef_names), coef_names[pmax(k, 1)], p)
+    p <- ifelse(grepl("^beta\\[", p) & !is.na(k) & k <= length(coef_names), coef_names[pmax(k, 1)], p)
+    # coefficients of the zero-inflation probability (family = "zib"): zi_<column>
+    k <- suppressWarnings(as.integer(sub("^zi\\[([0-9]+)\\]$", "\\1", p)))
+    ifelse(grepl("^zi\\[", p) & !is.na(k) & k <= length(zi_names), paste0("zi_", zi_names[pmax(k, 1)]), p)
   }
   table <- data.frame(
     parameter = rename(as.character(unlist(tab$parameter))),
@@ -304,6 +308,7 @@
   trials = NULL,
   exposure = NULL,
   households = NULL,
+  zi_X = NULL,
   me = NULL,
   engine = jax_engine(),
   sb_info = NULL,
@@ -341,7 +346,7 @@
     cli::cli_abort("For {.code family = \"beta\"}, the response must lie strictly in (0, 1).")
   }
   trials_num <- if (!is.null(trials)) as.numeric(trials) else NULL
-  if (family == "binomial" && any(!is.finite(trials_num[obs]) | trials_num[obs] <= 0)) {
+  if (family %in% c("binomial", "zib") && any(!is.finite(trials_num[obs]) | trials_num[obs] <= 0)) {
     cli::cli_abort("{.arg trials} must be finite and strictly positive for sampled domains.")
   }
   exposure_num <- if (!is.null(exposure)) as.numeric(exposure) else NULL
@@ -392,6 +397,7 @@
       getOption("fastsae.extbeta_lambda_prior", "uniform"), c("uniform", "lognormal")
     )
   }
+  if (family == "zib") run_args$zi_X <- zi_X
   run_args <- c(run_args, .me_jax_args(me, colnames(X_mat)))
   if (family == "nbinomial" && !is.null(vardir_num)) {
     # Two stages, as the INLA engine: the size of each area from the posterior mean of
@@ -433,6 +439,16 @@
     df_hb$p0 <- ifelse(is.nan(fit_py$extbeta$p0), NA_real_, as.numeric(fit_py$extbeta$p0))
     df_hb$p1 <- ifelse(is.nan(fit_py$extbeta$p1), NA_real_, as.numeric(fit_py$extbeta$p1))
   }
+  zi_estcoef <- NULL
+  if (family == "zib") {
+    # posterior means of the binomial probability p, of the zero-inflation probability pi
+    # and of P(structural zero | data): 0 where the direct estimate is above 0, pi where
+    # there is none
+    df_hb$p <- as.numeric(fit_py$zib$p)
+    df_hb$pi <- as.numeric(fit_py$zib$pi)
+    df_hb$prob_struct <- as.numeric(fit_py$zib$prob_struct)
+    zi_estcoef <- .zib_estcoef(fit_py$zib, colnames(zi_X))
+  }
 
   hyper <- fit_py$hyperparameters
   if (!is.null(me)) names(hyper) <- .me_rename(names(hyper), me$cov)
@@ -470,6 +486,7 @@
     rho = hyper$rho_spatial,
     rho_time = hyper$rho_t,
     lambda = hyper$lambda,
+    zi_estcoef = zi_estcoef,
     measurement_error = measurement_error,
     goodness = c(
       DIC = as.numeric(fit_py$dic), pD = as.numeric(fit_py$p_dic),
@@ -576,4 +593,24 @@
   if (!is.null(mcmc$table)) mcmc$table$parameter <- .me_rename(mcmc$table$parameter, cov)
   if (!is.null(mcmc$trace)) dimnames(mcmc$trace)$parameter <- .me_rename(dimnames(mcmc$trace)$parameter, cov)
   mcmc
+}
+
+#' Coefficient table of the zero-inflation probability of family = "zib"
+#'
+#' Posterior means, SDs and 95% intervals of the coefficients of logit(pi), in the
+#' layout of `estcoef`.
+#' @noRd
+.zib_estcoef <- function(zib, zi_names) {
+  est <- as.numeric(zib$zi_mean)
+  se <- as.numeric(zib$zi_sd)
+  zval <- est / pmax(se, 1e-8)
+  data.frame(
+    beta = est,
+    std.error = se,
+    zvalue = zval,
+    pvalue = 2 * stats::pnorm(abs(zval), lower.tail = FALSE),
+    ci_lower = as.numeric(zib$zi_ci_lower),
+    ci_upper = as.numeric(zib$zi_ci_upper),
+    row.names = zi_names
+  )
 }

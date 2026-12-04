@@ -251,6 +251,7 @@ utils::globalVariables(c("density", ".data"))
     binomial = "logit",
     beta = "logit",
     extbeta = "logit",
+    zib = "logit",
     "ratio" # poisson, nbinomial, gamma
   )
 }
