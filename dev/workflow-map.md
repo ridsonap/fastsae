@@ -5,7 +5,7 @@ yang dipanggilnya, di mana setiap langkah berada, dan apa saja yang harus disent
 ada perubahan. Dokumen ini melengkapi `CLAUDE.md` (perintah, jebakan plumbing package) dan
 tidak ikut ke package yang dibangun (`dev/` ada di `.Rbuildignore`).
 
-Ditulis berdasarkan `main` pada `ab05907`. Rujukan memakai nama fungsi, bukan nomor baris,
+Ditulis berdasarkan `main` pada `eb0c6ad`. Rujukan memakai nama fungsi, bukan nomor baris,
 supaya peta tetap berlaku setelah perubahan kecil; jika fungsi yang disebut di sini sudah
 tidak ada, bagian itu sudah basi. Cara membuat ulang graf panggilan ada di
 [Membuat ulang graf panggilan](#membuat-ulang-graf-panggilan).
@@ -257,9 +257,42 @@ subarea tersarang dipakai bila `subarea_idx` diberikan):
    hiperparameter, log-likelihood per titik → WAIC/DIC, tambahan per family (`p0`/`p1`
    extbeta, `pi` zib).
 
-`setup_numpyro_env()` hanya menyiapkan lingkungan Python (virtualenv atau conda dengan
-`jax`/`jaxlib`/`numpyro` yang dipin); `check_numpyro_available()` adalah pengecekan ringan
-yang dipakai saat estimasi.
+### Menyiapkan lingkungan Python: `setup_numpyro_env()`
+
+`setup_numpyro_env()` hanya menyiapkan lingkungan Python dan tidak dipanggil saat estimasi;
+saat estimasi yang dipakai adalah pengecekan ringan `check_numpyro_available()` (lewat
+`.get_numpyro_backend()`). `setup_numpyro_env(check_only = TRUE)` hanya menjalankan
+pengecekan itu.
+
+```mermaid
+flowchart TD
+  A["setup_numpyro_env(envname, method, device)"] --> B["reticulate terpasang dan versi >= 1.31?<br/>method 'auto' → 'virtualenv'"]
+  B --> C[".numpyro_platform(): sysname, machine, ada nvidia-smi"]
+  C --> D[".resolve_numpyro_device()<br/>auto → cuda hanya di Linux + NVIDIA, selain itu cpu<br/>(pesan bila Windows + NVIDIA: pakai WSL2)<br/>cuda di luar Linux / metal di luar macOS → abort"]
+  D --> E[".numpyro_pkgs(): pin paket per device dan platform"]
+  E --> F{"env sudah ada?"}
+  F -->|ya| G[".check_env_python(): Python env harus 3.10–3.13<br/>jika tidak → abort + perintah virtualenv_remove / conda_remove"]
+  F -->|"tidak, virtualenv"| H["virtualenv_starter('>=3.10,<3.14')<br/>NULL → abort, sarankan install_python('3.12')"]
+  F -->|"tidak, conda"| H2["conda_create(python_version = '3.12')"]
+  G --> I["pip install (virtualenv_install / conda_install pip = TRUE)<br/>gagal → abort dengan versi Python + platform, error asli sebagai parent"]
+  H --> I
+  H2 --> I
+  I --> J["use_virtualenv / use_condaenv (required = TRUE)<br/>gagal (Python sudah aktif) → peringatan 'Restart R', tetap TRUE"]
+```
+
+Pin paket di `.numpyro_pkgs()` (selalu ditambah `numpy`, `scipy`, `numpyro==0.19.0`):
+
+| Device / platform | Paket JAX |
+|---|---|
+| `cpu` (Linux, Windows, macOS arm64) | `jax==0.5.0`, `jaxlib==0.5.0` |
+| `cpu` di Mac Intel (Darwin x86_64) | `jax==0.4.34`, `jaxlib==0.4.34` (jaxlib 0.5.0 tidak punya wheel macOS x86_64) |
+| `cuda` (hanya Linux) | `jax[cuda12]==0.5.0` |
+| `metal` (hanya macOS) | `jax==0.4.34`, `jaxlib==0.4.34`, `jax-metal==0.1.1` |
+
+Rentang Python ada di konstanta `.numpyro_python_range` (`">=3.10,<3.14"`) dan harus sejalan
+dengan wheel `jaxlib` yang dipin, dengan `SystemRequirements` di `DESCRIPTION`, dan dengan
+job JAX di `R-CMD-check.yaml`. `.python_version()` membaca versi lewat `python -EV` dan
+mengembalikan `NA` bila gagal.
 
 ## 6. Engine
 
@@ -374,7 +407,7 @@ flowchart LR
 | `gvf_smooth` | `R/gvf.R` | generalized variance function untuk `vardir` |
 | `effective_trials` | `R/effective_trials.R` | ukuran sampel efektif `n_d / deff_d` untuk model binomial |
 | `sim_area_data`, `sim_series_data` | `R/sim_area_data.R`, `R/sim_series_data.R` | simulator; memakai `sim_spatial_weights` (internal) dan `.local_seed` |
-| `setup_numpyro_env` | `R/python_env.R` | sisi Python dari `jax_engine()` |
+| `setup_numpyro_env` | `R/python_env.R` | sisi Python dari `jax_engine()`; alurnya di bagian 5 |
 
 ## 11. Fungsi internal bersama
 
@@ -412,6 +445,7 @@ flowchart LR
 |---|---|
 | `hb_area` (INLA) | `test_hb_area.R`, `test_hb_area_sar.R`, `test_hb_temporal.R`, `test_hb_area_me.R`, `test_hb_priors.R`, `test_hb_validation.R` |
 | `hb_area` (JAX) | `test_hb_area_engine.R`, `test_mcmc_diagnostics.R` |
+| `setup_numpyro_env` | `test_python_env.R` (reticulate di-mock, tidak memasang apa pun), `test_sim_data.R` (`check_only`) |
 | `hb_unit` | `test_hb_unit.R`, `test_hb_unit_engine.R` |
 | `hb_twofold` | `test_hb_twofold.R`, `test_hb_twofold_engine.R` |
 | `hb_ratio` | `test_hb_ratio.R`, `test_hb_ratio_engine.R` |
@@ -473,7 +507,9 @@ memasang NumPyro hanya untuk file test yang cocok dengan `engine|mcmc`), `test-c
 
 - [ ] Pertahankan key dict yang dibaca `.run_numpyro()`, `.mcmc_summary()` dan worker
       `.fit_jax_*`.
-- [ ] Pin versi di `setup_numpyro_env()` dan di job JAX pada `R-CMD-check.yaml`.
+- [ ] Pin versi di `.numpyro_pkgs()`, rentang `.numpyro_python_range`, `SystemRequirements` di
+      `DESCRIPTION`, dan job JAX pada `R-CMD-check.yaml`; cek wheel di PyPI untuk setiap
+      kombinasi Python × platform; perbarui `test_python_env.R`.
 - [ ] Jalankan test `engine|mcmc` secara lokal dengan NumPyro terpasang.
 
 **Perubahan estimator (EBLUP atau HB)**
