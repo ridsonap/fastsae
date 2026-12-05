@@ -38,6 +38,8 @@ Rscript -e 'pkgdown::build_site()'              # site into docs/
 
 ## Architecture
 
+A step-by-step map of every exported function (call flow, result contract, tests per module, change checklists) is in `dev/workflow-map.md` (in Indonesian).
+
 **Two engines, one result class.** Every model function returns a list with S3 class `"fastsae"` (plus subclasses: `fastsae_unit`, `fastsae_hb_area`, `fastsae_hb`, `fastsae_hb_unit`, `fastsae_hb_twofold`). The shared methods in `R/methods.R` (`print`, `summary`, `coef`, `fitted`, `residuals`, `plot`), as well as `autoplot`, `compare_sae`, `benchmark_sae`, `diagnose`, `map_sae`, and `export_sae`, all work on this common shape. They find estimates through `.sae_table()` in `R/utils.R` (`df_hb %||% df_eblup`), so a new model has to fill one of those data frames with the standard columns (`domain, y, eblup|hb, vardir, mse, rse, ...`), plus `estcoef`, `formula`, `call`, `data`, and `model`.
 
 **Frequentist path (`eblup_*`)**: the R wrapper parses the formula/`vardir`, builds `X` via `model.matrix`, calls a C++ core for REML/ML Fisher scoring and MSE, then adds metadata and does back-transformation in R.
