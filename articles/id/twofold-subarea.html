@@ -443,30 +443,30 @@ Poisson diperoleh dari tarikan posterior
 <span></span>
 <span><span class="va">fit_hb</span><span class="op">$</span><span class="va">random_effect_var</span></span>
 <span><span class="co">#&gt;  sigma2_v  sigma2_u </span></span>
-<span><span class="co">#&gt; 1.2368827 0.1869415</span></span>
+<span><span class="co">#&gt; 1.2363507 0.1874079</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_hb</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain subarea        y       hb linear_pred   vardir        sd       mse</span></span>
-<span><span class="co">#&gt; 1    A01   A01-1 12.20118 12.39291    12.39291 1.663801 0.6266775 0.3927247</span></span>
-<span><span class="co">#&gt; 2    A01   A01-2 14.48113 14.48306    14.48306 1.105026 0.6021906 0.3626336</span></span>
-<span><span class="co">#&gt; 3    A01   A01-3 15.01471 14.56058    14.56058 1.301555 0.6148579 0.3780502</span></span>
-<span><span class="co">#&gt; 4    A01   A01-4 11.36094 12.20731    12.20731 1.406429 0.6221345 0.3870513</span></span>
-<span><span class="co">#&gt; 5    A02   A02-1 12.02304 12.65289    12.65289 1.986447 0.6498255 0.4222732</span></span>
-<span><span class="co">#&gt; 6    A02   A02-2       NA 10.39838    10.39838 1.268523 0.7104706 0.5047684</span></span>
+<span><span class="co">#&gt; 1    A01   A01-1 12.20118 12.39292    12.39292 1.663801 0.6265957 0.3926221</span></span>
+<span><span class="co">#&gt; 2    A01   A01-2 14.48113 14.48306    14.48306 1.105026 0.6021239 0.3625532</span></span>
+<span><span class="co">#&gt; 3    A01   A01-3 15.01471 14.56053    14.56053 1.301555 0.6147844 0.3779598</span></span>
+<span><span class="co">#&gt; 4    A01   A01-4 11.36094 12.20738    12.20738 1.406429 0.6220624 0.3869617</span></span>
+<span><span class="co">#&gt; 5    A02   A02-1 12.02304 12.65294    12.65294 1.986447 0.6497471 0.4221713</span></span>
+<span><span class="co">#&gt; 6    A02   A02-2       NA 10.39838    10.39838 1.268523 0.7103545 0.5046035</span></span>
 <span><span class="co">#&gt;        rse  ci_lower ci_upper random_effect_area random_effect_subarea</span></span>
-<span><span class="co">#&gt; 1 5.056743 11.151589 13.62601         -0.4211373         -2.072799e-02</span></span>
-<span><span class="co">#&gt; 2 4.157896 13.296756 15.66941         -0.4211373         -1.332861e-03</span></span>
-<span><span class="co">#&gt; 3 4.222757 13.363527 15.78868         -0.4211373          5.682072e-02</span></span>
-<span><span class="co">#&gt; 4 5.096411 10.953962 13.40855         -0.4211373         -9.916925e-02</span></span>
-<span><span class="co">#&gt; 5 5.135788 11.354131 13.91977         -0.8380926         -5.534552e-02</span></span>
-<span><span class="co">#&gt; 6 6.832510  8.993673 11.81460         -0.8380926         -2.506173e-11</span></span>
+<span><span class="co">#&gt; 1 5.056077 11.151745 13.62586         -0.4211447         -2.072055e-02</span></span>
+<span><span class="co">#&gt; 2 4.157435 13.296876 15.66928         -0.4211447         -1.331609e-03</span></span>
+<span><span class="co">#&gt; 3 4.222265 13.363624 15.78850         -0.4211447          5.678262e-02</span></span>
+<span><span class="co">#&gt; 4 5.095788 10.954149 13.40847         -0.4211447         -9.909454e-02</span></span>
+<span><span class="co">#&gt; 5 5.135149 11.354300 13.91964         -0.8380961         -5.531192e-02</span></span>
+<span><span class="co">#&gt; 6 6.831394  8.993868 11.81435         -0.8380961         -2.536496e-11</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_area</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain  hb_area   sd_area  mse_area rse_area ci_lower_area ci_upper_area</span></span>
-<span><span class="co">#&gt; 1    A01 13.42840 0.5161905 0.2664526 3.844021      12.41294      14.43824</span></span>
-<span><span class="co">#&gt; 2    A02 11.18137 0.5548771 0.3078886 4.962514      10.08439      12.26192</span></span>
-<span><span class="co">#&gt; 3    A03 14.08161 0.4637541 0.2150678 3.293330      13.17468      14.99396</span></span>
-<span><span class="co">#&gt; 4    A04 16.66042 0.5772648 0.3332347 3.464888      15.53877      17.80382</span></span>
-<span><span class="co">#&gt; 5    A05 13.24774 0.6584824 0.4335991 4.970526      11.94814      14.53390</span></span>
-<span><span class="co">#&gt; 6    A06 12.79909 0.5224744 0.2729795 4.082122      11.77398      13.82416</span></span>
+<span><span class="co">#&gt; 1    A01 13.42841 0.5161851 0.2664471 3.843978      12.41295      14.43824</span></span>
+<span><span class="co">#&gt; 2    A02 11.18142 0.5548681 0.3078786 4.962413      10.08444      12.26193</span></span>
+<span><span class="co">#&gt; 3    A03 14.08161 0.4637486 0.2150628 3.293294      13.17469      14.99395</span></span>
+<span><span class="co">#&gt; 4    A04 16.66040 0.5772713 0.3332422 3.464931      15.53876      17.80383</span></span>
+<span><span class="co">#&gt; 5    A05 13.24781 0.6584668 0.4335785 4.970381      11.94823      14.53393</span></span>
+<span><span class="co">#&gt; 6    A06 12.79907 0.5224603 0.2729648 4.082016      11.77400      13.82412</span></span>
 <span><span class="co">#&gt;   n_subareas</span></span>
 <span><span class="co">#&gt; 1          4</span></span>
 <span><span class="co">#&gt; 2          5</span></span>
@@ -508,9 +508,9 @@ bawah):</p>
 <span><span class="co">#&gt;  Value            </span></span>
 <span><span class="co">#&gt;  131              </span></span>
 <span><span class="co">#&gt;  -0.0004          </span></span>
-<span><span class="co">#&gt;  [-0.0208, 0.0200]</span></span>
-<span><span class="co">#&gt;  0.0076           </span></span>
-<span><span class="co">#&gt;  0.0104           </span></span>
+<span><span class="co">#&gt;  [-0.0206, 0.0199]</span></span>
+<span><span class="co">#&gt;  0.0075           </span></span>
+<span><span class="co">#&gt;  0.0103           </span></span>
 <span><span class="co">#&gt;  1.0000           </span></span>
 <span><span class="co">#&gt;  0.008            </span></span>
 <span><span class="co">#&gt;  0.0%             </span></span>
@@ -518,8 +518,8 @@ bawah):</p>
 <span><span class="co">#&gt;  0.18             </span></span>
 <span><span class="co">#&gt;  13 / 13          </span></span>
 <span><span class="co">#&gt;  13 / 13          </span></span>
-<span><span class="co">#&gt;  1.0441           </span></span>
-<span><span class="co">#&gt;  1.0528           </span></span>
+<span><span class="co">#&gt;  1.0443           </span></span>
+<span><span class="co">#&gt;  1.0529           </span></span>
 <span><span class="co">#&gt;  78.6%            </span></span>
 <span><span class="co">#&gt;  4.97%            </span></span>
 <span><span class="co">#&gt;  4.89%</span></span>
@@ -540,7 +540,7 @@ praktis sama:</p>
 <span>  hb_two_fold <span class="op">=</span> <span class="fu">emp_mse</span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">hb</span>, <span class="va">sampled</span> <span class="op">|</span> <span class="va">in_sampled_area</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; eblup_two_fold    hb_two_fold </span></span>
-<span><span class="co">#&gt;      0.5583827      0.5571181</span></span></code></pre></div>
+<span><span class="co">#&gt;      0.5583827      0.5571438</span></span></code></pre></div>
 <p>Untuk data cacahan atau proporsi, gunakan
 <code>family = "poisson"</code> dengan <code>exposure</code> atau
 <code>family = "binomial"</code> dengan <code>trials</code>. Dengan
@@ -640,37 +640,37 @@ adanya.</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Response `y` appears to be proportions; using `y * trials` as the number of cases (not rounded).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"subarea"</span>, <span class="st">"y"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain subarea          y         hb         sd   ci_lower  ci_upper</span></span>
-<span><span class="co">#&gt; 1      1       1 0.41836735 0.37409302 0.04307226 0.29453950 0.4627744</span></span>
-<span><span class="co">#&gt; 2      1       2 0.05128205 0.13068056 0.03276644 0.07144467 0.1984518</span></span>
-<span><span class="co">#&gt; 3      1       3 0.29310345 0.28807517 0.03512963 0.22249374 0.3603266</span></span>
-<span><span class="co">#&gt; 4      1       4 0.18181818 0.16933155 0.03333325 0.11034944 0.2415759</span></span>
-<span><span class="co">#&gt; 5      1       5 0.07692308 0.08946102 0.02336366 0.05011481 0.1413167</span></span>
-<span><span class="co">#&gt; 6      2       6 0.11009174 0.11499320 0.02219452 0.07582972 0.1629782</span></span>
+<span><span class="co">#&gt; 1      1       1 0.41836735 0.37409578 0.04307289 0.29454093 0.4627782</span></span>
+<span><span class="co">#&gt; 2      1       2 0.05128205 0.13067748 0.03276725 0.07144176 0.1984510</span></span>
+<span><span class="co">#&gt; 3      1       3 0.29310345 0.28807510 0.03513015 0.22249275 0.3603277</span></span>
+<span><span class="co">#&gt; 4      1       4 0.18181818 0.16933133 0.03333424 0.11034767 0.2415779</span></span>
+<span><span class="co">#&gt; 5      1       5 0.07692308 0.08946016 0.02336417 0.05011342 0.1413171</span></span>
+<span><span class="co">#&gt; 6      2       6 0.11009174 0.11499274 0.02219504 0.07582850 0.1629789</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_area</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain    hb_area    sd_area     mse_area  rse_area ci_lower_area</span></span>
-<span><span class="co">#&gt; 1      1 0.21368583 0.02102939 0.0004422354  9.841267    0.17544735</span></span>
-<span><span class="co">#&gt; 2      2 0.17879558 0.01825191 0.0003331321 10.208254    0.14510609</span></span>
-<span><span class="co">#&gt; 3      3 0.09158902 0.01079888 0.0001166157 11.790580    0.07157956</span></span>
-<span><span class="co">#&gt; 4      4 0.05061368 0.01078484 0.0001163128 21.308155    0.03198457</span></span>
-<span><span class="co">#&gt; 5      5 0.12943224 0.01795289 0.0003223064 13.870496    0.09691982</span></span>
-<span><span class="co">#&gt; 6      6 0.10547236 0.02022174 0.0004089188 19.172551    0.07000949</span></span>
+<span><span class="co">#&gt; 1      1 0.21368558 0.02102959 0.0004422435  9.841369    0.17544727</span></span>
+<span><span class="co">#&gt; 2      2 0.17879554 0.01825206 0.0003331379 10.208344    0.14510732</span></span>
+<span><span class="co">#&gt; 3      3 0.09158920 0.01079899 0.0001166182 11.790680    0.07157856</span></span>
+<span><span class="co">#&gt; 4      4 0.05061358 0.01078490 0.0001163140 21.308305    0.03198365</span></span>
+<span><span class="co">#&gt; 5      5 0.12943208 0.01795296 0.0003223089 13.870566    0.09692184</span></span>
+<span><span class="co">#&gt; 6      6 0.10547234 0.02022209 0.0004089329 19.172883    0.07000817</span></span>
 <span><span class="co">#&gt;   ci_upper_area n_subareas</span></span>
-<span><span class="co">#&gt; 1    0.25581388          5</span></span>
-<span><span class="co">#&gt; 2    0.21663587          6</span></span>
-<span><span class="co">#&gt; 3    0.11395565          7</span></span>
-<span><span class="co">#&gt; 4    0.07390405          5</span></span>
-<span><span class="co">#&gt; 5    0.16706036          5</span></span>
-<span><span class="co">#&gt; 6    0.15003163          6</span></span>
+<span><span class="co">#&gt; 1     0.2558174          5</span></span>
+<span><span class="co">#&gt; 2     0.2166334          6</span></span>
+<span><span class="co">#&gt; 3     0.1139550          7</span></span>
+<span><span class="co">#&gt; 4     0.0739079          5</span></span>
+<span><span class="co">#&gt; 5     0.1670636          5</span></span>
+<span><span class="co">#&gt; 6     0.1500293          6</span></span>
 <span><span class="co"># kabupaten dengan estimasi langsung bernilai 0</span></span>
 <span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span><span class="va">svy</span><span class="op">$</span><span class="va">p_hat</span> <span class="op">==</span> <span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"subarea"</span>, <span class="st">"hb"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    subarea         hb   ci_lower   ci_upper</span></span>
-<span><span class="co">#&gt; 24      24 0.08050412 0.03983497 0.13449805</span></span>
-<span><span class="co">#&gt; 32      32 0.05450062 0.02616818 0.09442592</span></span>
-<span><span class="co">#&gt; 37      37 0.07686758 0.03966657 0.12537135</span></span>
-<span><span class="co">#&gt; 61      61 0.04219280 0.02001936 0.07550030</span></span>
-<span><span class="co">#&gt; 62      62 0.03536624 0.01692775 0.06207807</span></span>
-<span><span class="co">#&gt; 63      63 0.02568184 0.01187247 0.04668548</span></span>
-<span><span class="co">#&gt; 65      65 0.03351655 0.01613147 0.05817604</span></span></code></pre></div>
+<span><span class="co">#&gt; 24      24 0.08050302 0.03983323 0.13449898</span></span>
+<span><span class="co">#&gt; 32      32 0.05449988 0.02616713 0.09442640</span></span>
+<span><span class="co">#&gt; 37      37 0.07686641 0.03966493 0.12537177</span></span>
+<span><span class="co">#&gt; 61      61 0.04219250 0.02001866 0.07550133</span></span>
+<span><span class="co">#&gt; 62      62 0.03536573 0.01692710 0.06207828</span></span>
+<span><span class="co">#&gt; 63      63 0.02568156 0.01187202 0.04668588</span></span>
+<span><span class="co">#&gt; 65      65 0.03351591 0.01613081 0.05817586</span></span></code></pre></div>
 <p>Kualitas model ini sepenuhnya bergantung pada efek desainnya. Efek
 desain tidak diestimasi oleh model, sehingga ukuran sampel efektif yang
 terlalu besar menghasilkan selang yang terlalu sempit. Efek desain untuk
