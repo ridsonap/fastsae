@@ -632,37 +632,37 @@ sampling zero and enters the model as such.</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Response `y` appears to be proportions; using `y * trials` as the number of cases (not rounded).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"subarea"</span>, <span class="st">"y"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain subarea          y         hb         sd   ci_lower  ci_upper</span></span>
-<span><span class="co">#&gt; 1      1       1 0.41836735 0.37409443 0.04307254 0.29454027 0.4627763</span></span>
-<span><span class="co">#&gt; 2      1       2 0.05128205 0.13067917 0.03276678 0.07144340 0.1984515</span></span>
-<span><span class="co">#&gt; 3      1       3 0.29310345 0.28807515 0.03512989 0.22249329 0.3603272</span></span>
-<span><span class="co">#&gt; 4      1       4 0.18181818 0.16933155 0.03333376 0.11034870 0.2415771</span></span>
-<span><span class="co">#&gt; 5      1       5 0.07692308 0.08946072 0.02336392 0.05011425 0.1413171</span></span>
-<span><span class="co">#&gt; 6      2       6 0.11009174 0.11499306 0.02219478 0.07582922 0.1629786</span></span>
+<span><span class="co">#&gt; 1      1       1 0.41836735 0.37409480 0.04307263 0.29454046 0.4627768</span></span>
+<span><span class="co">#&gt; 2      1       2 0.05128205 0.13067870 0.03276697 0.07144291 0.1984515</span></span>
+<span><span class="co">#&gt; 3      1       3 0.29310345 0.28807515 0.03512996 0.22249313 0.3603273</span></span>
+<span><span class="co">#&gt; 4      1       4 0.18181818 0.16933149 0.03333390 0.11034836 0.2415773</span></span>
+<span><span class="co">#&gt; 5      1       5 0.07692308 0.08946057 0.02336402 0.05011397 0.1413171</span></span>
+<span><span class="co">#&gt; 6      2       6 0.11009174 0.11499297 0.02219486 0.07582898 0.1629787</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_area</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain    hb_area    sd_area     mse_area  rse_area ci_lower_area</span></span>
-<span><span class="co">#&gt; 1      1 0.21368580 0.02102672 0.0004421228  9.840016    0.17544736</span></span>
-<span><span class="co">#&gt; 2      2 0.17879564 0.01825190 0.0003331318 10.208245    0.14510676</span></span>
-<span><span class="co">#&gt; 3      3 0.09158911 0.01079897 0.0001166178 11.790675    0.07157927</span></span>
-<span><span class="co">#&gt; 4      4 0.05061351 0.01078471 0.0001163100 21.307966    0.03198412</span></span>
-<span><span class="co">#&gt; 5      5 0.12943220 0.01795165 0.0003222618 13.869541    0.09692055</span></span>
-<span><span class="co">#&gt; 6      6 0.10547238 0.02022345 0.0004089878 19.174164    0.07000876</span></span>
+<span><span class="co">#&gt; 1      1 0.21368574 0.02102955 0.0004422421  9.841347    0.17544728</span></span>
+<span><span class="co">#&gt; 2      2 0.17879560 0.01825203 0.0003331367 10.208323    0.14510696</span></span>
+<span><span class="co">#&gt; 3      3 0.09158913 0.01079896 0.0001166176 11.790659    0.07157872</span></span>
+<span><span class="co">#&gt; 4      4 0.05061354 0.01078489 0.0001163138 21.308311    0.03198368</span></span>
+<span><span class="co">#&gt; 5      5 0.12943217 0.01795296 0.0003223089 13.870557    0.09692145</span></span>
+<span><span class="co">#&gt; 6      6 0.10547237 0.02022202 0.0004089303 19.172818    0.07000825</span></span>
 <span><span class="co">#&gt;   ci_upper_area n_subareas</span></span>
-<span><span class="co">#&gt; 1     0.2558148          5</span></span>
-<span><span class="co">#&gt; 2     0.2166346          6</span></span>
-<span><span class="co">#&gt; 3     0.1139553          7</span></span>
-<span><span class="co">#&gt; 4     0.0739052          5</span></span>
-<span><span class="co">#&gt; 5     0.1670616          5</span></span>
-<span><span class="co">#&gt; 6     0.1500316          6</span></span>
+<span><span class="co">#&gt; 1    0.25581672          5</span></span>
+<span><span class="co">#&gt; 2    0.21663379          6</span></span>
+<span><span class="co">#&gt; 3    0.11395510          7</span></span>
+<span><span class="co">#&gt; 4    0.07390711          5</span></span>
+<span><span class="co">#&gt; 5    0.16706323          5</span></span>
+<span><span class="co">#&gt; 6    0.15002946          6</span></span>
 <span><span class="co"># the districts with a direct estimate of 0</span></span>
 <span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span><span class="va">svy</span><span class="op">$</span><span class="va">p_hat</span> <span class="op">==</span> <span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"subarea"</span>, <span class="st">"hb"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    subarea         hb   ci_lower   ci_upper</span></span>
-<span><span class="co">#&gt; 24      24 0.08050366 0.03983420 0.13449868</span></span>
-<span><span class="co">#&gt; 32      32 0.05450032 0.02616772 0.09442629</span></span>
-<span><span class="co">#&gt; 37      37 0.07686699 0.03966577 0.12537157</span></span>
-<span><span class="co">#&gt; 61      61 0.04219256 0.02001895 0.07550065</span></span>
-<span><span class="co">#&gt; 62      62 0.03536592 0.01692739 0.06207809</span></span>
-<span><span class="co">#&gt; 63      63 0.02568166 0.01187222 0.04668562</span></span>
-<span><span class="co">#&gt; 65      65 0.03351618 0.01613111 0.05817589</span></span></code></pre></div>
+<span><span class="co">#&gt; 24      24 0.08050348 0.03983391 0.13449873</span></span>
+<span><span class="co">#&gt; 32      32 0.05450019 0.02616755 0.09442630</span></span>
+<span><span class="co">#&gt; 37      37 0.07686683 0.03966554 0.12537163</span></span>
+<span><span class="co">#&gt; 61      61 0.04219255 0.02001889 0.07550089</span></span>
+<span><span class="co">#&gt; 62      62 0.03536587 0.01692732 0.06207816</span></span>
+<span><span class="co">#&gt; 63      63 0.02568163 0.01187217 0.04668571</span></span>
+<span><span class="co">#&gt; 65      65 0.03351610 0.01613104 0.05817588</span></span></code></pre></div>
 <p>The model is only as good as the design effects: they are not
 estimated by the model, so effective sample sizes that are too large
 give intervals that are too narrow. Design effects of small areas are

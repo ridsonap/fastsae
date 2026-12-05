@@ -95,6 +95,10 @@ Rscript -e 'pkgdown::build_site()'              # site into docs/
 
 ## Architecture
 
+A step-by-step map of every exported function (call flow, result
+contract, tests per module, change checklists) is in
+`dev/workflow-map.md` (in Indonesian).
+
 **Two engines, one result class.** Every model function returns a list
 with S3 class `"fastsae"` (plus subclasses: `fastsae_unit`,
 `fastsae_hb_area`, `fastsae_hb`, `fastsae_hb_unit`,
