@@ -143,7 +143,7 @@ sel$path
 #> 3 - x3 141.0402
 formula(sel$model)
 #> y ~ x2
-#> <environment: 0x60337cf0b9e0>
+#> <environment: 0x601da13cf180>
 ```
 
 Select with the model you intend to use. With a spatial model, a
@@ -305,7 +305,7 @@ to a spreadsheet:
 
 out <- tempfile(fileext = ".xlsx")
 invisible(export_sae(fit_fh, file = out, benchmark = bm))
-#> ✔ Successfully exported SAE results to Excel: /tmp/RtmpbpYScy/file5662586b5e9a.xlsx
+#> ✔ Successfully exported SAE results to Excel: /tmp/RtmpydpyNN/file59cf677a8ec1.xlsx
 file.exists(out)
 #> [1] TRUE
 ```

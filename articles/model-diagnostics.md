@@ -280,14 +280,14 @@ diag_hb$precision
 #> [1] 17.64954
 #> 
 #> $mean_sae_rse
-#> [1] 70.50113
+#> [1] 70.49312
 #> 
 #> $median_sae_rse
-#> [1] 19.57358
+#> [1] 19.57027
 #> 
 #> $eff_ratio_summary
 #>      Min   Q1.25%   Median     Mean   Q3.75%      Max 
-#> 1.109209 1.238711 1.281726 1.288101 1.357724 1.458812 
+#> 1.108099 1.238707 1.281716 1.288164 1.357667 1.459161 
 #> 
 #> $prop_gain
 #> [1] 100
@@ -325,7 +325,7 @@ diag_bin$bayesian_metrics$pit_test[c("method", "p_value", "central90", "central9
 #> [1] "mixed"
 #> 
 #> $p_value
-#> [1] 0.3466185
+#> [1] 0.346618
 #> 
 #> $central90
 #> [1] 0.9411765

@@ -231,7 +231,7 @@ SD and the posterior SDs within 2% (`benchmarks/validation/zib_stan.R`).
 
 ``` r
 
-# One-time setup of the Python environment (CUDA on Linux/Windows, Metal on Apple silicon)
+# One-time setup of the Python environment (CUDA on Linux, or WSL2 on Windows; Metal on Apple silicon)
 fastsae::setup_numpyro_env(device = "cuda")   # or device = "metal"
 
 # In a new R session: request the GPU before any other JAX fit

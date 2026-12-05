@@ -831,7 +831,7 @@ Stan within 0.05 posterior SD and the posterior SDs within 2%
 <h2 id="using-a-gpu">Using a GPU<a class="anchor" aria-label="anchor" href="#using-a-gpu"></a>
 </h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># One-time setup of the Python environment (CUDA on Linux/Windows, Metal on Apple silicon)</span></span>
+<code class="sourceCode R"><span><span class="co"># One-time setup of the Python environment (CUDA on Linux, or WSL2 on Windows; Metal on Apple silicon)</span></span>
 <span><span class="fu">fastsae</span><span class="fu">::</span><span class="fu"><a href="../reference/setup_numpyro_env.html">setup_numpyro_env</a></span><span class="op">(</span>device <span class="op">=</span> <span class="st">"cuda"</span><span class="op">)</span>   <span class="co"># or device = "metal"</span></span>
 <span></span>
 <span><span class="co"># In a new R session: request the GPU before any other JAX fit</span></span>

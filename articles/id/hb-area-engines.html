@@ -846,7 +846,7 @@ simpangan baku posterior, dan simpangan baku posteriornya dalam selisih
 <h2 id="memakai-gpu">Memakai GPU<a class="anchor" aria-label="anchor" href="#memakai-gpu"></a>
 </h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Penyiapan lingkungan Python sekali saja (CUDA di Linux/Windows, Metal di Apple silicon)</span></span>
+<code class="sourceCode R"><span><span class="co"># Penyiapan lingkungan Python sekali saja (CUDA di Linux, atau WSL2 di Windows; Metal di Apple silicon)</span></span>
 <span><span class="fu">fastsae</span><span class="fu">::</span><span class="fu"><a href="../../reference/setup_numpyro_env.html">setup_numpyro_env</a></span><span class="op">(</span>device <span class="op">=</span> <span class="st">"cuda"</span><span class="op">)</span>   <span class="co"># atau device = "metal"</span></span>
 <span></span>
 <span><span class="co"># Di sesi R yang baru: minta GPU sebelum estimasi JAX lainnya</span></span>

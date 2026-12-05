@@ -110,10 +110,11 @@ check_only = TRUE it only checks that the engine can run, and installs nothing."
 
 
 <dt id="arg-device">device<a class="anchor" aria-label="anchor" href="#arg-device"></a></dt>
-<dd><p><code>"auto"</code> (CUDA if <code>nvidia-smi</code> is found, otherwise CPU), <code>"metal"</code>
-(Apple Silicon), <code>"cuda"</code> (NVIDIA), or <code>"cpu"</code>. Versions are pinned to tested
-combinations: <code>jax==0.5.0</code> and <code>numpyro==0.19.0</code> for CPU/CUDA; <code>jax==0.4.34</code>,
-<code>jaxlib==0.4.34</code>, <code>jax-metal==0.1.1</code> for Metal. With <code>check_only = TRUE</code>,
+<dd><p><code>"auto"</code> (CUDA on Linux if <code>nvidia-smi</code> is found, otherwise CPU),
+<code>"metal"</code> (Apple Silicon), <code>"cuda"</code> (NVIDIA, Linux only), or <code>"cpu"</code>.
+Versions are pinned to tested combinations: <code>jax==0.5.0</code> and <code>numpyro==0.19.0</code>
+for CPU/CUDA; <code>jax==0.4.34</code>, <code>jaxlib==0.4.34</code>, <code>jax-metal==0.1.1</code> for
+Metal (and <code>jax==0.4.34</code> for the CPU of an Intel Mac). With <code>check_only = TRUE</code>,
 the device to check (<code>"auto"</code> uses the CPU on macOS).</p></dd>
 
 
@@ -129,8 +130,24 @@ installing anything. Default <code>FALSE</code>.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The check needs the package <span class="pkg">reticulate</span> and a Python with the modules
-<code>jax</code> and <code>numpyro</code>. It uses the Python already initialised in the session,
+    <p>The pinned <code>jaxlib</code> builds exist for Python 3.10 to 3.13 only, so the environment is
+built on a Python of those versions: <code>reticulate::virtualenv_starter("&gt;=3.10,&lt;3.14")</code>
+for a virtualenv (the newest such Python found), Python 3.12 for a conda environment. When
+none is installed, the function stops and suggests
+<code>reticulate::install_python(version = "3.12")</code>. An existing environment of the same name
+is updated if its Python is supported; otherwise the function stops and tells how to remove
+it, since <span class="pkg">reticulate</span> would otherwise reuse it as it is.</p>
+<p><code>device = "cuda"</code> needs Linux (JAX publishes CUDA builds for Linux only; on Windows use
+WSL2), and <code>device = "metal"</code> needs macOS. With <code>device = "auto"</code>, CUDA is chosen
+only on Linux with <code>nvidia-smi</code> on the <code>PATH</code>, and the CPU otherwise (with a
+message when an NVIDIA GPU is found on Windows). On an Intel
+Mac the CPU build is <code>jax==0.4.34</code>, the version the Metal pins use, because
+<code>jaxlib</code> 0.5.0 has no build for macOS x86_64.</p>
+<p>If Python was already initialised in the R session with another interpreter (RStudio may do
+this), the environment is created but cannot be activated: the function warns, and the
+engine can be used after restarting R.</p>
+<p>The check (<code>check_only = TRUE</code>) needs the package <span class="pkg">reticulate</span> and a Python with the
+modules <code>jax</code> and <code>numpyro</code>. It uses the Python already initialised in the session,
 otherwise the one named by the environment variables <code>RETICULATE_PYTHON</code> or
 <code>RETICULATE_PYTHON_ENV</code>, otherwise the <code>r-numpyro-gpu</code> environment created by
 this function (virtualenv, or conda when <code>conda</code> is on the <code>PATH</code>). When none of

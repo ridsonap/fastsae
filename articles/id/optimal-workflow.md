@@ -145,7 +145,7 @@ sel$path
 #> 3 - x3 141.0402
 formula(sel$model)
 #> y ~ x2
-#> <environment: 0x562d52f1a2e0>
+#> <environment: 0x5c38cf2b80e8>
 ```
 
 Pilihlah kovariat dengan model yang memang akan dipakai. Pada model
@@ -317,7 +317,7 @@ lembar kerja:
 
 out <- tempfile(fileext = ".xlsx")
 invisible(export_sae(fit_fh, file = out, benchmark = bm))
-#> ✔ Successfully exported SAE results to Excel: /tmp/RtmpYwueoO/file56243e8e2967.xlsx
+#> ✔ Successfully exported SAE results to Excel: /tmp/Rtmp1RDyAA/file599018d8e6e6.xlsx
 file.exists(out)
 #> [1] TRUE
 ```

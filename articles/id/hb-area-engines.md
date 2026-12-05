@@ -243,7 +243,7 @@ dalam selisih 2% (`benchmarks/validation/zib_stan.R`).
 
 ``` r
 
-# Penyiapan lingkungan Python sekali saja (CUDA di Linux/Windows, Metal di Apple silicon)
+# Penyiapan lingkungan Python sekali saja (CUDA di Linux, atau WSL2 di Windows; Metal di Apple silicon)
 fastsae::setup_numpyro_env(device = "cuda")   # atau device = "metal"
 
 # Di sesi R yang baru: minta GPU sebelum estimasi JAX lainnya
