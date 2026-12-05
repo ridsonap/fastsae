@@ -76,8 +76,27 @@ check_numpyro_available <- function(device = "auto") {
 #' \code{check_only = TRUE} it only checks that the engine can run, and installs nothing.
 #'
 #' @details
-#' The check needs the package \pkg{reticulate} and a Python with the modules
-#' \code{jax} and \code{numpyro}. It uses the Python already initialised in the session,
+#' The pinned \code{jaxlib} builds exist for Python 3.10 to 3.13 only, so the environment is
+#' built on a Python of those versions: \code{reticulate::virtualenv_starter(">=3.10,<3.14")}
+#' for a virtualenv (the newest such Python found), Python 3.12 for a conda environment. When
+#' none is installed, the function stops and suggests
+#' \code{reticulate::install_python(version = "3.12")}. An existing environment of the same name
+#' is updated if its Python is supported; otherwise the function stops and tells how to remove
+#' it, since \pkg{reticulate} would otherwise reuse it as it is.
+#'
+#' \code{device = "cuda"} needs Linux (JAX publishes CUDA builds for Linux only; on Windows use
+#' WSL2), and \code{device = "metal"} needs macOS. With \code{device = "auto"}, CUDA is chosen
+#' only on Linux with \code{nvidia-smi} on the \code{PATH}, and the CPU otherwise (with a
+#' message when an NVIDIA GPU is found on Windows). On an Intel
+#' Mac the CPU build is \code{jax==0.4.34}, the version the Metal pins use, because
+#' \code{jaxlib} 0.5.0 has no build for macOS x86_64.
+#'
+#' If Python was already initialised in the R session with another interpreter (RStudio may do
+#' this), the environment is created but cannot be activated: the function warns, and the
+#' engine can be used after restarting R.
+#'
+#' The check (\code{check_only = TRUE}) needs the package \pkg{reticulate} and a Python with the
+#' modules \code{jax} and \code{numpyro}. It uses the Python already initialised in the session,
 #' otherwise the one named by the environment variables \code{RETICULATE_PYTHON} or
 #' \code{RETICULATE_PYTHON_ENV}, otherwise the \code{r-numpyro-gpu} environment created by
 #' this function (virtualenv, or conda when \code{conda} is on the \code{PATH}). When none of
@@ -90,10 +109,11 @@ check_numpyro_available <- function(device = "auto") {
 #'
 #' @param envname Name of the conda or virtualenv environment. Default \code{"r-numpyro-gpu"}.
 #' @param method \code{"auto"} (virtualenv), \code{"virtualenv"}, or \code{"conda"}.
-#' @param device \code{"auto"} (CUDA if \code{nvidia-smi} is found, otherwise CPU), \code{"metal"}
-#'   (Apple Silicon), \code{"cuda"} (NVIDIA), or \code{"cpu"}. Versions are pinned to tested
-#'   combinations: \code{jax==0.5.0} and \code{numpyro==0.19.0} for CPU/CUDA; \code{jax==0.4.34},
-#'   \code{jaxlib==0.4.34}, \code{jax-metal==0.1.1} for Metal. With \code{check_only = TRUE},
+#' @param device \code{"auto"} (CUDA on Linux if \code{nvidia-smi} is found, otherwise CPU),
+#'   \code{"metal"} (Apple Silicon), \code{"cuda"} (NVIDIA, Linux only), or \code{"cpu"}.
+#'   Versions are pinned to tested combinations: \code{jax==0.5.0} and \code{numpyro==0.19.0}
+#'   for CPU/CUDA; \code{jax==0.4.34}, \code{jaxlib==0.4.34}, \code{jax-metal==0.1.1} for
+#'   Metal (and \code{jax==0.4.34} for the CPU of an Intel Mac). With \code{check_only = TRUE},
 #'   the device to check (\code{"auto"} uses the CPU on macOS).
 #' @param check_only Logical; only check whether the engine can run (see Details), without
 #'   installing anything. Default \code{FALSE}.
@@ -114,40 +134,166 @@ setup_numpyro_env <- function(envname = "r-numpyro-gpu", method = "auto", device
   if (!requireNamespace("reticulate", quietly = TRUE)) {
     cli::cli_abort("Package {.pkg reticulate} is required. Install it with {.code install.packages(\"reticulate\")}.")
   }
+  if (utils::packageVersion("reticulate") < "1.31") {
+    cli::cli_abort("{.fn setup_numpyro_env} needs {.pkg reticulate} 1.31 or later. Update it with {.code install.packages(\"reticulate\")}.")
+  }
   method <- match.arg(method, c("auto", "virtualenv", "conda"))
   device <- match.arg(device, c("auto", "metal", "cuda", "cpu"))
+  if (method == "auto") method <- "virtualenv"
 
-  if (device == "auto") {
-    # Not "metal" on Apple Silicon: NUTS on Metal is slower than on the CPU
-    device <- if (nzchar(Sys.which("nvidia-smi"))) "cuda" else "cpu"
-  }
+  platform <- .numpyro_platform()
+  device <- .resolve_numpyro_device(device, platform)
+  pkgs <- .numpyro_pkgs(device, platform)
 
   cli::cli_h2("Configuring NumPyro environment for target device: {.val {device}}")
 
-  # Pinned, tested combinations. jax-metal 0.1.1 (its last release) is built for
-  # jax/jaxlib 0.4.34; unpinned installs pull a jax it cannot load.
-  pkgs <- c("numpy", "scipy", "numpyro==0.19.0")
-  if (device == "metal") {
-    pkgs <- c(pkgs, "jax==0.4.34", "jaxlib==0.4.34", "jax-metal==0.1.1")
-  } else if (device == "cuda") {
-    pkgs <- c(pkgs, "jax[cuda12]==0.5.0")
+  if (method == "conda") {
+    exists <- reticulate::condaenv_exists(envname)
+    if (exists) .check_env_python(envname, reticulate::conda_python(envname), method)
+    py_label <- "Python 3.12"
   } else {
-    pkgs <- c(pkgs, "jax==0.5.0", "jaxlib==0.5.0")
+    exists <- reticulate::virtualenv_exists(envname)
+    if (exists) {
+      .check_env_python(envname, reticulate::virtualenv_python(envname), method)
+      py_label <- paste("Python", .python_version(reticulate::virtualenv_python(envname)))
+    } else {
+      starter <- reticulate::virtualenv_starter(.numpyro_python_range)
+      if (is.null(starter)) {
+        cli::cli_abort(c(
+          "No Python 3.10 to 3.13 was found; the pinned {.pkg jaxlib} has no build for other versions.",
+          "i" = "Install one with {.code reticulate::install_python(version = \"3.12\")} (or from {.url https://www.python.org}) and run {.fn setup_numpyro_env} again."
+        ))
+      }
+      py_label <- paste("Python", .python_version(starter))
+    }
   }
 
   cli::cli_alert_info("Creating/updating {method} environment {.val {envname}} with: {paste(pkgs, collapse = ', ')}")
-  if (method == "conda") {
-    reticulate::conda_create(envname)
-    reticulate::conda_install(envname, packages = pkgs, pip = TRUE)
-    reticulate::use_condaenv(envname, required = TRUE)
-  } else {
-    reticulate::virtualenv_create(envname)
-    reticulate::virtualenv_install(envname, packages = pkgs)
-    reticulate::use_virtualenv(envname, required = TRUE)
-  }
+  tryCatch(
+    {
+      if (method == "conda") {
+        if (!exists) reticulate::conda_create(envname, python_version = "3.12")
+        reticulate::conda_install(envname, packages = pkgs, pip = TRUE)
+      } else {
+        if (!exists) reticulate::virtualenv_create(envname, python = starter)
+        reticulate::virtualenv_install(envname, packages = pkgs)
+      }
+    },
+    error = function(e) {
+      cli::cli_abort(c(
+        "Installing {.pkg jax} and {.pkg numpyro} into {.val {envname}} failed ({py_label}, {platform$sysname} {platform$machine}).",
+        "i" = "If pip found no matching distribution, the Python version or platform has no {.pkg jaxlib} build; behind a proxy, pip may not reach PyPI."
+      ), parent = e)
+    }
+  )
 
-  cli::cli_alert_success("NumPyro environment successfully configured!")
+  activated <- tryCatch(
+    {
+      if (method == "conda") {
+        reticulate::use_condaenv(envname, required = TRUE)
+      } else {
+        reticulate::use_virtualenv(envname, required = TRUE)
+      }
+      TRUE
+    },
+    error = function(e) {
+      cli::cli_warn(c(
+        "Environment {.val {envname}} is ready but could not be activated in this R session.",
+        "i" = "Python was probably initialised already with another interpreter: {conditionMessage(e)}",
+        "i" = "Restart R, then check with {.code setup_numpyro_env(check_only = TRUE)}."
+      ))
+      FALSE
+    }
+  )
+
+  if (activated) cli::cli_alert_success("NumPyro environment successfully configured!")
   invisible(TRUE)
+}
+
+# Python versions with builds of the pinned jaxlib (cp310 to cp313 wheels)
+.numpyro_python_range <- ">=3.10,<3.14"
+
+#' Operating system, CPU architecture and NVIDIA driver of this machine
+#' @noRd
+.numpyro_platform <- function() {
+  info <- Sys.info()
+  list(
+    sysname = unname(info[["sysname"]]),
+    machine = unname(info[["machine"]]),
+    has_nvidia = nzchar(Sys.which("nvidia-smi"))
+  )
+}
+
+#' Resolve device = "auto" and reject devices that JAX does not build for the platform
+#' @noRd
+.resolve_numpyro_device <- function(device, platform) {
+  if (device == "auto") {
+    # Not "metal" on Apple Silicon: NUTS on Metal is slower than on the CPU. CUDA builds of
+    # jax exist for Linux only, so a GPU on Windows still gets the CPU build.
+    if (platform$has_nvidia && platform$sysname == "Windows") {
+      cli::cli_alert_info(c(
+        "NVIDIA GPU found, but JAX has no CUDA build for Windows: using the CPU. ",
+        "For the GPU, run R inside WSL2 and use {.code device = \"cuda\"}."
+      ))
+    }
+    return(if (platform$sysname == "Linux" && platform$has_nvidia) "cuda" else "cpu")
+  }
+  if (device == "cuda" && platform$sysname != "Linux") {
+    cli::cli_abort(c(
+      "{.code device = \"cuda\"} needs Linux: JAX publishes CUDA builds for Linux only.",
+      "i" = "On Windows, run R inside WSL2 for the GPU, or use {.code device = \"cpu\"}."
+    ))
+  }
+  if (device == "metal" && platform$sysname != "Darwin") {
+    cli::cli_abort("{.code device = \"metal\"} needs macOS (jax-metal).")
+  }
+  device
+}
+
+#' Pinned Python packages for a device and platform
+#' @noRd
+.numpyro_pkgs <- function(device, platform) {
+  # Pinned, tested combinations. jax-metal 0.1.1 (its last release) is built for
+  # jax/jaxlib 0.4.34; unpinned installs pull a jax it cannot load. jaxlib 0.5.0 has
+  # no macOS x86_64 build, so an Intel Mac uses the same 0.4.34 pins on the CPU.
+  pkgs <- c("numpy", "scipy", "numpyro==0.19.0")
+  if (device == "metal") {
+    c(pkgs, "jax==0.4.34", "jaxlib==0.4.34", "jax-metal==0.1.1")
+  } else if (device == "cuda") {
+    c(pkgs, "jax[cuda12]==0.5.0")
+  } else if (platform$sysname == "Darwin" && platform$machine == "x86_64") {
+    c(pkgs, "jax==0.4.34", "jaxlib==0.4.34")
+  } else {
+    c(pkgs, "jax==0.5.0", "jaxlib==0.5.0")
+  }
+}
+
+#' Version of a Python executable (NA if it cannot be run)
+#' @noRd
+.python_version <- function(python) {
+  out <- tryCatch(
+    suppressWarnings(system2(python, "-EV", stdout = TRUE, stderr = TRUE)),
+    error = function(e) character()
+  )
+  out <- grep("^Python ", out, value = TRUE)
+  if (!length(out)) {
+    return(numeric_version(NA_character_, strict = FALSE))
+  }
+  numeric_version(sub("\\+.*$", "", substring(out[1], 8L)), strict = FALSE)
+}
+
+#' Stop when an existing environment runs a Python the pinned jaxlib does not support
+#' @noRd
+.check_env_python <- function(envname, python, method) {
+  v <- .python_version(python)
+  if (is.na(v) || v < "3.10" || v >= "3.14") {
+    remove <- if (method == "conda") "conda_remove" else "virtualenv_remove"
+    cli::cli_abort(c(
+      "Environment {.val {envname}} uses Python {if (is.na(v)) 'of unknown version' else as.character(v)}; the pinned {.pkg jaxlib} needs Python 3.10 to 3.13.",
+      "i" = "Remove it with {.code reticulate::{remove}(\"{envname}\")} and run {.fn setup_numpyro_env} again, or choose another {.arg envname}."
+    ))
+  }
+  invisible(v)
 }
 
 #' Load the Python NumPyro backend shipped in inst/python

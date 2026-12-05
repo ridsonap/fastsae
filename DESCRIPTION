@@ -72,14 +72,14 @@ Suggests:
     rmarkdown,
     testthat (>= 3.0.0)
 VignetteBuilder: knitr
-SystemRequirements: Python (>= 3.10) with 'jax' and 'numpyro' (optional,
+SystemRequirements: Python (>= 3.10, < 3.14) with 'jax' and 'numpyro' (optional,
     for hb_area(engine = "jax"); see setup_numpyro_env())
 LinkingTo: 
     Rcpp,
     RcppArmadillo,
     RcppEigen
 Depends: 
-    R (>= 4.1.0)
+    R (>= 4.5.0)
 Collate:
     utils.R
     inla_utils.R
