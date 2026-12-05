@@ -44,3 +44,4 @@
 ^data-raw$
 ^\.playwright-mcp$
 ^codecov\.yml$
+^dev$
