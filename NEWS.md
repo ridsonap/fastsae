@@ -137,7 +137,27 @@
   (`spatial-temporal`); the PIT and CPO plots of `diagnose()` (`model-diagnostics`). The
   examples of `autoplot.fastsae()` include the MCMC convergence plots.
 
+## Dependencies
+
+* `fastsae` now requires R 4.5.0 or later, the oldest version tested on CI (previously R 4.1.0,
+  which was never tested).
+
 ## Bug fixes
+
+* `setup_numpyro_env()` failed on several common setups; it now:
+  - builds the virtualenv on a Python 3.10 to 3.13 (`reticulate::virtualenv_starter(">=3.10,<3.14")`)
+    and the conda environment on Python 3.12, since the pinned `jaxlib` has no build for other
+    versions (reticulate picked the newest Python, e.g. 3.14, and pip found no `jaxlib==0.5.0`).
+    Without such a Python it stops and suggests `reticulate::install_python(version = "3.12")`;
+  - stops, with the command to remove it, when an existing environment of the same name runs an
+    unsupported Python, instead of reusing it (reticulate skips creating an environment that exists);
+  - chooses CUDA with `device = "auto"` only on Linux, and stops for `device = "cuda"` elsewhere
+    (JAX has CUDA builds for Linux only; on Windows, a GPU used to select an install that cannot work,
+    and now a message says the CPU is used and points to WSL2);
+  - installs `jax`/`jaxlib` 0.4.34 on the CPU of an Intel Mac, which `jaxlib` 0.5.0 has no build for;
+  - names the Python version and platform when pip fails, and warns (asking for a restart of R)
+    instead of failing when Python was already initialised in the session with another interpreter.
+  It needs `reticulate` 1.31 or later.
 
 * `eblup_sfh()`: when the (RE)ML iterations end at a zero random effect variance, the
   spatial correlation is unidentified there, and the fit used to stop at whatever `rho` it

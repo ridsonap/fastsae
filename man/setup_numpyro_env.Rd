@@ -16,10 +16,11 @@ setup_numpyro_env(
 
 \item{method}{\code{"auto"} (virtualenv), \code{"virtualenv"}, or \code{"conda"}.}
 
-\item{device}{\code{"auto"} (CUDA if \code{nvidia-smi} is found, otherwise CPU), \code{"metal"}
-(Apple Silicon), \code{"cuda"} (NVIDIA), or \code{"cpu"}. Versions are pinned to tested
-combinations: \code{jax==0.5.0} and \code{numpyro==0.19.0} for CPU/CUDA; \code{jax==0.4.34},
-\code{jaxlib==0.4.34}, \code{jax-metal==0.1.1} for Metal. With \code{check_only = TRUE},
+\item{device}{\code{"auto"} (CUDA on Linux if \code{nvidia-smi} is found, otherwise CPU),
+\code{"metal"} (Apple Silicon), \code{"cuda"} (NVIDIA, Linux only), or \code{"cpu"}.
+Versions are pinned to tested combinations: \code{jax==0.5.0} and \code{numpyro==0.19.0}
+for CPU/CUDA; \code{jax==0.4.34}, \code{jaxlib==0.4.34}, \code{jax-metal==0.1.1} for
+Metal (and \code{jax==0.4.34} for the CPU of an Intel Mac). With \code{check_only = TRUE},
 the device to check (\code{"auto"} uses the CPU on macOS).}
 
 \item{check_only}{Logical; only check whether the engine can run (see Details), without
@@ -35,8 +36,27 @@ Creates (or updates) a Python environment with \code{jax} and \code{numpyro} for
 \code{check_only = TRUE} it only checks that the engine can run, and installs nothing.
 }
 \details{
-The check needs the package \pkg{reticulate} and a Python with the modules
-\code{jax} and \code{numpyro}. It uses the Python already initialised in the session,
+The pinned \code{jaxlib} builds exist for Python 3.10 to 3.13 only, so the environment is
+built on a Python of those versions: \code{reticulate::virtualenv_starter(">=3.10,<3.14")}
+for a virtualenv (the newest such Python found), Python 3.12 for a conda environment. When
+none is installed, the function stops and suggests
+\code{reticulate::install_python(version = "3.12")}. An existing environment of the same name
+is updated if its Python is supported; otherwise the function stops and tells how to remove
+it, since \pkg{reticulate} would otherwise reuse it as it is.
+
+\code{device = "cuda"} needs Linux (JAX publishes CUDA builds for Linux only; on Windows use
+WSL2), and \code{device = "metal"} needs macOS. With \code{device = "auto"}, CUDA is chosen
+only on Linux with \code{nvidia-smi} on the \code{PATH}, and the CPU otherwise (with a
+message when an NVIDIA GPU is found on Windows). On an Intel
+Mac the CPU build is \code{jax==0.4.34}, the version the Metal pins use, because
+\code{jaxlib} 0.5.0 has no build for macOS x86_64.
+
+If Python was already initialised in the R session with another interpreter (RStudio may do
+this), the environment is created but cannot be activated: the function warns, and the
+engine can be used after restarting R.
+
+The check (\code{check_only = TRUE}) needs the package \pkg{reticulate} and a Python with the
+modules \code{jax} and \code{numpyro}. It uses the Python already initialised in the session,
 otherwise the one named by the environment variables \code{RETICULATE_PYTHON} or
 \code{RETICULATE_PYTHON_ENV}, otherwise the \code{r-numpyro-gpu} environment created by
 this function (virtualenv, or conda when \code{conda} is on the \code{PATH}). When none of
