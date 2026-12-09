@@ -1,7 +1,7 @@
 #' Estimation engines for the Hierarchical Bayes models
 #'
 #' Constructors for the \code{engine} argument of \code{\link{hb_area}},
-#' \code{\link{hb_unit}}, \code{\link{hb_twofold}} and \code{\link{hb_ratio}}. Each collects the
+#' \code{\link{hb_unit}} and \code{\link{hb_twofold}}. Each collects the
 #' settings of one estimation engine, so that the model functions themselves
 #' only describe the model. Passing the string \code{"inla"} or \code{"jax"}
 #' is the same as passing \code{inla_engine()} or \code{jax_engine()} with
@@ -21,9 +21,9 @@
 #' \code{\link{setup_numpyro_env}} (\code{check_only = TRUE} checks it).
 #' The fixed effects get a normal or a regularized horseshoe prior (Piironen
 #' and Vehtari 2017); see \code{priors} for the other priors.
-#' \code{spatial = "slm"} and \code{temporal = "rw2"} are not available.
-#' \code{jax_engine()} is available for \code{hb_area()}, \code{hb_unit()},
-#' \code{hb_twofold()} and \code{hb_ratio()} (the \code{hb_area()} model of its sub-proportion).
+#' \code{temporal = "rw2"} is not available.
+#' \code{jax_engine()} is available for \code{hb_area()}, \code{hb_unit()} and
+#' \code{hb_twofold()}.
 #'
 #' @section MCMC convergence:
 #' A \code{jax_engine()} fit carries the diagnostics of Vehtari et al. (2021), computed as
@@ -85,7 +85,7 @@
 #' @param prior_phi Prior for the mixing parameter of \code{spatial = "bym2"}.
 #'   \code{NULL} (default): the PC prior \code{list(prior = "pc", param = c(0.5, 0.5))}.
 #' @param prior_rho Prior for the spatial correlation of
-#'   \code{spatial = "generic1"} or \code{"slm"} (\code{hb_area()} only);
+#'   \code{spatial = "generic1"} (Leroux) or \code{"sar"} (\code{hb_area()} only);
 #'   \code{NULL} uses the INLA default.
 #' @param prior_prec_time Prior for the precision of the temporal random
 #'   effect (\code{hb_area()} only); \code{NULL}: the default of \code{prior_prec}.
@@ -121,8 +121,7 @@
 #' regularization in the horseshoe and other shrinkage priors.
 #' \emph{Electronic Journal of Statistics}, 11(2), 5018--5051.
 #'
-#' @seealso \code{\link{hb_area}}, \code{\link{hb_unit}}, \code{\link{hb_twofold}},
-#'   \code{\link{hb_ratio}}
+#' @seealso \code{\link{hb_area}}, \code{\link{hb_unit}}, \code{\link{hb_twofold}}
 #' @examples
 #' inla_engine(strategy = "simplified.laplace")
 #' jax_engine(samples = 2000, chains = 4, device = "cuda")
@@ -345,111 +344,15 @@ print.fastsae_engine <- function(x, ...) {
   ))
 }
 
-#' Map the deprecated `method` argument and INLA arguments given to a model function
-#'
-#' fastsae 0.1.0 took `method`, `strategy`, `link`, `scale_model`, `prior_*`,
-#' `benchmark_draws`, `benchmark_seed`, `n_samples` and INLA arguments directly
-#' in `hb_area()`, `hb_unit()` and `hb_twofold()`. They now belong to
-#' `inla_engine()`; old code keeps working with a deprecation warning.
-#' @param renamed Named character vector: old argument name -> `inla_engine()` field.
-#' @param fun Name of the calling function, for the messages.
-#' @return An engine object.
-#' @noRd
-.legacy_engine_args <- function(engine, engine_missing, method = NULL, dots = list(),
-                                renamed = .legacy_inla_args$hb_area, fun = "hb_area") {
-  if (!is.null(method)) {
-    method <- match.arg(tolower(method), choices = c("inla", "laplace"))
-    if (!engine_missing) {
-      cli::cli_abort("Supply {.arg engine} only; {.arg method} is deprecated.")
-    }
-    new_call <- if (method == "laplace") "engine = inla_engine(strategy = \"laplace\")" else "engine = \"inla\""
-    cli::cli_warn(c(
-      "{.arg method} is deprecated; use {.arg engine} instead.",
-      "i" = "{.code method = \"{method}\"} is now {.code {new_call}}.",
-      if (method == "laplace") c("i" = "The lme4 GLMM route was removed; the model is fitted by INLA.")
-    ))
-    engine <- if (method == "laplace") inla_engine(strategy = "laplace") else inla_engine()
-  }
-  spec <- .as_hb_engine(engine)
-  if (length(dots) == 0) {
-    return(spec)
-  }
-
-  dot_names <- names(dots)
-  if (is.null(dot_names) || any(!nzchar(dot_names))) {
-    cli::cli_abort("Arguments in {.arg ...} must be named.")
-  }
-  jax_args <- intersect(dot_names, c(setdiff(names(formals(jax_engine)), "seed"), "control"))
-  if (length(jax_args) > 0) {
-    cli::cli_abort(c(
-      "{.arg {jax_args}} {?is/are} not {?an argument/arguments} of {.fn {fun}}.",
-      "i" = "Set MCMC options in {.code engine = jax_engine(...)}."
-    ))
-  }
-  if (spec$name != "inla") {
-    cli::cli_abort(c(
-      "{.arg {dot_names}} {?is an INLA argument/are INLA arguments} and cannot be used with {.fn jax_engine}.",
-      "i" = "INLA settings go in {.fn inla_engine}."
-    ))
-  }
-
-  cli::cli_warn(c(
-    "Passing {.arg {dot_names}} to {.fn {fun}} is deprecated.",
-    "i" = "Use {.code engine = inla_engine(...)} instead."
-  ))
-  fields <- dots[intersect(dot_names, names(renamed))]
-  names(fields) <- renamed[names(fields)]
-  extra <- dots[setdiff(dot_names, names(renamed))]
-
-  # Settings given both ways are ambiguous unless the engine is a plain default
-  if (!engine_missing && inherits(engine, "fastsae_engine")) {
-    defaults <- inla_engine()
-    clash <- c(
-      names(fields)[!vapply(names(fields), function(f) identical(engine[[f]], defaults[[f]]), logical(1))],
-      intersect(names(extra), names(engine$inla_args))
-    )
-    if (length(clash) > 0) {
-      cli::cli_abort("{.arg {clash}} {?is/are} set both in {.fn inla_engine} and in {.fn {fun}}.")
-    }
-  }
-  args <- spec[setdiff(names(spec), c("name", "inla_args"))]
-  args[names(fields)] <- fields
-  do.call(inla_engine, c(args, utils::modifyList(spec$inla_args, extra)))
-}
-
-#' Old argument names of the model functions -> inla_engine() fields
-#' @noRd
-.legacy_inla_args <- list(
-  hb_area = c(
-    strategy = "strategy", link = "link", scale_model = "scale_model",
-    prior_prec = "prior_prec", prior_phi = "prior_phi", prior_rho = "prior_rho",
-    prior_prec_time = "prior_prec_time", prior_rho_time = "prior_rho_time",
-    benchmark_draws = "draws", benchmark_seed = "seed"
-  ),
-  hb_unit = c(
-    strategy = "strategy", scale_model = "scale_model",
-    prior_prec = "prior_prec", prior_phi = "prior_phi"
-  ),
-  hb_twofold = c(
-    strategy = "strategy", scale_model = "scale_model",
-    prior_prec_area = "prior_prec", prior_prec_subarea = "prior_prec_subarea",
-    prior_phi = "prior_phi", n_samples = "draws"
-  )
-)
-
 #' Resolve the INLA engine of a model function
 #'
-#' Coerces `engine` (with the deprecated arguments in `dots`), rejects other
-#' engines when `inla_only`, fills the settings left at `NULL` with the
-#' function's `defaults`, and warns about settings the function does not use.
+#' Coerces `engine`, fills the settings of an INLA engine left at `NULL` with
+#' the function's `defaults`, and warns about settings the function does not use.
 #' @param used `inla_engine()` fields the function reads (besides `strategy`,
 #'   `seed` and `inla_args`).
 #' @noRd
-.resolve_inla_engine <- function(engine, engine_missing, dots, fun, defaults, used, method = NULL) {
-  engine <- .legacy_engine_args(engine, engine_missing,
-    method = method, dots = dots,
-    renamed = .legacy_inla_args[[fun]], fun = fun
-  )
+.resolve_inla_engine <- function(engine, fun, defaults, used) {
+  engine <- .as_hb_engine(engine)
   if (engine$name != "inla") {
     return(engine)
   }
@@ -521,18 +424,6 @@ print.fastsae_engine <- function(x, ...) {
     stats::model.response(stats::model.frame(formula, data, na.action = stats::na.pass)),
     error = function(e) NULL
   )
-}
-
-#' Abort when a model function gets an engine it does not support
-#' @noRd
-.require_inla_engine <- function(engine, fun) {
-  if (engine$name != "inla") {
-    cli::cli_abort(c(
-      "{.fn {fun}} is fitted with INLA only.",
-      "i" = "Use {.code engine = \"inla\"} or {.fn inla_engine}."
-    ))
-  }
-  invisible(engine)
 }
 
 #' Validate a single logical flag

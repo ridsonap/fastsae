@@ -20,12 +20,12 @@
 #'
 #' @section Engines:
 #' Both engines return the same structure, so \code{print}, \code{summary},
-#' \code{\link{benchmark_sae}}, \code{\link{compare_sae}} and the other methods work
+#' \code{\link{benchmark_sae}}, \code{\link{diagnose}} and the other methods work
 #' with either. Feature support:
 #' \tabular{lcc}{
 #'   \strong{Feature} \tab \strong{inla} \tab \strong{jax} \cr
 #'   Families \tab all but \code{"extbeta"} and \code{"zib"} \tab all eight \cr
-#'   \code{spatial} \tab all \tab all but \code{"slm"} \cr
+#'   \code{spatial} \tab all \tab all \cr
 #'   \code{temporal} \tab all \tab all but \code{"rw2"} \cr
 #'   \code{st_interaction} \tab all \tab all \cr
 #'   Self-benchmarking \tab posterior, wfq \tab posterior; wfq (gaussian) \cr
@@ -93,8 +93,7 @@
 #' \code{control.fixed}, \eqn{N(0, 1000)} by default; \code{prior_beta} of
 #' \code{jax_engine()}). A variance of 0 marks a value without error. Rows of the same domain
 #' with the same observed value and variance share one true value (an estimate used in several
-#' periods); every other row has its own. Not available with \code{spatial = "slm"}, whose
-#' latent effect contains the covariates.
+#' periods); every other row has its own.
 #'
 #' In a simulation with 60 areas (10 without a direct estimate) and 100 replicates per scenario
 #' (moderate and heavy errors, skewed true values, and a mix of exact and very noisy
@@ -240,11 +239,6 @@
 #'       With INLA it is the \code{"slm"} latent model with a zero covariate matrix, so that
 #'       only \eqn{\epsilon} is filtered. Not combinable with the \code{"type3"},
 #'       \code{"type4"} and \code{"separable"} interactions, which are CAR fields.
-#'     \item \code{"slm"}: Spatial lag model, \eqn{\eta = (I - \rho W)^{-1}(X\beta + \epsilon)}
-#'       (INLA \code{"slm"}). Note that the covariates are spatially filtered too, so this
-#'       is \emph{not} the Bayesian counterpart of \code{\link{eblup_sfh}}, whose SAR
-#'       structure applies to the random effect only: \eqn{X\beta + (I - \rho W)^{-1}\epsilon}.
-#'       Use \code{"sar"} for that model.
 #'   }
 #' @param W Proximity or spatial adjacency matrix. Can be a square \code{matrix},
 #'   \code{Matrix}, or \code{spdep} \code{nb} or \code{listw} object. Dimensions must
@@ -253,7 +247,7 @@
 #'   neighbourhood pattern \code{W > 0}, not the weights: give a neighbourhood graph (for
 #'   example \code{create_weights(method = "queen")} or \code{"knn"}). A dense matrix such as
 #'   distance-decay weights becomes a nearly complete graph and gives a warning. \code{"sar"}
-#'   and \code{"slm"} use the weights, row-standardised (as \code{\link{eblup_sfh}} expects).
+#'   uses the weights, row-standardised (as \code{\link{eblup_sfh}} expects).
 #' @param vardir Vector, column name, or formula specifying the sampling variances of the
 #'   direct estimator (for \code{family = "gaussian"}, \code{"beta"}, \code{"gamma"} or
 #'   \code{"nbinomial"}).
@@ -352,13 +346,6 @@
 #' @param benchmark_group Optional vector, column name, or one-sided formula referencing the
 #'   grouping / stratum column in \code{data} (e.g. province) for group-specific self-benchmarking.
 #' @param print_result Logical. If \code{TRUE} (default), prints a summary of results.
-#' @param method Deprecated; use \code{engine}. \code{method = "laplace"} becomes
-#'   \code{engine = inla_engine(strategy = "laplace")}; the former \pkg{lme4} GLMM route for
-#'   binomial and Poisson models has been removed.
-#' @param ... Deprecated. \code{strategy}, \code{link}, \code{scale_model}, \code{prior_*},
-#'   \code{benchmark_draws}, \code{benchmark_seed} and arguments of \code{INLA::inla()} are
-#'   now given to \code{\link{inla_engine}()}; passed here they are forwarded to it with a
-#'   warning.
 #'
 #' @returns An object of class \code{c("fastsae_hb_area", "fastsae_hb", "fastsae")} containing:
 #' \itemize{
@@ -572,7 +559,7 @@ hb_area <- function(
   domain = NULL,
   time = NULL,
   family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta", "zib"),
-  spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar", "slm"),
+  spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar"),
   temporal = c("none", "rw1", "rw2", "ar1", "iid"),
   st_interaction = c("none", "domain-specific", "separable", "type1", "type2", "type3", "type4"),
   W = NULL,
@@ -589,9 +576,7 @@ hb_area <- function(
   benchmark_target = NULL,
   benchmark_group = NULL,
   benchmark_method = c("posterior", "wfq"),
-  print_result = TRUE,
-  method = NULL,
-  ...
+  print_result = TRUE
 ) {
   call_matched <- match.call()
   benchmark_method <- match.arg(benchmark_method)
@@ -602,7 +587,13 @@ hb_area <- function(
   if (!is.null(zi_formula) && family != "zib") {
     cli::cli_abort("{.arg zi_formula} is used by {.code family = \"zib\"} only.")
   }
-  spatial <- match.arg(tolower(spatial), choices = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar", "slm"))
+  if (is.character(spatial) && length(spatial) == 1 && tolower(spatial) == "slm") {
+    cli::cli_abort(c(
+      "{.code spatial = \"slm\"} was removed in fastsae 1.0.0.",
+      "i" = "Use {.code spatial = \"sar\"}, the SAR area effect of {.fn eblup_sfh}."
+    ))
+  }
+  spatial <- match.arg(tolower(spatial), choices = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar"))
   if (spatial == "leroux") spatial <- "generic1" # same model; INLA calls it generic1
   temporal <- match.arg(tolower(temporal), choices = c("none", "rw1", "rw2", "ar1", "iid"))
   st_interaction <- match.arg(tolower(st_interaction), choices = c("none", "domain-specific", "separable", "type1", "type2", "type3", "type4"))
@@ -611,13 +602,6 @@ hb_area <- function(
     cli::cli_warn("{.arg me_model} is ignored without {.arg var_x}.")
   }
   me_model <- match.arg(tolower(me_model), choices = c("structural", "functional"))
-  if (!is.null(var_x) && spatial == "slm") {
-    cli::cli_abort(c(
-      "{.arg var_x} cannot be combined with {.code spatial = \"slm\"}.",
-      "x" = "The spatial lag model filters the covariates through (I - rho W)^-1, inside its latent effect.",
-      "i" = "Use {.code spatial = \"sar\"} for a SAR area effect with the covariates as fixed effects."
-    ))
-  }
   # A random walk in time leaves one level (rw1) or one linear trend (rw2) per domain
   # with a flat prior when nothing else carries it: the separable field has no
   # spatial main effect, and the domain-specific rw2 no common trend. A domain
@@ -636,12 +620,6 @@ hb_area <- function(
       "i" = "Use {.code st_interaction = \"type2\"} (a common trend plus domain deviations) or {.code temporal = \"rw1\"}."
     ))
   }
-  if (spatial == "slm" && st_interaction == "separable") {
-    cli::cli_abort(c(
-      "{.code spatial = \"slm\"} cannot be combined with {.code st_interaction = \"separable\"}.",
-      "i" = "Use {.code spatial = \"bym2\"}, {.code \"besag\"} or {.code \"leroux\"} for a spatial field evolving over time."
-    ))
-  }
   if (spatial == "sar" && st_interaction %in% c("type3", "type4", "separable")) {
     cli::cli_abort(c(
       "{.code spatial = \"sar\"} cannot be combined with {.code st_interaction = \"{st_interaction}\"}.",
@@ -656,15 +634,14 @@ hb_area <- function(
   }
   prior_sd <- .default_prior_prec(.response_or_null(formula, data), family)
   engine <- .resolve_inla_engine(
-    engine, missing(engine), list(...), "hb_area",
+    engine, "hb_area",
     defaults = list(
       prior_prec = prior_sd,
       prior_prec_time = prior_sd,
       prior_phi = list(prior = "pc", param = c(0.5, 0.5)),
       draws = 1000L
     ),
-    used = c("link", "scale_model", "prior_prec", "prior_phi", "prior_rho", "prior_prec_time", "prior_rho_time", "draws"),
-    method = method
+    used = c("link", "scale_model", "prior_prec", "prior_phi", "prior_rho", "prior_prec_time", "prior_rho_time", "draws")
   )
   if (family == "extbeta" && engine$name != "jax") {
     # lambda_L = max_d (2 mu_d - 1) / mu_d ties the likelihood of every area to the
@@ -1015,7 +992,6 @@ hb_area <- function(
   terms_fixed <- setdiff(attr(stats::terms(formula), "term.labels"), me$cov)
   fixed_str <- if (length(terms_fixed) > 0) paste(terms_fixed, collapse = " + ") else "1"
 
-  X_mat <- NULL
   rho_range <- NULL
 
   # Setup temporal prior hyperparameters
@@ -1093,43 +1069,7 @@ hb_area <- function(
       rho = if (!is.null(prior_rho)) prior_rho else list(prior = "logitbeta", param = c(1, 1))
     )
     rand_terms <- c(rand_terms, "f(..domain_id.., model = 'slm', args.slm = args_sar, hyper = hyper_sar)")
-  } else if (spatial == "slm") {
-    W_mat <- W_obj$W_mat
-    rs <- rowSums(W_mat)
-    rs_inv <- ifelse(rs > 0, 1 / rs, 0)
-    W_std <- W_mat * rs_inv
-    W_sparse <- Matrix::Matrix(W_std, sparse = TRUE)
-    e <- eigen(W_std, only.values = TRUE)$values
-    re_e <- Re(e[abs(Im(e)) < 1e-5])
-    rho_min <- 1 / min(re_e)
-    rho_max <- 1 / max(re_e)
-    if (is.infinite(rho_min) || rho_min < -1) rho_min <- -0.999
-    if (is.infinite(rho_max) || rho_max > 1) rho_max <- 0.999
-    rho_range <- c(rho_min, rho_max)
 
-    terms_no_y <- stats::delete.response(stats::terms(formula))
-    mf_X <- stats::model.frame(terms_no_y, data = data, na.action = stats::na.pass)
-    X_mat <- stats::model.matrix(terms_no_y, data = mf_X)
-    p_cov <- ncol(X_mat)
-    Q_beta <- Matrix::Diagonal(p_cov, 1e-4)
-
-    args_slm <- list(
-      rho.min = rho_min,
-      rho.max = rho_max,
-      W = W_sparse,
-      X = X_mat,
-      Q.beta = Q_beta
-    )
-    hyper_slm <- list(prec = prior_prec)
-    if (!is.null(prior_rho)) {
-      hyper_slm$rho <- prior_rho
-    } else if (!is.null(prior_phi) && !identical(prior_phi$prior, "pc")) {
-      hyper_slm$rho <- prior_phi
-    } else {
-      hyper_slm$rho <- list(prior = "logitbeta", param = c(1, 1))
-    }
-
-    rand_terms <- c(rand_terms, "f(..domain_id.., model = 'slm', args.slm = args_slm, hyper = hyper_slm)")
   }
 
   # 2. Temporal & Space-Time random effect specification
@@ -1252,11 +1192,7 @@ hb_area <- function(
     }
   }
 
-  if (spatial == "slm") {
-    inla_formula_str <- paste(response_var, "~ -1 +", paste(rand_terms, collapse = " + "))
-  } else {
-    inla_formula_str <- paste(response_var, "~", fixed_str, "+", paste(rand_terms, collapse = " + "))
-  }
+  inla_formula_str <- paste(response_var, "~", fixed_str, "+", paste(rand_terms, collapse = " + "))
 
   inla_formula <- stats::as.formula(inla_formula_str)
 
@@ -1327,7 +1263,7 @@ hb_area <- function(
   if (family == "gaussian" && is.null(vardir)) {
     inla_args$control.family <- list(hyper = list(prec = .half_normal_prec(.prior_sd_scale(y))))
   }
-  use_classic <- family == "gaussian" || spatial %in% c("generic1", "sar", "slm") || !is.null(me)
+  use_classic <- family == "gaussian" || spatial %in% c("generic1", "sar") || !is.null(me)
   if (use_classic && "inla.mode" %in% names(formals(INLA::inla))) inla_args$inla.mode <- "classic"
   # User settings (inla_engine(...)) override; control.* lists are merged
   inla_args <- utils::modifyList(inla_args, list(...))
@@ -1463,7 +1399,6 @@ hb_area <- function(
     vardir = vardir,
     trials = trials,
     exposure = exposure,
-    X_mat = X_mat,
     rho_range = rho_range,
     domain_id = domain_id,
     time_id = time_id,

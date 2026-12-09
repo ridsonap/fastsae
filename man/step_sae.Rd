@@ -117,5 +117,5 @@ information criterion in singular learning theory. \emph{Journal of Machine Lear
 Research}, 11, 3571-3594.
 }
 \seealso{
-\code{\link{compare_sae}}, \code{\link{spatial_test}}
+\code{\link{diagnose}}, \code{\link{spatial_test}}
 }

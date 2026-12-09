@@ -169,7 +169,6 @@ fit_jax2$divergences
 3. **BYM (`spatial = "bym"`)**: the classic Besag-York-Mollié model, an iid and a Besag effect, each with its own variance.
 4. **Leroux (`spatial = "leroux"`, INLA's `"generic1"`)**: precision $\sigma_u^{-2}\{(1 - \lambda) I + \lambda R\}$, a mixture of iid and ICAR structure.
 5. **SAR area effect (`spatial = "sar"`)**: $u = (I - \rho W)^{-1}\varepsilon$, the random effect of the spatial Fay-Herriot model of `eblup_sfh()`.
-6. **Spatial Lag Model (`spatial = "slm"`)**: $\eta = (I - \rho W)^{-1}(X\beta + \varepsilon)$; the covariates are filtered too, so this is not the model of `eblup_sfh()`.
 
 ### Temporal Models
 
@@ -633,57 +632,35 @@ The naive interval for the coefficient misses its true value, and the naive mode
 
 ---
 
-## A Sub-Indicator of a Parent Indicator: `hb_ratio()`
+## Proportions with Effective Trials
 
-Some indicators are a subset of another one: extreme poverty within poverty, severe stunting within stunting. When the parent $P_d$ is already estimated (for instance an officially released poverty rate), modelling the sub-indicator on its own can give estimates above their parent. `hb_ratio()` models the share $s_d$ of the parent population with the sub-characteristic instead, with a binomial `hb_area()` model whose trials are the sampled parent cases, and estimates $\theta_d = s_d P_d$. Since $0 \le s_d \le 1$, no estimate exceeds its parent.
+The binomial likelihood treats a direct proportion as the share of successes in $n_d$ independent trials. Under a complex design the binomial variance should match the design variance, so the trials are the *effective* sample sizes $n_d / \mathrm{deff}_d$. `effective_trials()` computes them from the direct proportions, their design variances and the sample sizes. Single-area design effects are noisy, and undefined when the direct proportion is 0 or 1, so by default the design effects are pooled within groups (here provinces):
 
-The binomial model needs the *effective* number of trials, $n_d / \mathrm{deff}_d$, so that the binomial variance matches the design variance. `effective_trials()` computes them from the direct proportions, their design variances and the sample sizes. Single-area design effects are noisy, and undefined when the direct proportion is 0 or 1, so by default the design effects are pooled within groups (here provinces):
-
-```{r ratio_data}
+```{r eff_data}
 set.seed(1)
 D <- 60
-d_r <- data.frame(area = 1:D, prov = rep(1:6, each = 10), x = rnorm(D), pop = rpois(D, 5e4))
-d_r$p0 <- plogis(-2 + 0.3 * rnorm(D)) # released parent (poverty) rates
-d_r$p0_se <- 0.15 * d_r$p0 # and their standard errors
-d_r$n_poor <- rpois(D, 40) # sampled poor households
-s_true <- plogis(-1.5 + 0.5 * d_r$x + rnorm(D, 0, 0.3))
-d_r$s_dir <- rbinom(D, d_r$n_poor, s_true) / d_r$n_poor # direct share of the extreme poor
-d_r$v_s <- 1.5 * d_r$s_dir * (1 - d_r$s_dir) / d_r$n_poor # its design variance (deff 1.5)
+d_b <- data.frame(area = 1:D, prov = rep(1:6, each = 10), x = rnorm(D), n = rpois(D, 40) + 5)
+p_true <- plogis(-1.5 + 0.5 * d_b$x + rnorm(D, 0, 0.3))
+d_b$p_dir <- rbinom(D, d_b$n, p_true) / d_b$n # direct proportion
+d_b$v_p <- 1.5 * d_b$p_dir * (1 - d_b$p_dir) / d_b$n # its design variance (deff 1.5)
 
-eff <- effective_trials(~s_dir, vardir = ~v_s, n = ~n_poor, group = ~prov, data = d_r)
+eff <- effective_trials(~p_dir, vardir = ~v_p, n = ~n, group = ~prov, data = d_b)
 head(eff)
-d_r$n_eff <- eff$trials
+d_b$n_eff <- eff$trials
 ```
 
-`parent_se` adds the uncertainty of the parent to `sd`, `mse` and `rse` (`rse_cond` is the RSE given the parent). The benchmark on the logit scale of $s_d$ makes the population-weighted mean equal a target (here a national rate of 2.5%) and keeps the estimates below their parents:
-
-```{r ratio_fit, message = FALSE, warning = FALSE}
-fit_ratio <- hb_ratio(s_dir ~ x,
-  data = d_r, trials = "n_eff", parent = "p0", parent_se = "p0_se", domain = "area",
-  benchmark_target = 0.025, benchmark_weight = "pop", print_result = FALSE
+```{r eff_fit, message = FALSE, warning = FALSE}
+fit_bin <- hb_area(p_dir ~ x,
+  data = d_b, family = "binomial", trials = "n_eff", domain = "area", print_result = FALSE
 )
-head(fit_ratio$df_hb[, c("domain", "hb", "rse", "rse_cond", "ratio", "parent")])
-all(fit_ratio$df_hb$hb <= d_r$p0) # never above the parent
-fit_ratio$benchmark$achieved # the weighted mean after benchmarking
+head(fit_bin$df_hb[, c("domain", "y", "hb", "rse")])
 ```
 
-`fit_ratio$ratio_fit` is the `hb_area()` fit of the share, for `diagnose()`. `fit_ratio$draws` holds the posterior draws of $\theta_d$ (areas x draws). With them, `add_reliability_flags()` gives the class of each estimate and the posterior probability that the true value lies in it. For a rare indicator, estimates near 0 have a large RSE even when their absolute error is small, and a class with its probability can be published instead:
+For a rare indicator, estimates near 0 have a large RSE even when their absolute error is small, and a class with its probability can be published instead. `add_reliability_flags()` gives the class of each estimate and the probability that the true value lies in it (from a normal approximation, or from posterior draws passed in `draws`); here with classes of width 0.1:
 
-```{r ratio_classes}
-flags <- add_reliability_flags(fit_ratio, classes = c(0.01, 0.02, 0.03), draws = fit_ratio$draws)
+```{r eff_classes}
+flags <- add_reliability_flags(fit_bin, classes = c(0.1, 0.2, 0.3))
 head(flags[, c("domain", "hb", "rse", "est_class", "p_class")])
-```
-
-The share model can also be fitted by MCMC. The fit then carries the convergence diagnostics of that model, and the trace, rank and divergence plots show its chains, where `hb[j]` is $s_d$ of row `j`:
-
-```{r ratio_jax, eval = FALSE}
-fit_ratio_jax <- hb_ratio(s_dir ~ x,
-  data = d_r, trials = "n_eff", parent = "p0", domain = "area",
-  engine = jax_engine(chains = 4)
-)
-fit_ratio_jax$rhat_max
-fit_ratio_jax$ebfmi
-autoplot(fit_ratio_jax, type = "trace")
 ```
 
 ---

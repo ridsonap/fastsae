@@ -2,17 +2,6 @@
 
 ## New models
 
-* `hb_ratio()`: estimates an indicator that is a subset of a parent indicator (extreme poverty
-  within poverty, severe within all stunting) as a given parent estimate times a sub-proportion
-  with a binomial `hb_area()` model, so the estimates never exceed the parent. Optional
-  benchmarking on the logit scale of the sub-proportion (per posterior draw, per group) keeps
-  that property, and `parent_se` adds the uncertainty of the parent. Returns the posterior
-  draws for `add_reliability_flags()`-style summaries and the sub-proportion fit for
-  `diagnose()`. It takes `engine` as `hb_area()` does: `inla_engine()` (default), where
-  `n_draws` draws are sampled from the fit, or `jax_engine()`, where the MCMC draws of the
-  sub-proportion are used as they are and the fit reports their convergence (R-hat, ESS,
-  divergences, E-BFMI; `autoplot(type = "trace")`). On simulated data the two engines agreed
-  within 0.25 posterior SD (`tests/testthat/test_hb_ratio_engine.R`).
 * `hb_area(family = "extbeta")`: the Extended Beta model of De Nicolò, Fabrizi and Gardini
   (2024, *Annals of Applied Statistics*, doi:10.1214/24-AOAS1934), the `likelihood = "ExtBeta"`
   model of tipsae, for proportions whose direct estimates may be 0 or 1. Such estimates are
@@ -127,10 +116,10 @@
 * The site has an Indonesian version of the home page and of every article
   (`articles/id/`), with a glossary of the terms used; the language switcher opens the
   translation of the current page. The home page and README now describe the MCMC engine,
-  `hb_ratio()`, the tools around the models and the installation of INLA and of the Python
+  the tools around the models and the installation of INLA and of the Python
   side, and say that CRAN still has version 0.1.0.
-* The vignettes now show every exported function and plot type: `hb_ratio()` with
-  `effective_trials()` and `add_reliability_flags(classes =, draws =)`, the E-BFMI,
+* The vignettes now show every exported function and plot type: `effective_trials()` with
+  a binomial `hb_area()` and `add_reliability_flags(classes =)`, the E-BFMI,
   `type = "divergence"` and `target_accept` of `jax_engine()` fits (`hb-area-inla`);
   `transform = "log"` and `type = "ribbon"` (`getting-started`); `sim_series_data()`,
   `random_effect_var_st` and the `"scatter"`/`"mse"` plots of several fits
@@ -176,8 +165,8 @@
 * `hb_area()` and `hb_twofold()`: the direct estimate `y` of `df_hb` is now on the scale of
   `hb`. For the binomial family it held the numbers of cases while `hb` is a proportion, and
   for counts with `exposure` the counts while `hb` is a rate, so `residuals()`, `diagnose()`
-  (residuals, bias regression), the calibration plots of `autoplot()`, `map_sae()` and
-  `export_sae()` compared different scales (e.g. 7 cases against a proportion of 0.18). The
+  (residuals, bias regression), the calibration plots of `autoplot()` and `map_sae()`
+  compared different scales (e.g. 7 cases against a proportion of 0.18). The
   fitted numbers of cases and counts are kept in the new columns `cases` and `count`.
 * `diagnose()`: the PIT check of Bayesian fits with a count likelihood (binomial, Poisson,
   negative binomial) rejected correct models. It tested INLA's `cpo$pit`, which for a count
@@ -251,8 +240,7 @@ estimators of 0.1.0. The changes below are relative to fastsae 0.1.0 on CRAN.
 
 * `hb_area()`: area-level HB models with Gaussian, beta, binomial, Poisson, negative binomial
   and gamma likelihoods; iid, Besag (ICAR), BYM, BYM2, Leroux (`"leroux"`/`"generic1"`), SAR
-  (`"sar"`, the Bayesian counterpart of `eblup_sfh()`) and spatial lag (`"slm"`) area
-  effects; RW1, RW2, AR(1) and iid time effects; and the four space-time interactions of
+  (`"sar"`, the Bayesian counterpart of `eblup_sfh()`) area effects; RW1, RW2, AR(1) and iid time effects; and the four space-time interactions of
   Knorr-Held (2000), area-specific trends and separable fields. Areas without a direct
   estimate are predicted. With `vardir`, the dispersion of each area follows from its sampling
   variance:
@@ -315,10 +303,10 @@ estimators of 0.1.0. The changes below are relative to fastsae 0.1.0 on CRAN.
   put it near zero, with 0-4% coverage); the negative binomial size and the gamma precision a
   half-normal(10) prior (INLA's defaults put them at 110-180 and 76-84 whatever the truth);
   the beta precision without `vardir` or `trials` INLA's log-gamma(1, 0.1); Leroux's $\lambda$
-  and the SAR/SLM $\rho$ a uniform prior. `jax_engine(priors = "inla")`, the default, uses the
+  and the SAR $\rho$ a uniform prior. `jax_engine(priors = "inla")`, the default, uses the
   same priors, so the two engines agree within Monte Carlo error and the INLA approximation;
   `priors = "weakly_informative"` keeps the earlier NumPyro priors.
-* Gaussian models, and the Leroux and SLM effects for any family, are fitted in INLA's
+* Gaussian models, and the Leroux and SAR effects for any family, are fitted in INLA's
   `"classic"` mode, the other models in its `"compact"` mode; Gaussian models with a type I-IV
   interaction and three hyperparameters integrate over a grid. In comparisons with exact
   posteriors and long Stan runs (`benchmarks/validation`), the compact mode overstated the
@@ -360,35 +348,37 @@ estimators of 0.1.0. The changes below are relative to fastsae 0.1.0 on CRAN.
   one or two levels of targets (Datta et al., 2011; Bell, Datta and Ghosh, 2013; two-stage
   benchmarking in the spirit of Ghosh and Steorts, 2013). The optimal adjustment is
   proportional to $w_i\,\mathrm{MSE}_i$ and uses the full MSE matrix of FH, SFH, STFH and
-  area-level HB fits; `mse_benchmarked` is a first-order MSE of the benchmarked estimates.
+  area-level HB fits; `mse_benchmarked` is a first-order MSE of the benchmarked estimates
+  and `rse_benchmarked` its RSE, which `add_reliability_flags()` and `map_sae()` use for a
+  benchmarked result.
   Missing or non-finite targets and missing weights stop with an error.
 * `diagnose()`: the goodness-of-fit statistic of Brown et al. (2001) with an upper-tail
   $\chi^2$ decision (as `emdi::compare.fh`), a descriptive bias regression, standardised
   residuals $(y - \hat\theta)/\sqrt{vardir - MSE}$, Moran's I of the residuals, DIC, WAIC and
   CPO/PIT for HB fits, and simulation metrics when the truth is known.
-* `compare_sae()`: agreement of two models by the mean difference and 95% limits of agreement
-  (Bland and Altman, 1986), Lin's (1989) concordance correlation, differences relative to the
-  RMSE, rank changes and the overlap of the highest and lowest domains (`top`). Pearson's
-  correlation is not reported, since it measures association, not agreement. Between an HB and
-  an EBLUP fit it reports which has the lower reported uncertainty and notes that a posterior
-  variance and an MSE are not the same quantity. `autoplot(type = "difference")` is a
-  Bland-Altman plot.
 * `step_sae()`: stepwise covariate selection for every model, refitting with the same
   settings: AIC, BIC (default) or KIC from the full log-likelihood for EBLUP models
   (Marhuenda, Morales and Pardo, 2014; models with a `method` are searched by ML and refitted
   with the original method; on `mys` the path equals `emdi::step()`), and LCPO, WAIC or DIC
   for HB models (`benchmarks/validation/step_sae.R`).
-* `add_reliability_flags()`, `export_sae()`, `map_sae()`: reliability tiers by RSE (default
-  cut-offs of BPS-Statistics Indonesia: RSE <= 25% reliable, 25-50% use with caution, > 50%
-  unreliable), export of estimates and model summaries to Excel or CSV, and choropleth maps of
-  estimates, RSE, reliability, differences and benchmarking (any `sf` geometry column).
-* `create_weights()` builds spatial weights (queen, rook, k-nearest neighbours, distance bands,
-  inverse distance) from `sf` objects, coordinates or neighbour lists, computing distances in
-  blocks of rows (peak memory at 10,000 domains about the size of the returned matrix);
-  `spatial_test()` gives Moran's I, LM-error and LM-lag tests (as 'spdep') and a recommendation
-  from a single test at level `alpha` (likelihood ratio test of FH against spatial FH, both
-  fitted by ML, when `vardir` is given); `gvf_smooth()` smooths sampling variances by a
-  generalized variance function.
+* `add_reliability_flags()` and `map_sae()`: reliability tiers by RSE (default cut-offs of
+  BPS-Statistics Indonesia: RSE <= 25% reliable, 25-50% use with caution, > 50% unreliable)
+  and choropleth maps of the estimates, RSE, reliability tiers and direct against model
+  estimates of one model or benchmarked result (any `sf` geometry column).
+* `create_weights()` builds the spatial weights of the spatial models, row-standardised
+  (`style = "W"`, SAR) or binary (`"B"`, the CAR graph), by queen or rook contiguity,
+  k-nearest neighbours or distance bands, from `sf` objects, coordinates or neighbour lists; it
+  agrees with 'spdep' (`poly2nb()`, `knearneigh()`, `nb2mat()`). Coordinates named lon/lat
+  (or `longlat = TRUE`) use great-circle distances in km, as `spdep::knearneigh(longlat = TRUE)`.
+  Distances are computed in blocks of rows (peak memory at 10,000 domains about the size of
+  the returned matrix).
+* `spatial_test()` tests whether a Fay-Herriot model needs a spatial (SAR) area effect: the
+  likelihood ratio test of $\rho = 0$ between `eblup_fh()` and `eblup_sfh()` fitted by ML,
+  which accounts for the sampling variances, with an optional parametric bootstrap p-value
+  (`B`) for few areas or $\hat\rho$ at its bound. It reports how much the spatial model
+  changes the estimates (in standard errors of the FH estimates) and, descriptively, Moran's
+  I of the standardised FH residuals. `vardir` is required.
+* `gvf_smooth()` smooths sampling variances by a generalized variance function.
 * `sim_area_data()` and `sim_series_data()` simulate area-level and panel data for all six
   families with spatial (and AR(1)) effects, returning the spatial weights; the random number
   stream of the session is restored after `seed`. New datasets `sim_area` and `sim_panel`.

@@ -211,13 +211,13 @@ test_that("engine strings map to default engine objects", {
   expect_error(hb_area(y ~ x, data = df, vardir = "vardir", engine = "laplace", print_result = FALSE), "removed")
 })
 
-test_that("jax_engine() rejects unsupported models and INLA arguments before fitting", {
+test_that("jax_engine() rejects unsupported models before fitting", {
   df <- sim_engine_df()
   fit_jax <- function(...) hb_area(y ~ x, data = df, vardir = "vardir", engine = "jax", print_result = FALSE, ...)
-  expect_error(fit_jax(spatial = "slm", W = chain_W(12)), "not available")
   expect_error(fit_jax(time = rep(1:2, 6), domain = rep(1:6, 2), temporal = "rw2"), "not available")
-  expect_error(fit_jax(strategy = "gaussian"), "cannot be used with")
-  expect_error(fit_jax(control.compute = list(cpo = TRUE)), "cannot be used with")
+  # INLA settings belong in inla_engine(); hb_area() has no ... to take them
+  expect_error(fit_jax(strategy = "gaussian"), "unused argument")
+  expect_error(fit_jax(control.compute = list(cpo = TRUE)), "unused argument")
   df$yc <- rpois(12, 5)
   expect_error(
     hb_area(yc ~ x,
@@ -228,50 +228,14 @@ test_that("jax_engine() rejects unsupported models and INLA arguments before fit
   )
 })
 
-test_that("MCMC settings given to hb_area() point to jax_engine()", {
+test_that("MCMC settings given to hb_area() are rejected (they belong in jax_engine())", {
   df <- sim_engine_df()
   for (bad in list(list(robust = TRUE), list(prior_beta = "horseshoe"), list(control = list(samples = 10)))) {
     expect_error(
       do.call(hb_area, c(list(y ~ x, data = df, vardir = "vardir", print_result = FALSE), bad)),
-      "jax_engine"
+      "unused argument"
     )
   }
-})
-
-test_that("deprecated method and INLA arguments of hb_area() map onto inla_engine()", {
-  expect_warning(eng <- .legacy_engine_args("inla", TRUE, "laplace", list()), "deprecated")
-  expect_identical(eng, inla_engine(strategy = "laplace"))
-  expect_warning(eng <- .legacy_engine_args("inla", TRUE, "inla", list()), "deprecated")
-  expect_identical(eng, inla_engine())
-  expect_error(.legacy_engine_args("jax", FALSE, "laplace", list()), "deprecated")
-
-  expect_warning(
-    eng <- .legacy_engine_args("inla", TRUE, NULL, list(
-      strategy = "gaussian", benchmark_draws = 50, benchmark_seed = 3,
-      prior_rho = list(prior = "normal", param = c(0, 1)), num.threads = "1:1"
-    )),
-    "deprecated"
-  )
-  expect_identical(eng, inla_engine(
-    strategy = "gaussian", draws = 50, seed = 3,
-    prior_rho = list(prior = "normal", param = c(0, 1)), num.threads = "1:1"
-  ))
-
-  # merged into an explicit inla_engine(), unless the same setting is given twice
-  expect_warning(
-    eng <- .legacy_engine_args(inla_engine(draws = 10), FALSE, NULL, list(strategy = "gaussian")),
-    "deprecated"
-  )
-  expect_identical(eng, inla_engine(draws = 10, strategy = "gaussian"))
-  expect_error(
-    suppressWarnings(.legacy_engine_args(inla_engine(strategy = "gaussian"), FALSE, NULL, list(strategy = "laplace"))),
-    "both"
-  )
-  expect_error(
-    suppressWarnings(.legacy_engine_args(inla_engine(num.threads = 1), FALSE, NULL, list(num.threads = 2))),
-    "both"
-  )
-  expect_identical(.legacy_engine_args(jax_engine(), FALSE, NULL, list()), jax_engine())
 })
 
 test_that("hb_unit() and hb_twofold() take inla_engine() with their own defaults", {
@@ -280,37 +244,25 @@ test_that("hb_unit() and hb_twofold() take inla_engine() with their own defaults
     prior_prec = list(prior = "loggamma", param = c(0.01, 0.01)),
     prior_phi = list(prior = "pc", param = c(0.5, 0.5))
   )
-  eng <- .resolve_inla_engine("inla", TRUE, list(), "hb_unit",
+  eng <- .resolve_inla_engine("inla", "hb_unit",
     defaults = unit_defaults,
     used = c("scale_model", "prior_prec", "prior_phi")
   )
   expect_identical(eng$prior_prec, unit_defaults$prior_prec)
-  eng <- .resolve_inla_engine(inla_engine(prior_prec = pc), FALSE, list(), "hb_unit",
+  eng <- .resolve_inla_engine(inla_engine(prior_prec = pc), "hb_unit",
     defaults = unit_defaults, used = c("scale_model", "prior_prec", "prior_phi")
   )
   expect_identical(eng$prior_prec, pc)
 
   # settings the function does not use are ignored with a warning
   expect_warning(
-    .resolve_inla_engine(inla_engine(prior_rho_time = pc, link = "log"), FALSE, list(), "hb_unit",
+    .resolve_inla_engine(inla_engine(prior_rho_time = pc, link = "log"), "hb_unit",
       defaults = unit_defaults, used = c("scale_model", "prior_prec", "prior_phi")
     ),
     "not used by"
   )
 
-  # the old hb_twofold() arguments are renamed
-  expect_warning(
-    eng <- .resolve_inla_engine("inla", TRUE, list(n_samples = 50, prior_prec_area = pc, strategy = "gaussian"),
-      "hb_twofold",
-      defaults = list(draws = 200L),
-      used = c("scale_model", "prior_prec", "prior_prec_subarea", "prior_phi", "draws")
-    ),
-    "deprecated"
-  )
-  expect_identical(eng$draws, 50L)
-  expect_identical(eng$prior_prec, pc)
-  expect_identical(eng$strategy, "gaussian")
-  eng <- .resolve_inla_engine("inla", TRUE, list(), "hb_twofold",
+  eng <- .resolve_inla_engine("inla", "hb_twofold",
     defaults = list(draws = 200L),
     used = c("scale_model", "prior_prec", "prior_prec_subarea", "prior_phi", "draws")
   )

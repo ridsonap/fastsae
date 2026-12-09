@@ -232,7 +232,7 @@ test_that("hb_twofold input validation throws informative errors", {
   expect_error(hb_twofold(y ~ 1, vardir = "vardir", domain = "area", spatial = "bym2", data = dat), "Spatial weight")
 })
 
-test_that("hb_twofold integrates with compare_sae() and diagnose()", {
+test_that("hb_twofold agrees with eblup_twofold() and works with diagnose()", {
   skip_if_not_installed("INLA")
 
   set.seed(42)
@@ -262,10 +262,10 @@ test_that("hb_twofold integrates with compare_sae() and diagnose()", {
   diag <- diagnose(fit_hb)
   expect_s3_class(diag, "fastsae_diagnose")
 
-  # compare_sae
-  comp <- compare_sae(fit_eblup, fit_hb)
-  expect_s3_class(comp, "fastsae_comparison")
-  expect_gt(comp$agreement[["ccc"]], 0.90)
+  # the HB and EBLUP estimates of the same subareas agree
+  both <- merge(fit_eblup$df_eblup, fit_hb$df_hb, by = c("domain", "subarea"))
+  expect_equal(nrow(both), nrow(dat))
+  expect_gt(stats::cor(both$eblup, both$hb), 0.90)
 })
 
 test_that("hb_twofold handles besag spatial and subarea = NULL", {

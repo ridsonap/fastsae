@@ -66,8 +66,6 @@ Suggests:
     tipsae,
     rstan,
     rstantools,
-    writexl,
-    openxlsx,
     knitr,
     rmarkdown,
     testthat (>= 3.0.0)
@@ -103,16 +101,14 @@ Collate:
     hb_unit_jax.R
     hb_twofold.R
     hb_twofold_jax.R
-    hb_ratio.R
     sim_spatial_weights.R
     sim_area_data.R
     sim_series_data.R
     diagnose.R
     spatial_test.R
     benchmark.R
-    compare_sae.R
     step_sae.R
-    export_sae.R
+    reliability.R
     map_sae.R
 Config/roxygen2/version: 8.0.0
 Config/testthat/edition: 3

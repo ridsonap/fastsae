@@ -427,14 +427,13 @@ residuals.fastsae <- function(object, ...) {
 #' Plot method for fastsae objects
 #'
 #' @description
-#' Provides standard R \code{plot()} dispatch for \code{fastsae} models.
-#' Automatically routes to \code{\link{map_sae}} if spatial geometry is supplied,
-#' to two-model comparison if a second \code{fastsae} model is provided, or
-#' to \code{\link[ggplot2]{autoplot}} for diagnostic and estimate plots.
+#' Provides standard R \code{plot()} dispatch for \code{fastsae} models: the
+#' \code{\link[ggplot2]{autoplot}} of the model, or of both models when a second
+#' \code{fastsae} model is given. Maps are drawn by \code{\link{map_sae}}.
 #'
 #' @param x An object of class \code{fastsae}.
-#' @param y Optional second object (e.g. another \code{fastsae} model for comparison).
-#' @param ... Additional arguments passed to \code{\link{map_sae}} or \code{\link[ggplot2]{autoplot}}.
+#' @param y Optional second \code{fastsae} model, for a comparison.
+#' @param ... Additional arguments passed to \code{\link[ggplot2]{autoplot}}.
 #'
 #' @return A \code{ggplot} object.
 #' @examples
@@ -442,15 +441,8 @@ residuals.fastsae <- function(object, ...) {
 #' plot(m)
 #' @export
 plot.fastsae <- function(x, y = NULL, ...) {
-  dots <- list(...)
   if (!is.null(y) && inherits(y, "fastsae")) {
-    if (!is.null(dots$sf_geom) || (!is.null(x$data) && inherits(x$data, "sf"))) {
-      return(map_sae(x, model2 = y, ...))
-    }
     return(ggplot2::autoplot(list("Model 1" = x, "Model 2" = y), ...))
-  }
-  if (!is.null(dots$sf_geom) || (!is.null(x$data) && inherits(x$data, "sf"))) {
-    return(map_sae(x, ...))
   }
   ggplot2::autoplot(x, ...)
 }

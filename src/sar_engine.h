@@ -31,7 +31,6 @@ class SarEngine {
     else { Wd_ = W; WtWd_ = W.t() * W; }
   }
 
-  bool is_sparse() const { return sparse_; }
   arma::uword D() const { return D_; }
   const arma::uvec& s() const { return s_; }
 

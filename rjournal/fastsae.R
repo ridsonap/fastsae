@@ -84,9 +84,9 @@ cmp <- rbind(
   "Spatial / spatio-temporal EBLUP" = c("SAR / SAR + AR(1)", "SAR / SAR + AR(1)", "SAR / --", "--", "--", "--", "--"),
   "Unit-level model" = c("EBLUP, HB", "EBLUP, EB", "EBLUP, EBP", "EBLUP, HB", "--", "HB", "HB"),
   "HB likelihoods" = c("Gaussian, beta, gamma, binomial, Poisson, neg. binomial", "--", "--", "Gaussian", "beta, flexible beta, 0/1-inflated beta, ext. beta", "Gaussian, binomial, multinomial, Poisson, neg. binomial, gamma", "Gaussian, binomial, beta-binomial"),
-  "HB spatial effects" = c("ICAR, BYM, BYM2, Leroux, SAR, SLM", "--", "--", "--", "ICAR", "ICAR, BYM2, Leroux", "ICAR, BYM2"),
+  "HB spatial effects" = c("ICAR, BYM, BYM2, Leroux, SAR", "--", "--", "--", "ICAR", "ICAR, BYM2, Leroux", "ICAR, BYM2"),
   "Benchmarking" = c("ratio, difference, MSE-weighted, logit; one or two levels", "--", "raking, ratio, MSE-adjusted; one total", "linear constraints", "raking, ratio, double", "--", "national totals"),
-  "Maps / export" = c("yes / spreadsheet", "-- / --", "yes / spreadsheet", "-- / --", "yes / CSV", "-- / --", "yes / --"),
+  "Maps / export" = c("yes / --", "-- / --", "yes / spreadsheet", "-- / --", "yes / CSV", "-- / --", "yes / --"),
   "Compiled code" = c("C++ (OpenMP)", "--", "--", "--", "Stan", "C++", "--")
 )
 colnames(cmp) <- pkgs
@@ -126,8 +126,8 @@ rj_table(pri, caption = "Default priors of hb\\_area(), hb\\_unit() and hb\\_two
 fns <- data.frame(
   Function = c("eblup\\_fh(), eblup\\_sfh(), eblup\\_stfh()", "eblup\\_bhf(), eblup\\_twofold()",
                "hb\\_area()", "hb\\_unit(), hb\\_twofold()", "inla\\_engine(), jax\\_engine()",
-               "benchmark\\_sae()", "add\\_reliability\\_flags()", "compare\\_sae(), step\\_sae()",
-               "diagnose(), autoplot()", "map\\_sae(), export\\_sae()"),
+               "benchmark\\_sae()", "add\\_reliability\\_flags()", "step\\_sae()",
+               "diagnose(), autoplot()", "map\\_sae()"),
   Purpose = c("Fay-Herriot, spatial and spatio-temporal EBLUP with analytical or bootstrap MSE",
               "Unit-level and two-fold EBLUP",
               "Area-level HB models: six likelihoods, spatial, temporal and space-time effects",
@@ -135,9 +135,9 @@ fns <- data.frame(
               "Estimation engines for the HB functions",
               "Ratio, difference, MSE-weighted and logit benchmarking at one or two levels",
               "Reliability tiers by relative standard error",
-              "Agreement and ranking of two models; covariate selection",
+              "Stepwise covariate selection",
               "Model diagnostics and plots",
-              "Choropleth maps; spreadsheet export")
+              "Choropleth maps")
 )
 rj_table(fns, caption = "Main functions of fastsae.") |>
   kableExtra::column_spec(1, width = "5.5cm") |>
@@ -289,9 +289,8 @@ fit_beta <- hb_area(hcr ~ x, data = emilia_cs, domain = "id",
   print_result = FALSE)
 
 
-## ----compare, echo = TRUE-----------------------------------------------------
-cmp <- compare_sae(fit_fh, fit_beta, names = c("FH", "Beta-BYM2"))
-subset(cmp$metrics, Group %in% c("Agreement", "Efficiency"), c(Metric, Value))
+## ----compare------------------------------------------------------------------
+cmp <- merge(fit_fh$df_eblup, fit_beta$df_hb, by = "domain")
 
 
 ## ----benchmark, echo = TRUE---------------------------------------------------

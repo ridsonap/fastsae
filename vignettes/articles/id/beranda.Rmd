@@ -93,7 +93,6 @@ dengan:
 | **HB tingkat area** | `hb_area()` | Gaussian, Beta, Binomial, Poisson, NB, Gamma | ✓ Dukungan penuh |
 | **HB tingkat unit** | `hb_unit()` | Gaussian, Binomial, Poisson | ✓ BYM2/Besag |
 | **HB dua tingkat** | `hb_twofold()` | Gaussian, Binomial, Poisson | ✓ BYM2/Besag |
-| **Subindikator dari indikator induk** | `hb_ratio()` | Pangsa binomial dari indikator induk, tidak pernah melebihinya | Melalui `hb_area()` |
 
 Model Bayesian diestimasi dengan `engine = inla_engine()` (bawaan). Keempatnya juga dapat diestimasi dengan MCMC di Python (NumPyro di atas JAX, di CPU atau GPU) melalui `engine = jax_engine()`; hasilnya melaporkan R-hat, ukuran sampel efektif, transisi divergen, dan E-BFMI. `hb_area()` juga menerima kovariat yang mengandung galat pengukuran (`var_x`). Kedua *engine* memakai prior bawaan yang sama, yang dijelaskan di [artikel prior bawaan](hb-priors.html).
 
@@ -103,10 +102,10 @@ Model Bayesian diestimasi dengan `engine = inla_engine()` (bawaan). Keempatnya j
 
 | Tahap | Fungsi |
 |:---|:---|
-| Sebelum estimasi | `create_weights()` (matriks pembobot spasial), `spatial_test()` (Moran's I, uji LM), `gvf_smooth()` (penghalusan varians sampling), `effective_trials()` (ukuran sampel efektif untuk model binomial), `step_sae()` (pemilihan kovariat) |
-| Memeriksa hasil estimasi | `diagnose()` (peningkatan presisi, kecocokan model, kalibrasi, autokorelasi spasial residual, PIT dan CPO), `autoplot()`, `compare_sae()` (kesesuaian antara dua model) |
-| Benchmarking | `benchmark_sae()` setelah estimasi (rasio, selisih, optimal, logit), atau `self_benchmark = TRUE` di dalam fungsi model |
-| Pelaporan | `add_reliability_flags()` (tingkat keandalan RSE, atau kelas beserta peluangnya), `map_sae()` (peta koroplet), `export_sae()` (lembar kerja) |
+| Sebelum estimasi | `create_weights()` (matriks pembobot spasial), `spatial_test()` (apakah model Fay-Herriot memerlukan efek spasial: uji rasio likelihood dan dampaknya pada estimasi), `gvf_smooth()` (penghalusan varians sampling), `effective_trials()` (ukuran sampel efektif untuk model binomial), `step_sae()` (pemilihan kovariat) |
+| Memeriksa hasil estimasi | `diagnose()` (peningkatan presisi, kecocokan model, kalibrasi, autokorelasi spasial residual, PIT dan CPO), `autoplot()` (juga untuk beberapa model sekaligus) |
+| Benchmarking | `benchmark_sae()` setelah estimasi (rasio, selisih, optimal, logit; beserta MSE estimasi hasil benchmarking), atau `self_benchmark = TRUE` di dalam fungsi model |
+| Pelaporan | `add_reliability_flags()` (tingkat keandalan RSE, atau kelas beserta peluangnya), `map_sae()` (peta koroplet) |
 | Simulasi | `sim_area_data()`, `sim_series_data()` |
 
 ---
@@ -166,7 +165,7 @@ Panduan rinci, contoh lengkap, dan analisis kinerja:
 - [**Memulai fastsae**](getting-started.html): langkah demi langkah mengestimasi model, mendiagnosisnya, dan mengambil hasil dengan metode S3.
 - [**Alur Kerja SAE yang Optimal**](optimal-workflow.html): urutan analisis yang lengkap, dari keandalan estimasi langsung hingga benchmarking dan pelaporan.
 - [**Model Spasial & Spatio-Temporal (EBLUP)**](spatial-temporal.html): bekerja dengan matriks pembobot spasial, *kriging* spasial, dan data panel spatio-temporal.
-- [**Model Bayesian Tingkat Area (INLA)**](hb-area-inla.html): SAE Bayesian hierarkis untuk 6 distribusi serta efek spasial dan temporal, pemeriksaan konvergensi MCMC, kovariat dengan galat pengukuran, dan `hb_ratio()`.
+- [**Model Bayesian Tingkat Area (INLA)**](hb-area-inla.html): SAE Bayesian hierarkis untuk 6 distribusi serta efek spasial dan temporal, pemeriksaan konvergensi MCMC, kovariat dengan galat pengukuran, dan model binomial dengan banyaknya percobaan efektif.
 - [**Prior Bawaan Model HB**](hb-priors.html): prior yang dipakai secara bawaan dan alasan pemilihannya.
 - [**Diagnostik & Kalibrasi Model**](model-diagnostics.html): diagnostik model dan benchmarking ke target agregat.
 - [**Estimasi Tingkat Unit (BHF dan HB)**](unit-level-bhf.html): mengestimasi model Battese-Harter-Fuller dengan data survei tingkat individu.

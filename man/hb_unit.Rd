@@ -15,8 +15,7 @@ hb_unit(
   W = NULL,
   popnmean_xpop = NULL,
   engine = "inla",
-  print_result = TRUE,
-  ...
+  print_result = TRUE
 )
 }
 \arguments{
@@ -72,10 +71,6 @@ fitted in INLA's \code{"classic"} mode, the binomial and Poisson models in INLA'
 binary units); \code{inla_engine(inla.mode = )} selects a mode.}
 
 \item{print_result}{Logical. If \code{TRUE} (default), prints a summary of results.}
-
-\item{...}{Deprecated. \code{strategy}, \code{scale_model}, \code{prior_prec},
-\code{prior_phi} and arguments of \code{INLA::inla()} are now given to
-\code{\link{inla_engine}()}; passed here they are forwarded to it with a warning.}
 }
 \value{
 An object of class \code{c("fastsae_hb_unit", "fastsae_hb", "fastsae")} containing:

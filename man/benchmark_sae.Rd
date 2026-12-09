@@ -98,6 +98,15 @@ An object of class \code{c("fastsae_benchmark", "data.frame")} containing:
   \item \code{benchmarked}: Calibrated estimate satisfying the benchmark constraint (\eqn{\hat{\theta}_d^{\text{BM}}}).
   \item \code{adjustment}: Absolute adjustment (\eqn{\hat{\theta}_d^{\text{BM}} - \hat{\theta}_d}).
   \item \code{rel_adjustment_pct}: Relative adjustment percentage (\%).
+  \item \code{mse}, \code{mse_benchmarked}, \code{rse_benchmarked}: when the model
+    reports an MSE (or posterior SD), the MSE before benchmarking, the first-order MSE of
+    the benchmarked estimate and its RSE (\%). Benchmarking moves every estimate by
+    \eqn{a_d = k_d (T - \sum_j w_j \hat{\theta}_j)} with \eqn{\sum_d w_d k_d = 1}, so
+    \eqn{\mathrm{MSE}(\hat{\theta}_d^{\text{BM}}) \approx \mathrm{MSE}_d - 2 k_d (M w)_d + a_d^2},
+    with \eqn{M} the MSE matrix of the estimates (the full matrix from the model when
+    available, otherwise its diagonal); compare Rao and Molina (2015, Section 6.3.2) and
+    Datta et al. (2011). \code{\link{add_reliability_flags}} and \code{\link{map_sae}}
+    use the benchmarked estimate and this MSE.
   \item \code{target}: Corresponding group benchmark target \eqn{T_g^*}.
   \item \code{national_target}: Overarching national target (if two-stage hierarchical).
 }

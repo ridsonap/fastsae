@@ -222,24 +222,13 @@ test_that("benchmark covers all validation, targets, and methods branches", {
   p_12 <- autoplot(bm_12)
   expect_s3_class(p_12, "ggplot")
 
-  # 13. plot with sf_geom
-  if (requireNamespace("sf", quietly = TRUE)) {
-    grid_sf <- sf::st_make_grid(
-      sf::st_polygon(list(matrix(c(0, 0, 6, 0, 6, 7, 0, 7, 0, 0), ncol = 2, byrow = TRUE))),
-      cellsize = c(1, 1),
-      what = "polygons"
-    )[seq_len(nrow(mys))]
-    mys_sf <- sf::st_sf(area = mys$area, geometry = grid_sf)
-    p_sf <- plot(bm_col_wt, sf_geom = mys_sf)
-    expect_s3_class(p_sf, "ggplot")
-  }
 })
 
 
 test_that(".mse_matrix: FH off-diagonal = R Q R', diagonal = reported mse", {
   data(mys, package = "fastsae")
   fit <- eblup_fh(y ~ x1 + x2, vardir = "vardir", data = mys, print_result = FALSE)
-  M <- fastsae:::.mse_matrix(fit)
+  M <- .mse_matrix(fit)
   expect_equal(dim(M), c(nrow(mys), nrow(mys)))
   expect_equal(diag(M), fit$df_eblup$mse)
   expect_equal(M, t(M))
@@ -262,7 +251,7 @@ test_that("benchmarked MSE follows mse - 2 k (Mw) + adj^2", {
   w <- mys$n
   bm <- benchmark_sae(fit, target = 7.5, weight = w, method = "difference")
   expect_true(isTRUE(attr(bm, "mse_matrix_used")))
-  M <- fastsae:::.mse_matrix(fit)
+  M <- .mse_matrix(fit)
   wn <- w / sum(w)
   adj <- bm$benchmarked - fit$df_eblup$eblup
   expect_equal(bm$mse_benchmarked, pmax(fit$df_eblup$mse - 2 * as.vector(M %*% wn) + adj^2, 0),
@@ -276,7 +265,7 @@ test_that("benchmarked MSE follows mse - 2 k (Mw) + adj^2", {
 test_that(".mse_matrix supports SFH (with unsampled domains) and STFH", {
   library(dplyr)
   fit_s <- eblup_sfh(y ~ x1 + x2, vardir = "vardir", data = mys, W = mys_proxmat, print_result = FALSE)
-  Ms <- fastsae:::.mse_matrix(fit_s)
+  Ms <- .mse_matrix(fit_s)
   expect_equal(diag(Ms), fit_s$df_eblup$mse)
   expect_true(all(eigen(Ms, symmetric = TRUE, only.values = TRUE)$values > -1e-8))
   d <- mys_panel |> filter(!is.na(y), year >= 2024)
@@ -285,7 +274,7 @@ test_that(".mse_matrix supports SFH (with unsampled domains) and STFH", {
     data = d, vardir = ~vardir, domain = ~area, time = ~year,
     W = W, mse_type = "analytical", print_result = FALSE
   )
-  Mt <- fastsae:::.mse_matrix(fit_t)
+  Mt <- .mse_matrix(fit_t)
   expect_equal(diag(Mt), fit_t$df_eblup$mse)
   expect_equal(Mt, t(Mt))
 })
@@ -305,4 +294,37 @@ test_that("hierarchical total benchmarking without group targets works on the to
   expect_equal(unname(s1$original_group_estimate), c(1 * 10 + 2 * 20, 3 * 30 + 4 * 40))
   # the original national total is 300, so ratio benchmarking scales by 1.1
   expect_equal(bm$benchmarked, y * 1.1)
+})
+
+test_that("the MSE of the benchmarked estimates reaches the RSE, the reliability flags and maps", {
+  data(mys, package = "fastsae")
+  fit <- eblup_fh(y ~ x1 + x2, vardir = "vardir", data = mys, print_result = FALSE)
+  bm <- benchmark_sae(fit, target = 6.5, method = "ratio")
+  expect_equal(bm$rse_benchmarked, sqrt(bm$mse_benchmarked) / abs(bm$benchmarked) * 100)
+
+  fl <- add_reliability_flags(bm)
+  expect_equal(fl$rse_benchmarked, bm$rse_benchmarked)
+  expect_equal(fl$reliability, .reliability_tier(bm$rse_benchmarked))
+  # classes use the benchmarked estimate and its MSE
+  fc <- add_reliability_flags(bm, classes = 6.5)
+  s <- sqrt(bm$mse_benchmarked)
+  p_hi <- 1 - pnorm((6.5 - bm$benchmarked) / s)
+  expect_equal(fc$p_class, ifelse(bm$benchmarked >= 6.5, p_hi, 1 - p_hi))
+
+  # without an MSE (a plain vector of predictions) there is no RSE to flag
+  bm0 <- benchmark_sae(fit$df_eblup$eblup, target = 6.5)
+  expect_false("rse_benchmarked" %in% names(bm0))
+  expect_error(add_reliability_flags(bm0), "needs the MSE")
+
+  skip_if_not_installed("sf")
+  grid_sf <- sf::st_make_grid(
+    sf::st_polygon(list(matrix(c(0, 0, 6, 0, 6, 7, 0, 7, 0, 0), ncol = 2, byrow = TRUE))),
+    cellsize = c(1, 1),
+    what = "polygons"
+  )[seq_len(nrow(mys))]
+  mys_sf <- sf::st_sf(area_id = bm$domain, geometry = grid_sf)
+  p <- map_sae(bm, sf_geom = mys_sf, key = "area_id", type = "rse")
+  expect_equal(p$data$plot_val[match(bm$domain, p$data$area_id)], bm$rse_benchmarked)
+  p_est <- map_sae(bm, sf_geom = mys_sf, key = "area_id")
+  expect_equal(p_est$data$plot_val[match(bm$domain, p_est$data$area_id)], bm$benchmarked)
 })

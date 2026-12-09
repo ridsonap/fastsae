@@ -90,7 +90,6 @@ where:
 | **Area-level HB** | `hb_area()` | Gaussian, Beta, Binomial, Poisson, NB, Gamma | ✓ Full support |
 | **Unit-level HB** | `hb_unit()` | Gaussian, Binomial, Poisson | ✓ BYM2/Besag |
 | **Two-Fold HB** | `hb_twofold()` | Gaussian, Binomial, Poisson | ✓ BYM2/Besag |
-| **Sub-indicator of a parent indicator** | `hb_ratio()` | Binomial share of the parent, never above it | Through `hb_area()` |
 
 The Bayesian models are fitted with `engine = inla_engine()` (default). All four can also be fitted by MCMC in Python (NumPyro on JAX, CPU or GPU) with `engine = jax_engine()`; those fits report R-hat, effective sample sizes, divergences and E-BFMI. `hb_area()` also accepts covariates measured with error (`var_x`). The default priors are the same for both engines and are documented in the [priors article](articles/hb-priors.html).
 
@@ -100,10 +99,10 @@ The Bayesian models are fitted with `engine = inla_engine()` (default). All four
 
 | Step | Functions |
 |:---|:---|
-| Before fitting | `create_weights()` (spatial weights), `spatial_test()` (Moran's I, LM tests), `gvf_smooth()` (smoothing of sampling variances), `effective_trials()` (effective sample sizes for binomial models), `step_sae()` (covariate selection) |
-| Checking a fit | `diagnose()` (precision gain, goodness of fit, calibration, residual spatial autocorrelation, PIT and CPO), `autoplot()`, `compare_sae()` (agreement between two models) |
-| Benchmarking | `benchmark_sae()` after the fit (ratio, difference, optimal, logit), or `self_benchmark = TRUE` inside the model functions |
-| Reporting | `add_reliability_flags()` (RSE tiers, or classes with their probability), `map_sae()` (choropleth maps), `export_sae()` (spreadsheets) |
+| Before fitting | `create_weights()` (spatial weights), `spatial_test()` (does a Fay-Herriot model need a spatial effect: likelihood ratio test and impact on the estimates), `gvf_smooth()` (smoothing of sampling variances), `effective_trials()` (effective sample sizes for binomial models), `step_sae()` (covariate selection) |
+| Checking a fit | `diagnose()` (precision gain, goodness of fit, calibration, residual spatial autocorrelation, PIT and CPO), `autoplot()` (also of several models together) |
+| Benchmarking | `benchmark_sae()` after the fit (ratio, difference, optimal, logit; with the MSE of the benchmarked estimates), or `self_benchmark = TRUE` inside the model functions |
+| Reporting | `add_reliability_flags()` (RSE tiers, or classes with their probability), `map_sae()` (choropleth maps) |
 | Simulation | `sim_area_data()`, `sim_series_data()` |
 
 ---
@@ -163,7 +162,7 @@ Explore detailed guides, worked examples, and performance analyses:
 - [**Getting Started with fastsae**](articles/getting-started.html): Step-by-step walkthrough of model fitting, diagnostics, and S3 extraction.
 - [**An Optimal SAE Workflow**](articles/optimal-workflow.html): The order of a complete analysis, from reliability of the direct estimates to benchmarking and reporting.
 - [**Spatial & Spatio-Temporal Models (EBLUP)**](articles/spatial-temporal.html): Working with spatial weights matrices, spatial kriging, and spatio-temporal panels.
-- [**Bayesian Area-Level Models (INLA)**](articles/hb-area-inla.html): Hierarchical Bayesian SAE with 6 distributions and spatial-temporal effects, MCMC convergence checks, covariates measured with error, and `hb_ratio()`.
+- [**Bayesian Area-Level Models (INLA)**](articles/hb-area-inla.html): Hierarchical Bayesian SAE with 6 distributions and spatial-temporal effects, MCMC convergence checks, covariates measured with error, and binomial models with effective trials.
 - [**Default Priors of the HB Models**](articles/hb-priors.html): The default priors of both engines and the simulations behind them.
 - [**Model Diagnostics & Calibration**](articles/model-diagnostics.html): Diagnostics and benchmarking to aggregate targets.
 - [**Unit-Level Estimation (BHF and HB)**](articles/unit-level-bhf.html): The Battese-Harter-Fuller model and its hierarchical Bayes counterpart with individual survey data.

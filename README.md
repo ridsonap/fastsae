@@ -49,8 +49,8 @@ reproduces the `sae` estimates where both use the same method.
   direct estimate (`y = NA`) stay in the model and are predicted, with
   their MSE.
 - 🔀 **Unified interface**: one result class for all models, with
-  `summary`, `coef`, `fitted`, `residuals`, `autoplot`, `compare_sae`,
-  `benchmark_sae`, `map_sae` and `export_sae`.
+  `summary`, `coef`, `fitted`, `residuals`, `autoplot`, `diagnose`,
+  `benchmark_sae`, `add_reliability_flags` and `map_sae`.
 - 🧵 **Multi-threaded bootstrap**: OpenMP parametric and non-parametric
   bootstrap MSE, with results that do not depend on the number of
   threads.
@@ -81,7 +81,6 @@ reproduces the `sae` estimates where both use the same method.
 | `hb_area()` | Area | Gaussian, beta, binomial, Poisson, negative binomial, gamma; Extended Beta, zero-inflated binomial (JAX engine) | iid, Besag ICAR, BYM, BYM2, Leroux, SAR, spatial lag; RW1, RW2, AR(1); space-time interactions |
 | `hb_unit()` | Unit | Gaussian, binomial, Poisson | iid, Besag ICAR or BYM2 area effects |
 | `hb_twofold()` | Sub-area | Gaussian, binomial, Poisson | iid, Besag ICAR or BYM2 area effects + iid sub-area effects |
-| `hb_ratio()` | Area | Binomial share of a given parent indicator (never above the parent) | as `hb_area()` |
 
 The default priors of the HB models, and the simulations behind them,
 are documented in the [priors
@@ -234,7 +233,7 @@ fit_sfh <- eblup_sfh(y ~ x1 + x2 + x3, vardir = ~vardir, domain = ~area, data = 
 fit_hb <- hb_area(y ~ x1 + x2 + x3, vardir = "vardir", domain = "area", data = mys,
                   spatial = "bym2", W = mys_proxmat)
 
-compare_sae(fit_fh, fit_hb)
+autoplot(list(FH = fit_fh, HB = fit_hb), type = "scatter")
 autoplot(fit_fh, type = "estimates")
 ```
 

@@ -51,9 +51,6 @@
 #'   \code{"compact"} mode (for them classic was much slower: 72 s against 2.6 s for 4000
 #'   binary units); \code{inla_engine(inla.mode = )} selects a mode.
 #' @param print_result Logical. If \code{TRUE} (default), prints a summary of results.
-#' @param ... Deprecated. \code{strategy}, \code{scale_model}, \code{prior_prec},
-#'   \code{prior_phi} and arguments of \code{INLA::inla()} are now given to
-#'   \code{\link{inla_engine}()}; passed here they are forwarded to it with a warning.
 #'
 #' @returns An object of class \code{c("fastsae_hb_unit", "fastsae_hb", "fastsae")} containing:
 #' \itemize{
@@ -188,12 +185,11 @@ hb_unit <- function(
   W = NULL,
   popnmean_xpop = NULL,
   engine = "inla",
-  print_result = TRUE,
-  ...
+  print_result = TRUE
 ) {
   family <- match.arg(family)
   engine <- .resolve_inla_engine(
-    engine, missing(engine), list(...), "hb_unit",
+    engine, "hb_unit",
     defaults = list(
       prior_prec = .default_prior_prec(.response_or_null(formula, unit_data), family),
       prior_phi = list(prior = "pc", param = c(0.5, 0.5))

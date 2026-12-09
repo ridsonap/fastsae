@@ -148,21 +148,6 @@ test_that("autoplot covers ribbon, rse, single scatter warning, map, and error p
   fit_no_mse$df_eblup$mse <- NA_real_
   expect_error(autoplot(fit_no_mse, type = "mse"), "MSE estimates are not available")
 
-  # 7. Map type via autoplot
-  if (requireNamespace("sf", quietly = TRUE)) {
-    grid_sf <- sf::st_make_grid(
-      sf::st_polygon(list(matrix(c(0, 0, 6, 0, 6, 7, 0, 7, 0, 0), ncol = 2, byrow = TRUE))),
-      cellsize = c(1, 1),
-      what = "polygons"
-    )[seq_len(nrow(mys))]
-    mys_sf <- sf::st_sf(area = mys$area, geometry = grid_sf)
-
-    p_map <- autoplot(fit_fh, type = "map", sf_geom = mys_sf)
-    expect_s3_class(p_map, "ggplot")
-
-    p_map_list <- autoplot(list("FH1" = fit_fh, "FH2" = fit_fh), type = "map", sf_geom = mys_sf)
-    expect_s3_class(p_map_list, "ggplot")
-  }
 })
 
 test_that("autoplot.list covers edge cases and multi-model branches", {

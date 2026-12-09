@@ -3,33 +3,40 @@
 #' @description
 #' Constructs spatial proximity, contiguity, and weight matrices (\eqn{\mathbf{W}})
 #' from spatial data (\code{sf} polygon or point objects, coordinate matrices, or neighbor lists).
-#' Supports Queen and Rook contiguity, \eqn{k}-nearest neighbors (\eqn{k}-NN),
-#' distance bands, and inverse distance weighting (IDW), with automatic fallback
-#' handling for isolated islands and disconnected domains.
+#' Supports Queen and Rook contiguity, \eqn{k}-nearest neighbors (\eqn{k}-NN) and
+#' distance bands, with automatic fallback handling for isolated islands and disconnected
+#' domains. The two styles are the inputs of the spatial models: row-standardised weights
+#' for the SAR models (\code{\link{eblup_sfh}}, \code{\link{eblup_stfh}},
+#' \code{hb_area(spatial = "sar")}) and the binary neighbourhood graph of the CAR models of
+#' \code{\link{hb_area}} (\code{"besag"}, \code{"bym2"}, \code{"leroux"}), which use only
+#' the pattern \code{W > 0}.
 #'
 #' @param data An \code{sf} polygon or point object, a numeric matrix or data frame of
-#'   2D coordinates (with columns \code{x}/\code{y} or longitude/latitude), or an \code{spdep}
-#'   \code{nb} or \code{listw} object.
+#'   2D coordinates (with columns \code{x}/\code{y} or \code{lon}/\code{lat}), or an
+#'   \code{spdep} \code{nb} or \code{listw} object.
 #' @param method Character string specifying the spatial weight method:
 #'   \itemize{
 #'     \item \code{"queen"}: Queen contiguity (sharing at least one vertex or boundary edge).
 #'     \item \code{"rook"}: Rook contiguity (sharing a common linear boundary edge).
 #'     \item \code{"knn"}: \eqn{k}-nearest neighbors based on centroid/point distances.
 #'     \item \code{"distance"}: Distance band where domains within \code{d_max} are neighbors.
-#'     \item \code{"idw"}: Inverse distance weighting \eqn{w_{ij} = 1 / d_{ij}^\alpha}.
 #'   }
 #' @param style Character string specifying the normalization style:
 #'   \itemize{
-#'     \item \code{"W"}: Row-standardized (row sums equal 1, default for SAR/SFH models).
-#'     \item \code{"B"}: Binary adjacency (0/1 values, standard for INLA BYM2/Besag models).
-#'     \item \code{"C"}: Globally standardized.
-#'     \item \code{"U"}: Equal weighting (\eqn{1 / m}).
-#'     \item \code{"minmax"}: Min-max spectral normalization (divided by largest eigenvalue).
+#'     \item \code{"W"}: Row-standardized (row sums equal 1), as the SAR models expect.
+#'     \item \code{"B"}: Binary adjacency (0/1 values), the graph of the CAR models.
 #'   }
 #' @param k Integer. Number of nearest neighbors when \code{method = "knn"} (default is 4).
-#' @param d_max Numeric. Distance threshold when \code{method = "distance"}. If \code{NULL},
+#' @param d_max Numeric. Distance threshold when \code{method = "distance"}, in the units of
+#'   the coordinates (kilometres for longitude/latitude, see \code{longlat}). If \code{NULL},
 #'   it is automatically set to the minimum distance ensuring no disconnected domains.
-#' @param alpha Numeric. Distance decay power for \code{method = "idw"} (default is 1).
+#' @param longlat Logical or \code{NULL}. For coordinates given as a matrix or data frame:
+#'   \code{TRUE} reads the two columns as longitude and latitude in degrees and uses
+#'   great-circle distances in kilometres (as \code{spdep::knearneigh(longlat = TRUE)});
+#'   \code{FALSE} uses planar Euclidean distances. \code{NULL} (default) is \code{TRUE} when
+#'   the columns are named \code{lon}/\code{long}/\code{longitude} and
+#'   \code{lat}/\code{latitude}, whatever their order. For \code{sf} input the distances
+#'   follow its coordinate reference system (great-circle for geographic coordinates).
 #' @param island_fallback Logical. If \code{TRUE} (default), disconnected domains or islands
 #'   with zero contiguous neighbors are automatically connected to their nearest neighbor(s)
 #'   based on centroid distance.
@@ -68,11 +75,11 @@
 #' @export
 create_weights <- function(
   data,
-  method = c("queen", "rook", "knn", "distance", "idw"),
-  style = c("W", "B", "C", "U", "minmax"),
+  method = c("queen", "rook", "knn", "distance"),
+  style = c("W", "B"),
   k = 4,
   d_max = NULL,
-  alpha = 1,
+  longlat = NULL,
   island_fallback = TRUE,
   k_fallback = 1,
   domain = NULL
@@ -108,7 +115,7 @@ create_weights <- function(
   adj_list <- NULL
   # Points used for distances: an sfc of centroids/points or an n x 2 coordinate
   # matrix. Distances are computed in row blocks (.dist_rows), never as a full
-  # n x n matrix, unless the method needs all of them (idw).
+  # n x n matrix.
   dist_src <- NULL
 
   # 2. Extract spatial adjacency or coordinates based on data type
@@ -146,7 +153,7 @@ create_weights <- function(
       }
       # Centroids are evaluated lazily, only if the island fallback is needed
     } else {
-      # Distance-based methods (knn, distance, idw) for sf
+      # Distance-based methods (knn, distance) for sf
       suppressWarnings({
         dist_src <- if (is_polygon) sf::st_centroid(sf::st_geometry(data)) else sf::st_geometry(data)
       })
@@ -169,15 +176,23 @@ create_weights <- function(
   } else if (is.matrix(data) || is.data.frame(data)) {
     # Matrix / data.frame of coordinates
     df_coords <- as.data.frame(data)
-    # Check for known coordinate column names
-    # (matched case-insensitively, e.g. "X"/"Y" from sf::st_coordinates())
-    coord_cols <- names(df_coords)[tolower(names(df_coords)) %in% c("x", "y", "lon", "lat", "longitude", "latitude")]
-    if (length(coord_cols) >= 2) {
-      coords_mat <- as.matrix(df_coords[, coord_cols[1:2]])
+    # Known coordinate column names, matched case-insensitively (e.g. "X"/"Y"
+    # from sf::st_coordinates()); the x (longitude) column first, whatever the order
+    nm <- tolower(names(df_coords))
+    x_col <- match(TRUE, nm %in% c("x", "lon", "long", "longitude"))
+    y_col <- match(TRUE, nm %in% c("y", "lat", "latitude"))
+    if (!is.na(x_col) && !is.na(y_col)) {
+      coords_mat <- as.matrix(df_coords[, c(x_col, y_col)])
+      named_ll <- nm[x_col] %in% c("lon", "long", "longitude") && nm[y_col] %in% c("lat", "latitude")
     } else if (ncol(df_coords) >= 2) {
       coords_mat <- as.matrix(df_coords[, 1:2])
+      named_ll <- FALSE
     } else {
       cli::cli_abort("Coordinate data must have at least 2 numeric columns.")
+    }
+    if (is.null(longlat)) longlat <- named_ll
+    if (!is.logical(longlat) || length(longlat) != 1 || is.na(longlat)) {
+      cli::cli_abort("{.arg longlat} must be {.code NULL}, {.code TRUE} or {.code FALSE}.")
     }
 
     n <- nrow(coords_mat)
@@ -186,6 +201,10 @@ create_weights <- function(
       method <- "knn"
     }
     storage.mode(coords_mat) <- "double"
+    if (longlat && any(abs(coords_mat[, 2]) > 90 | abs(coords_mat[, 1]) > 360, na.rm = TRUE)) {
+      cli::cli_abort("With {.code longlat = TRUE} the coordinates must be longitude and latitude in degrees.")
+    }
+    attr(coords_mat, "longlat") <- longlat
     dist_src <- coords_mat
   } else {
     cli::cli_abort("Unsupported input type for {.arg data}. Expected an {.cls sf} object, coordinate matrix, or {.cls nb}/{.cls listw} object.")
@@ -240,44 +259,13 @@ create_weights <- function(
       for (j in seq_along(rows)) adj_list[[rows[j]]] <- which(d[j, ] <= d_max)
     }
     rm(d_all)
-  } else if (method == "idw") {
-    # Inverse distance weights written block by block into the result, with
-    # the row-wise styles applied per block (no n x n temporaries)
-    W_out <- matrix(0, nrow = n, ncol = n)
-    total_w <- 0
-    for (rows in blocks) {
-      d <- .dist_rows(dist_src, rows)
-      pos <- is.finite(d) & (d > 0)
-      d[pos] <- 1 / (d[pos]^alpha)
-      d[!pos] <- 0
-      if (style == "W") {
-        # Row-standardized (row sums equal 1)
-        rs <- rowSums(d)
-        d <- d / ifelse(rs > 0, rs, 1)
-      } else if (style == "B") {
-        # Binary adjacency (0/1)
-        d[d > 0] <- 1
-      } else if (style == "U") {
-        # Equal weight 1 / n
-        d <- d / n
-      } else if (style == "C") {
-        total_w <- total_w + sum(d)
-      }
-      W_out[rows, ] <- d
-    }
-    rm(d, pos)
-    if (style == "C" && total_w > 0) {
-      # Globally standardized
-      for (rows in blocks) W_out[rows, ] <- (n / total_w) * W_out[rows, ]
-    }
-    if (style == "minmax") W_out <- .minmax_scale(W_out)
   }
 
   # 4. Handle Isolated Islands (Zero Neighbors) if Contiguity / Distance
   n_islands <- 0
   island_idx <- integer(0)
 
-  if (method != "idw") {
+  {
     degrees <- lengths(adj_list)
     island_idx <- which(degrees == 0)
     n_islands <- length(island_idx)
@@ -333,14 +321,10 @@ create_weights <- function(
     deg <- tabulate(rows, nbins = n)
     vals <- switch(style,
       "W" = 1 / deg[rows],
-      "B" = rep(1, length(rows)),
-      "C" = rep(if (length(rows) > 0) n / length(rows) else 0, length(rows)),
-      "U" = rep(1 / n, length(rows)),
-      "minmax" = rep(1, length(rows))
+      "B" = rep(1, length(rows))
     )
     W_out <- matrix(0, nrow = n, ncol = n)
     if (length(rows) > 0) W_out[cbind(rows, cols)] <- vals
-    if (style == "minmax") W_out <- .minmax_scale(W_out)
   }
 
   # Attach domain names
@@ -352,7 +336,7 @@ create_weights <- function(
   attr(W_out, "style") <- style
   attr(W_out, "k") <- if (method == "knn") k else NULL
   attr(W_out, "d_max") <- if (method == "distance") d_max else NULL
-  attr(W_out, "alpha") <- if (method == "idw") alpha else NULL
+  attr(W_out, "longlat") <- if (!is.null(dist_src) && is.matrix(dist_src)) attr(dist_src, "longlat") else NULL
   attr(W_out, "n_domains") <- n
   attr(W_out, "n_islands") <- n_islands
   attr(W_out, "island_domains") <- if (n_islands > 0) dom_names[island_idx] else character(0)
@@ -372,23 +356,44 @@ create_weights <- function(
   lapply(seq(1L, n, by = bs), function(st) st:min(n, st + bs - 1L))
 }
 
-# Distances from the points `idx` to all points of `src` (an sfc, or an n x 2
-# coordinate matrix with Euclidean distances, computed exactly as stats::dist)
+# Distances from the points `idx` to all points of `src`: an sfc, or an n x 2
+# coordinate matrix with Euclidean distances (computed exactly as stats::dist),
+# or great-circle distances in km when it has attr(, "longlat") = TRUE
 #' @noRd
 .dist_rows <- function(src, idx) {
   if (inherits(src, "sfc")) {
     d <- sf::st_distance(src[idx], src)
     return(matrix(as.numeric(d), nrow = length(idx)))
   }
+  if (isTRUE(attr(src, "longlat"))) {
+    return(.gc_dist_rows(src[idx, 1], src[idx, 2], src[, 1], src[, 2]))
+  }
   sqrt(outer(src[idx, 1], src[, 1], "-")^2 + outer(src[idx, 2], src[, 2], "-")^2)
 }
 
-# Normalise by the largest absolute eigenvalue (style = "minmax")
+# Great-circle distances (km) between points given in degrees: the formula of
+# spdep/sp (gcdist), Lambert's approximation on the WGS84 ellipsoid
 #' @noRd
-.minmax_scale <- function(W) {
-  ev <- eigen(W, only.values = TRUE)$values
-  max_ev <- max(abs(Re(ev)))
-  if (max_ev > 0) W / max_ev else W
+.gc_dist_rows <- function(lon1, lat1, lon2, lat2) {
+  a <- 6378.137
+  f <- 1 / 298.257223563
+  rad <- pi / 180
+  ff <- outer(lat1, lat2, "+") * rad / 2
+  gg <- outer(lat1, lat2, "-") * rad / 2
+  ll <- outer(lon1, lon2, "-") * rad / 2
+  sg <- sin(gg)^2
+  sl <- sin(ll)^2
+  sf_ <- sin(ff)^2
+  s <- sg * (1 - sl) + (1 - sf_) * sl
+  c <- (1 - sg) * (1 - sl) + sf_ * sl
+  w <- atan(sqrt(s / c))
+  r <- sqrt(s * c) / w
+  d <- 2 * w * a
+  h1 <- (3 * r - 1) / (2 * c)
+  h2 <- (3 * r + 1) / (2 * s)
+  out <- d * (1 + f * h1 * sf_ * (1 - sg) - f * h2 * (1 - sf_) * sg)
+  out[w == 0] <- 0
+  out
 }
 
 
@@ -403,7 +408,7 @@ print.fastsae_weights <- function(x, ...) {
   cli::cli_bullets(c(
     "*" = "Dimensions: {.val {n}} x {.val {n}} domains",
     "*" = "Construction Method: {.field {toupper(meth)}}",
-    "*" = "Standardization Style: {.val {sty}} ({.emph {switch(sty, 'W'='Row-standardized', 'B'='Binary', 'C'='Globally standardized', 'U'='Equal weights', 'minmax'='Spectral min-max', sty)}})",
+    "*" = "Standardization Style: {.val {sty}} ({.emph {switch(sty, 'W'='Row-standardized', 'B'='Binary', sty)}})",
     "*" = "Sparsity: {.val {round((1 - sum(x != 0) / (n * n)) * 100, 1)}}% zeros"
   ))
 

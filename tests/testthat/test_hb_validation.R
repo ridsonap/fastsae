@@ -316,41 +316,6 @@ test_that(".extract_inla_results handles all model edge cases and parameter comb
   )
   expect_s3_class(res3, "fastsae_hb_area")
 
-  # 4. SLM spatial model with X_mat and rho_range
-  mock_fit_slm <- list(
-    summary.fixed = NULL,
-    summary.hyperpar = data.frame(
-      mean = c(2.0, 0.4),
-      row.names = c("Precision for ..domain_id..", "Rho for ..domain_id..")
-    ),
-    summary.random = list(
-      slm_effect = data.frame(
-        mean = c(0.1, 0.2, 0.3, 1.5, 2.5),
-        sd = c(0.1, 0.1, 0.1, 0.2, 0.3),
-        "0.025quant" = c(0, 0, 0, 1.1, 1.9),
-        "0.975quant" = c(0, 0, 0, 1.9, 3.1),
-        check.names = FALSE
-      )
-    ),
-    summary.fitted.values = data.frame(
-      mean = c(1, 2, 3), sd = c(0.1, 0.1, 0.1), "0.025quant" = c(0.8, 1.8, 2.8), "0.975quant" = c(1.2, 2.2, 3.2), check.names = FALSE
-    ),
-    summary.linear.predictor = data.frame(mean = c(1, 2, 3))
-  )
-  X_mat <- matrix(1:6, nrow = 3, dimnames = list(NULL, c("Intercept", "x1")))
-  res_slm <- fastsae:::.extract_inla_results(
-    fit = mock_fit_slm,
-    data = data.frame(y = 1:3),
-    y = 1:3,
-    domain = 1:3,
-    family = "gaussian",
-    spatial = "slm",
-    X_mat = X_mat,
-    rho_range = c(-1, 1)
-  )
-  expect_s3_class(res_slm, "fastsae_hb_area")
-  expect_equal(nrow(res_slm$estcoef), 2)
-
   # 5. Beta family with trials (vardir = NULL) and Gamma with vardir
   res_beta <- fastsae:::.extract_inla_results(
     fit = mock_fit,

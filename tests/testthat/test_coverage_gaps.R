@@ -78,18 +78,6 @@ test_that("benchmark logit adjusts search interval when initial bracket fails", 
   expect_equal(mean(bm$benchmarked), target, tolerance = 1e-4)
 })
 
-# ── hb_area.R L482 (slm prior_phi fallback to rho hyper) ────────────────────
-test_that("hb_area slm with prior_phi non-pc", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
-  data(mys, package = "fastsae")
-  data(mys_proxmat, package = "fastsae")
-  fit <- hb_area(y ~ x1,
-    data = mys, W = mys_proxmat, spatial = "slm",
-    engine = inla_engine(prior_phi = list(prior = "normal", param = c(0, 1)))
-  )
-  expect_s3_class(fit, "fastsae")
-})
-
 # ── inla_utils.R L258 (purely temporal random effect) ───────────────────────
 test_that(".extract_inla_results handles temporal-only random effect", {
   mock_fit_temp <- list(
@@ -185,18 +173,6 @@ test_that("autoplot.fastsae_benchmark errors when ggplot2 missing", {
     .package = "base",
     expect_error(autoplot(bm), "ggplot2")
   )
-})
-
-# ── compare_sae.R L414 (subarea column propagation)
-test_that("compare_sae passes subarea column through", {
-  data(mys, package = "fastsae")
-  fit1 <- eblup_fh(y ~ x1, vardir = "vardir", data = mys, print_result = FALSE)
-  fit2 <- eblup_fh(y ~ x2, vardir = "vardir", data = mys, print_result = FALSE)
-  # Add subarea column to df_eblup to hit L414
-  fit1$df_eblup$subarea <- paste0("SA_", fit1$df_eblup$domain)
-  fit2$df_eblup$subarea <- paste0("SA_", fit2$df_eblup$domain)
-  comp <- compare_sae(fit1, fit2)
-  expect_true("subarea" %in% names(comp$data))
 })
 
 # ── diagnose.R L342 (CAUTION from !is_fit), L348 (WARNING from !has_high_precision)
@@ -503,14 +479,11 @@ test_that("hb_area generic1 prior_phi fallback to beta hyper", {
   expect_s3_class(fit, "fastsae")
 })
 
-# ── hb_area.R L480, L482 (slm rho_min/rho_max clamping when infinite)
-test_that("hb_area slm spatial fits without error", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+# ── the spatial lag model ("slm") was removed before 1.0.0
+test_that("hb_area rejects the removed spatial lag model", {
   data(mys, package = "fastsae")
-  data(mys_proxmat, package = "fastsae")
-  fit <- hb_area(y ~ x1, data = mys, W = mys_proxmat, spatial = "slm")
-  expect_s3_class(fit, "fastsae")
-  expect_false(is.null(fit$rho))
+  expect_error(hb_area(y ~ x1, data = mys, W = mys_proxmat, spatial = "slm"), "was removed")
+  expect_error(hb_area(y ~ x1, data = mys, W = mys_proxmat, spatial = "SLM"), "was removed")
 })
 
 # ── hb_area.R L501-504 (domain-specific ST with domain-specific rand terms)
@@ -540,13 +513,13 @@ test_that("hb_area errors on non-positive vardir for sampled gaussian domains", 
   )
 })
 
-# ── deprecated method = "laplace" now maps to INLA with the full Laplace strategy
-test_that("hb_area deprecated method = 'laplace' fits with INLA", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+# ── the pre-release method argument and INLA arguments in ... are gone: settings go in inla_engine()
+test_that("hb_area(), hb_unit() and hb_twofold() reject the removed arguments", {
   data(mys, package = "fastsae")
-  expect_warning(fit <- hb_area(y ~ x1, data = mys, method = "laplace", family = "gaussian"), "deprecated")
-  expect_s3_class(fit, "fastsae")
-  expect_equal(fit$engine_spec$strategy, "laplace")
+  expect_error(hb_area(y ~ x1, data = mys, method = "laplace"), "unused argument")
+  expect_error(hb_area(y ~ x1, data = mys, strategy = "laplace"), "unused argument")
+  expect_error(hb_unit(y ~ x1, unit_data = mys, prior_prec = NULL), "unused argument")
+  expect_error(hb_twofold(y ~ x1, data = mys, n_samples = 10), "unused argument")
 })
 
 # ── hb_twofold.R L296-299 (INLA fit error -> cli_abort)
@@ -723,16 +696,6 @@ test_that("map_sae uses embedded sf geometry from df_hb, df_eblup", {
   expect_s3_class(p3, "ggplot")
 })
 
-# ── map_sae.R L190 (sf missing error in map_sae.fastsae_benchmark)
-test_that("map_sae.fastsae_benchmark errors when sf not available", {
-  bm <- benchmark_sae(runif(5, 0.2, 0.8), target = 0.5, method = "ratio")
-  with_mocked_bindings(
-    requireNamespace = function(pkg, ...) if (pkg == "sf") FALSE else TRUE,
-    .package = "base",
-    expect_error(map_sae(bm, sf_geom = NULL), "sf")
-  )
-})
-
 # ── map_sae.R L330 (map_sae.default: no domain column -> sequential)
 test_that("map_sae.default uses sequential domain when no domain col found", {
   skip_if_not(requireNamespace("sf", quietly = TRUE), "sf not installed")
@@ -761,32 +724,6 @@ test_that("map_sae.default sets rse to NA when neither rse nor mse column presen
   df_norse <- data.frame(domain = mys$area, eblup = mys$y) # no rse, no mse
   p <- map_sae(df_norse, sf_geom = sf_geom)
   expect_s3_class(p, "ggplot")
-})
-
-# ── map_sae.R L397, L398 (.map_two_models: sf from model1$data or model2$data)
-test_that(".map_two_models picks sf_obj from model data when sf_geom NULL", {
-  skip_if_not(requireNamespace("sf", quietly = TRUE), "sf not installed")
-  data(mys, package = "fastsae")
-  grid_sf <- sf::st_make_grid(
-    sf::st_polygon(list(matrix(c(0, 0, 7, 0, 7, 6, 0, 6, 0, 0), ncol = 2, byrow = TRUE))),
-    cellsize = c(1, 1), what = "polygons"
-  )[seq_len(nrow(mys))]
-  mys_sf <- sf::st_sf(area = mys$area, geometry = grid_sf)
-
-  fit1 <- eblup_fh(y ~ x1, vardir = "vardir", data = mys, print_result = FALSE)
-  fit2 <- eblup_fh(y ~ x2, vardir = "vardir", data = mys, print_result = FALSE)
-
-  # L397: model1$data is sf
-  fit1$data <- sf::st_sf(mys, geometry = grid_sf)
-  p1 <- map_sae(fit1, model2 = fit2, type = "comparison")
-  expect_s3_class(p1, "ggplot")
-
-  # L398: model2$data is sf (model1$data not sf)
-  fit1b <- eblup_fh(y ~ x1, vardir = "vardir", data = mys, print_result = FALSE)
-  fit2b <- eblup_fh(y ~ x2, vardir = "vardir", data = mys, print_result = FALSE)
-  fit2b$data <- sf::st_sf(mys, geometry = grid_sf)
-  p2 <- map_sae(fit1b, model2 = fit2b, type = "comparison")
-  expect_s3_class(p2, "ggplot")
 })
 
 # ── map_sae.R L457, L469 (.extract_model_data_for_map: no estimate column; rse from sd)

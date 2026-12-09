@@ -20,11 +20,11 @@ ggplot2::autoplot
 #' @param type Type of plot to create.
 #'   \itemize{
 #'     \item For a single \code{fastsae} object: \code{"comparison"}, \code{"ribbon"},
-#'       \code{"mse"}, \code{"estimates"}, \code{"scatter"}, \code{"rse"}, or \code{"map"};
+#'       \code{"mse"}, \code{"estimates"}, \code{"scatter"} or \code{"rse"};
 #'       for a fit with \code{\link{jax_engine}()} also \code{"trace"}, \code{"rank"} and
 #'       \code{"divergence"}, the MCMC convergence plots (see Details).
 #'     \item For a list of \code{fastsae} objects: \code{"comparison"},
-#'       \code{"mse"}, \code{"scatter"}, or \code{"map"}.
+#'       \code{"mse"} or \code{"scatter"}. Maps are drawn by \code{\link{map_sae}}.
 #'   }
 #' @param ... Additional arguments passed to internal plotting helpers
 #'   (e.g. \code{title}) or to \pkg{ggplot2} layers. For \code{"trace"} and \code{"rank"}:
@@ -98,13 +98,10 @@ ggplot2::autoplot
 #' @export
 autoplot.fastsae <- function(
   object,
-  type = c("comparison", "ribbon", "mse", "estimates", "scatter", "rse", "map", "trace", "rank", "divergence"),
+  type = c("comparison", "ribbon", "mse", "estimates", "scatter", "rse", "trace", "rank", "divergence"),
   ...
 ) {
   type <- match.arg(type)
-  if (type == "map") {
-    return(map_sae(object, ...))
-  }
   if (type %in% c("trace", "rank")) {
     return(.autoplot_mcmc(object, type, ...))
   }
@@ -123,7 +120,7 @@ autoplot.fastsae <- function(
 
 #' @rdname autoplot.fastsae
 #' @export
-autoplot.list <- function(object, type = c("comparison", "mse", "scatter", "map"), ...) {
+autoplot.list <- function(object, type = c("comparison", "mse", "scatter"), ...) {
   if (!all(vapply(object, inherits, logical(1), "fastsae"))) {
     # bukan list of fastsae -> lempar ke method/default lain, hentikan eksekusi di sini
     return(NextMethod())
@@ -131,9 +128,6 @@ autoplot.list <- function(object, type = c("comparison", "mse", "scatter", "map"
   type <- match.arg(type)
   if (length(object) > 0 && (is.null(names(object)) || any(!nzchar(names(object))))) {
     names(object) <- paste("Model", seq_along(object))
-  }
-  if (type == "map") {
-    return(map_sae(object, ...))
   }
   switch(type,
     comparison = .autoplot_multi_comparison(object, ...),
@@ -701,10 +695,8 @@ autoplot.fastsae_diagnose <- function(object,
 #'
 #' The stored trace of the key parameters, plus rows of `draws` (chain-major,
 #' as NumPyro concatenates the chains) for parameters `hb[j]` not in it.
-#' The chains of an hb_ratio() fit are those of its sub-proportion model.
 #' @noRd
 .mcmc_trace <- function(object, pars) {
-  if (inherits(object, "fastsae_hb_ratio")) object <- object$ratio_fit
   trace <- object$trace
   if (is.null(trace)) {
     cli::cli_abort(c(
@@ -816,12 +808,11 @@ autoplot.fastsae_diagnose <- function(object,
 #' Divergence plot of a jax_engine() fit: draws of two parameters, divergent draws on top
 #' @noRd
 .autoplot_divergence <- function(object, pars = NULL, log = NULL, title = NULL, ...) {
-  src <- if (inherits(object, "fastsae_hb_ratio")) object$ratio_fit else object
-  if (is.null(src$trace)) {
+  if (is.null(object$trace)) {
     # the message of .mcmc_trace(): not a jax_engine() fit
     .mcmc_trace(object, NULL)
   }
-  div <- src$divergent_draws
+  div <- object$divergent_draws
   if (is.null(div)) {
     cli::cli_abort(c(
       "This fit has no record of which draws were divergent.",
@@ -829,7 +820,7 @@ autoplot.fastsae_diagnose <- function(object,
     ))
   }
   if (is.null(pars)) {
-    avail <- dimnames(src$trace)$parameter
+    avail <- dimnames(object$trace)$parameter
     scale_pars <- avail[.mcmc_scale_par(avail)]
     y_par <- if (length(scale_pars) > 0) scale_pars[1] else avail[1]
     hb_pars <- grep("^hb\\[", avail, value = TRUE)

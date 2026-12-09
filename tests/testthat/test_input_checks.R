@@ -472,20 +472,6 @@ test_that("missing or negative aggregation weights of hb_twofold() give a warnin
   )
 })
 
-test_that("compare_sae() does not call a smaller posterior variance more efficient", {
-  skip_if_not_installed("INLA")
-  dat <- twofold_data()
-  e <- eblup_twofold(y ~ x1, vardir = "vardir", domain = "area", data = dat, print_result = FALSE)
-  h <- hb_twofold(y ~ x1, vardir = "vardir", domain = "area", data = dat, print_result = FALSE)
-  out <- capture.output(print(compare_sae(e, h)), type = "message")
-  out <- c(out, capture.output(print(compare_sae(e, h))))
-  expect_false(any(grepl("more efficient", out)))
-  expect_true(any(grepl("not the same quantity", out)))
-  # two EBLUPs keep the efficiency wording
-  e2 <- eblup_fh(y ~ x1, vardir = "vardir", data = dat, print_result = FALSE)
-  expect_true(any(grepl("more efficient", compare_sae(e2, e)$metrics$Metric)))
-})
-
 # hb_unit() predicts the domain mean of a binomial or Poisson model at the mean
 # covariates, inv_link(xbar' beta + u_d), which is biased for the mean of
 # inv_link(x' beta + u_d) over the units: -8% (binomial) and -16% (Poisson) with
@@ -566,8 +552,8 @@ test_that("a dense W for a CAR model gives a warning", {
     data = mys, vardir = "vardir", spatial = "besag", W = W_knn,
     print_result = FALSE
   ))
-  # the SAR (slm) model uses the weights themselves
-  expect_no_warning(.convert_spatial_weights(W_dense, n_domains = 42, spatial = "slm"))
+  # the SAR model uses the weights themselves
+  expect_no_warning(.convert_spatial_weights(W_dense, n_domains = 42, spatial = "sar"))
 })
 
 # Knorr-Held (2000) interactions with a random walk in time are intrinsic in
@@ -642,17 +628,17 @@ test_that("the Knorr-Held constraints span the null space of the interaction", {
   }
 })
 
-# Against Stan: Leroux and SLM in compact mode moved Poisson posterior means by
+# Against Stan: Leroux and SLM (the INLA latent model behind "sar") in compact mode moved Poisson posterior means by
 # 0.12-0.15 posterior SD (classic: <= 0.03); Gaussian models with a Knorr-Held
 # interaction overstated SDs by 6-13% in both modes, and only grid integration
 # matched Stan (<= 0.04 SD); the negative binomial model was off in every mode.
 test_that("hb_area() picks the INLA settings validated against Stan", {
   skip_if_not_installed("INLA")
   d <- sim_area
-  for (sp in c("leroux", "slm")) {
+  for (sp in c("leroux", "sar")) {
     f <- suppressWarnings(hb_area(y_poisson ~ x1,
       data = d, exposure = "exposure", family = "poisson",
-      spatial = sp, W = if (sp == "slm") mys_proxmat else mys_knn,
+      spatial = sp, W = if (sp == "sar") mys_proxmat else mys_knn,
       print_result = FALSE
     ))
     expect_identical(f$fit$.args$inla.mode, "classic")

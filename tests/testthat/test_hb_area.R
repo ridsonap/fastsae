@@ -315,29 +315,29 @@ test_that("hb_area works for Leroux CAR (spatial = generic1)", {
   expect_false(any(is.na(fit_leroux$df_hb$hb)))
 })
 
-test_that("hb_area works for Spatial Lag Model (spatial = slm)", {
+test_that("hb_area works for the SAR area effect (spatial = sar)", {
   skip_if_not_installed("INLA")
   data("mys", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
 
-  fit_slm <- hb_area(
+  fit_sar <- hb_area(
     y ~ x1 + x2 + x3,
     data = mys,
     W = mys_proxmat,
     vardir = "vardir",
     family = "gaussian",
-    spatial = "slm",
+    spatial = "sar",
     print_result = FALSE
   )
 
-  expect_s3_class(fit_slm, "fastsae_hb_area")
-  expect_false(is.null(fit_slm$rho))
-  expect_equal(nrow(fit_slm$estcoef), 4)
-  expect_true(all(c("beta", "std.error", "zvalue", "pvalue") %in% names(fit_slm$estcoef)))
-  expect_false(any(is.na(fit_slm$df_hb$hb)))
+  expect_s3_class(fit_sar, "fastsae_hb_area")
+  expect_false(is.null(fit_sar$rho))
+  expect_equal(nrow(fit_sar$estcoef), 4)
+  expect_true(all(c("beta", "std.error", "zvalue", "pvalue") %in% names(fit_sar$estcoef)))
+  expect_false(any(is.na(fit_sar$df_hb$hb)))
 })
 
-test_that("hb_area: full Laplace strategy (binomial & poisson) and deprecated method = 'laplace'", {
+test_that("hb_area: full Laplace strategy (binomial, poisson, gaussian, spatial)", {
   skip_if_not_installed("INLA")
   set.seed(42)
   D <- 20
@@ -363,35 +363,29 @@ test_that("hb_area: full Laplace strategy (binomial & poisson) and deprecated me
   expect_s3_class(fit_lap_bin, "fastsae_hb_area")
   expect_equal(fit_lap_bin$model, "HB-BINOMIAL (Non-spatial)")
 
-  # 2. deprecated method = "laplace" for poisson: INLA with the full Laplace strategy
-  expect_warning(
-    fit_lap_pois <- hb_area(
-      y_pois ~ x,
-      data = df_glmm,
-      domain = "area",
-      family = "poisson",
-      exposure = "exposure",
-      method = "laplace",
-      print_result = FALSE
-    ),
-    "deprecated"
+  # 2. poisson with exposure and the full Laplace strategy
+  fit_lap_pois <- hb_area(
+    y_pois ~ x,
+    data = df_glmm,
+    domain = "area",
+    family = "poisson",
+    exposure = "exposure",
+    engine = inla_engine(strategy = "laplace"),
+    print_result = FALSE
   )
   expect_s3_class(fit_lap_pois, "fastsae_hb_area")
   expect_equal(fit_lap_pois$engine, "inla")
   expect_equal(fit_lap_pois$engine_spec$strategy, "laplace")
 
-  # 3. deprecated method = "laplace" for gaussian
+  # 3. gaussian with the full Laplace strategy
   data("mys", package = "fastsae")
-  expect_warning(
-    fit_lap_gauss <- hb_area(
-      y ~ x1,
-      data = mys,
-      vardir = "vardir",
-      family = "gaussian",
-      method = "laplace",
-      print_result = FALSE
-    ),
-    "deprecated"
+  fit_lap_gauss <- hb_area(
+    y ~ x1,
+    data = mys,
+    vardir = "vardir",
+    family = "gaussian",
+    engine = inla_engine(strategy = "laplace"),
+    print_result = FALSE
   )
   expect_s3_class(fit_lap_gauss, "fastsae_hb_area")
   expect_equal(fit_lap_gauss$engine, "inla")
@@ -407,21 +401,19 @@ test_that("hb_area: full Laplace strategy (binomial & poisson) and deprecated me
   expect_s3_class(fit_no_vardir, "fastsae_hb_area")
   expect_true(!is.null(fit_no_vardir$random_effect_var))
 
-  # 5. deprecated method = "laplace" with a spatial binomial model
-  expect_warning(
-    hb_area(
-      y_bin ~ x,
-      data = df_glmm,
-      domain = "area",
-      family = "binomial",
-      trials = "n",
-      spatial = "bym2",
-      W = mys_knn[1:D, 1:D],
-      method = "laplace",
-      print_result = FALSE
-    ),
-    "deprecated"
+  # 5. spatial binomial model with the full Laplace strategy
+  fit_lap_sp <- hb_area(
+    y_bin ~ x,
+    data = df_glmm,
+    domain = "area",
+    family = "binomial",
+    trials = "n",
+    spatial = "bym2",
+    W = mys_knn[1:D, 1:D],
+    engine = inla_engine(strategy = "laplace"),
+    print_result = FALSE
   )
+  expect_equal(fit_lap_sp$engine_spec$strategy, "laplace")
 
   # 6. full Laplace strategy without exposure (Poisson)
   fit_lap_pois2 <- hb_area(y_pois ~ x,
@@ -569,7 +561,7 @@ test_that("hb_area handles ST interaction types", {
   expect_error(
     hb_area(y ~ x,
       data = df_st, domain = "domain", time = "time", vardir = "vardir",
-      spatial = "slm", temporal = "ar1", st_interaction = "separable", W = W_st, print_result = FALSE
+      spatial = "sar", temporal = "ar1", st_interaction = "separable", W = W_st, print_result = FALSE
     ),
     "cannot be combined"
   )
@@ -659,7 +651,7 @@ test_that("hb_area prior/spatial branches work", {
   )
   expect_s3_class(fit_ds, "fastsae_hb_area")
 
-  # 5. generic1 and slm with prior_rho
+  # 5. generic1 and sar with prior_rho
   fit_gen <- hb_area(
     y ~ x1,
     data = mys,
@@ -671,16 +663,16 @@ test_that("hb_area prior/spatial branches work", {
   )
   expect_s3_class(fit_gen, "fastsae_hb_area")
 
-  fit_slm <- hb_area(
+  fit_sar <- hb_area(
     y ~ x1,
     data = mys,
     vardir = "vardir",
-    spatial = "slm",
+    spatial = "sar",
     W = mys_proxmat,
-    engine = inla_engine(prior_rho = list(prior = "normal", param = c(0, 1))),
+    engine = inla_engine(prior_rho = list(prior = "logitbeta", param = c(2, 2))),
     print_result = FALSE
   )
-  expect_s3_class(fit_slm, "fastsae_hb_area")
+  expect_s3_class(fit_sar, "fastsae_hb_area")
 })
 
 test_that("a beta model with vardir and trials warns that trials is ignored", {

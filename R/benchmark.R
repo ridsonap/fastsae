@@ -72,6 +72,15 @@
 #'   \item \code{benchmarked}: Calibrated estimate satisfying the benchmark constraint (\eqn{\hat{\theta}_d^{\text{BM}}}).
 #'   \item \code{adjustment}: Absolute adjustment (\eqn{\hat{\theta}_d^{\text{BM}} - \hat{\theta}_d}).
 #'   \item \code{rel_adjustment_pct}: Relative adjustment percentage (\%).
+#'   \item \code{mse}, \code{mse_benchmarked}, \code{rse_benchmarked}: when the model
+#'     reports an MSE (or posterior SD), the MSE before benchmarking, the first-order MSE of
+#'     the benchmarked estimate and its RSE (\%). Benchmarking moves every estimate by
+#'     \eqn{a_d = k_d (T - \sum_j w_j \hat{\theta}_j)} with \eqn{\sum_d w_d k_d = 1}, so
+#'     \eqn{\mathrm{MSE}(\hat{\theta}_d^{\text{BM}}) \approx \mathrm{MSE}_d - 2 k_d (M w)_d + a_d^2},
+#'     with \eqn{M} the MSE matrix of the estimates (the full matrix from the model when
+#'     available, otherwise its diagonal); compare Rao and Molina (2015, Section 6.3.2) and
+#'     Datta et al. (2011). \code{\link{add_reliability_flags}} and \code{\link{map_sae}}
+#'     use the benchmarked estimate and this MSE.
 #'   \item \code{target}: Corresponding group benchmark target \eqn{T_g^*}.
 #'   \item \code{national_target}: Overarching national target (if two-stage hierarchical).
 #' }
@@ -595,6 +604,7 @@ benchmark_sae.default <- function(
   if (!all(is.na(df_work$mse_bm))) {
     res_df$mse <- df_work$mse
     res_df$mse_benchmarked <- df_work$mse_bm
+    res_df$rse_benchmarked <- sqrt(df_work$mse_bm) / abs(df_work$y_bm) * 100
   }
   res_df$target <- df_work$target
   if (is_hierarchical) {
@@ -785,10 +795,6 @@ autoplot.fastsae_benchmark <- function(object, ...) {
 #' @rdname benchmark_sae
 #' @export
 plot.fastsae_benchmark <- function(x, y = NULL, ...) {
-  dots <- list(...)
-  if (!is.null(dots$sf_geom)) {
-    return(map_sae(x, ...))
-  }
   autoplot.fastsae_benchmark(x, ...)
 }
 
@@ -923,17 +929,4 @@ plot.fastsae_benchmark <- function(x, y = NULL, ...) {
     return(make_op(function(v) Tc %*% crossprod(Tc, v) / S1, rowSums(Tc^2) / S1))
   }
   NULL
-}
-
-#' Dense MSE matrix (small n only; used in tests): the operator applied to I
-#' @noRd
-.mse_matrix <- function(object, n_draws = 500) {
-  op <- .mse_operator(object, n_draws = n_draws)
-  if (is.null(op)) {
-    return(NULL)
-  }
-  M <- op$mult(diag(length(op$mse)))
-  M <- (M + t(M)) / 2
-  dimnames(M) <- NULL
-  M
 }

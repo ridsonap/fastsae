@@ -5,28 +5,22 @@
 #' Unified Spatial Choropleth Mapping for Small Area Estimates
 #'
 #' @description
-#' Provides a comprehensive, single-gateway spatial choropleth mapping
-#' interface for Small Area Estimation models fitted with \pkg{fastsae} (e.g. \code{eblup_fh},
-#' \code{eblup_sfh}, \code{eblup_stfh}, \code{eblup_bhf}, \code{hb_area}, and \code{benchmark_sae}).
-#'
-#' Intelligently handles:
+#' Choropleth maps of the estimates of one model fitted with \pkg{fastsae} (e.g.
+#' \code{eblup_fh}, \code{eblup_sfh}, \code{eblup_stfh}, \code{eblup_bhf}, \code{hb_area}),
+#' of the result of \code{\link{benchmark_sae}} (the benchmarked estimates and the RSE from
+#' their MSE), or of a data frame of domain estimates:
 #' \itemize{
-#'   \item \strong{Single Model Visualizations}: Point estimates (\code{"estimate"}), Relative
-#'     Standard Error (\code{"rse"}), and 3-color official statistics reliability classification
-#'     (\code{"reliability"}: green for reliable, amber for use with caution, red for unreliable; cut-offs
-#'     from \code{thresholds}, see \code{\link{add_reliability_flags}}).
-#'   \item \strong{Direct vs Model Comparisons}: Side-by-side facet maps contrasting erratic direct survey
-#'     estimates against smoothed small area model estimates (\code{"comparison"}).
-#'   \item \strong{Two-Model Comparisons}: Side-by-side maps or spatial difference maps (\code{"difference"})
-#'     contrasting two competing models (e.g. Classical FH vs Spatial FH, or FastSAE vs Stan).
-#'   \item \strong{Benchmarked Calibrations}: Visualizing pre- vs post-benchmarked calibrations.
-#'   \item \strong{Smart Key Matching}: Automatically detects the common domain identifier between
-#'     the model and \code{sf_geom}, with optional manual override via \code{key}.
+#'   \item point estimates (\code{"estimate"}), relative standard errors (\code{"rse"}) and
+#'     the reliability classes (\code{"reliability"}: green for reliable, amber for use with
+#'     caution, red for unreliable; cut-offs from \code{thresholds}, see
+#'     \code{\link{add_reliability_flags}});
+#'   \item direct and model estimates side by side (\code{"comparison"}).
 #' }
+#' The domain identifier shared by the model and \code{sf_geom} is detected automatically,
+#' or set with \code{key}.
 #'
-#' @param object A fitted \code{fastsae} model object, a \code{fastsae_benchmark} object,
-#'   a named list of \code{fastsae} objects, or a data frame containing domain estimates.
-#' @param model2 Optional second \code{fastsae} model object for direct model-to-model comparison.
+#' @param object A fitted \code{fastsae} model object, a \code{\link{benchmark_sae}} result,
+#'   or a data frame containing domain estimates.
 #' @param sf_geom Spatial polygon geometry of class \code{sf}. Optional if the model was
 #'   fitted on data that already inherits from \code{sf}.
 #' @param key Optional character string or named vector specifying the column(s) used to match
@@ -45,14 +39,12 @@
 #'     \item \code{"rse"}: Choropleth map of Relative Standard Errors / CV (\%).
 #'     \item \code{"reliability"}: 3-color traffic light map of the reliability tiers
 #'       (by default RSE \eqn{\le 25\%} reliable, 25--50\% use with caution, \eqn{> 50\%} unreliable).
-#'     \item \code{"comparison"}: Side-by-side facet choropleth map (Direct vs Model, or Model 1 vs Model 2).
-#'     \item \code{"difference"}: Spatial difference map (\eqn{\hat{\theta}^{(2)} - \hat{\theta}^{(1)}}
-#'       or \eqn{\hat{\theta}^{\text{Model}} - \hat{\theta}^{\text{Direct}}}) with divergent color palette.
+#'     \item \code{"comparison"}: Side-by-side facet choropleth map of the direct and model estimates.
 #'   }
 #' @param indicator Optional alias for \code{type}. If supplied, overrides \code{type}.
 #' @param palette Character string specifying a color palette. Default is automatically selected
 #'   based on \code{type}: \code{"viridis"} for estimates, \code{"magma"} for RSE, official traffic-light
-#'   colors for reliability, and \code{"RdBu"} / \code{"PuOr"} for differences.
+#'   colors for reliability.
 #' @param thresholds Numeric vector of length 2 defining the RSE (\%) thresholds for reliability
 #'   classification (see \code{\link{add_reliability_flags}}). Default is \code{c(25, 50)}, the
 #'   BPS-Statistics Indonesia criteria.
@@ -100,10 +92,9 @@ map_sae <- function(object, ...) {
 #' @export
 map_sae.fastsae <- function(
   object,
-  model2 = NULL,
   sf_geom = NULL,
   key = NULL,
-  type = c("estimate", "rse", "reliability", "comparison", "difference"),
+  type = c("estimate", "rse", "reliability", "comparison"),
   indicator = NULL,
   palette = NULL,
   thresholds = c(25, 50),
@@ -116,23 +107,13 @@ map_sae.fastsae <- function(
     cli::cli_abort("Package {.pkg sf} is required for spatial choropleth mapping.")
   }
 
-  type_chosen <- if (!is.null(indicator)) indicator else match.arg(type)
-
-  # Check if model2 is provided -> delegate to comparison mapping
-  if (!is.null(model2)) {
-    return(.map_two_models(
-      model1 = object,
-      model2 = model2,
-      sf_geom = sf_geom,
-      key = key,
-      type = type_chosen,
-      palette = palette,
-      facet_scales = facet_scales,
-      title = title,
-      subtitle = subtitle,
-      ...
+  if ("model2" %in% names(list(...))) {
+    cli::cli_abort(c(
+      "{.fn map_sae} maps one model; {.arg model2} was removed in fastsae 1.0.0.",
+      "i" = "Map each model separately, or compare them with {.code autoplot(list(m1, m2))}."
     ))
   }
+  type_chosen <- if (!is.null(indicator)) indicator else match.arg(type)
 
   # Extract single model estimation data
   df_model <- .extract_model_data_for_map(object)
@@ -175,136 +156,6 @@ map_sae.fastsae <- function(
 
 #' @rdname map_sae
 #' @export
-map_sae.fastsae_benchmark <- function(
-  object,
-  sf_geom = NULL,
-  key = NULL,
-  type = c("comparison", "estimate", "difference"),
-  indicator = NULL,
-  palette = NULL,
-  title = NULL,
-  subtitle = NULL,
-  ...
-) {
-  if (!requireNamespace("sf", quietly = TRUE)) {
-    cli::cli_abort("Package {.pkg sf} is required for spatial choropleth mapping.")
-  }
-
-  type_chosen <- if (!is.null(indicator)) indicator else match.arg(type)
-
-  # Prepare data from benchmarked object
-  df_bm <- as.data.frame(object)
-  df_map <- data.frame(
-    domain = df_bm$domain,
-    direct = NA_real_,
-    estimate = df_bm$benchmarked,
-    original = df_bm$original,
-    adjustment = df_bm$adjustment,
-    rse = NA_real_,
-    stringsAsFactors = FALSE
-  )
-  attr(df_map, "model_name") <- "Benchmarked"
-
-  if (is.null(sf_geom)) {
-    cli::cli_abort("Please provide spatial polygons via {.arg sf_geom} for benchmarked objects.")
-  }
-
-  keys <- .match_spatial_keys(model_df = df_map, sf_geom = sf_geom, key = key, domain_col = "domain")
-  matched_sf <- .merge_model_with_sf(df_map, sf_geom, keys)
-
-  if (type_chosen == "comparison") {
-    # Faceted: Original vs Benchmarked
-    long_data <- rbind(
-      .geom_frame(matched_sf, Source = "Original Model", Value = matched_sf$original),
-      .geom_frame(matched_sf, Source = "Benchmarked (Calibrated)", Value = matched_sf$estimate)
-    )
-    long_sf <- long_data
-
-    p <- ggplot2::ggplot(long_sf) +
-      ggplot2::geom_sf(ggplot2::aes(fill = .data$Value), color = "gray30", linewidth = 0.2) +
-      ggplot2::facet_wrap(~Source) +
-      ggplot2::scale_fill_viridis_c(option = palette %||% "viridis", name = "Value") +
-      ggplot2::theme_minimal(base_size = 11) +
-      ggplot2::labs(
-        title = title %||% "Benchmark Calibration Comparison",
-        subtitle = subtitle %||% "Original Model Estimate vs Aggregate-Calibrated Estimate"
-      ) +
-      ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank())
-    return(p)
-  } else if (type_chosen == "difference") {
-    matched_sf$diff_val <- matched_sf$adjustment
-    p <- ggplot2::ggplot(matched_sf) +
-      ggplot2::geom_sf(ggplot2::aes(fill = .data$diff_val), color = "gray30", linewidth = 0.2) +
-      ggplot2::scale_fill_gradient2(
-        low = "#2b83ba", mid = "#ffffbf", high = "#d7191c", midpoint = 0,
-        name = "Adjustment"
-      ) +
-      ggplot2::theme_minimal(base_size = 11) +
-      ggplot2::labs(
-        title = title %||% "Benchmarking Calibration Adjustment",
-        subtitle = subtitle %||% "Difference: (Benchmarked - Original)"
-      ) +
-      ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank())
-    return(p)
-  } else {
-    # Single estimate map of benchmarked values
-    matched_sf$plot_val <- matched_sf$estimate
-    p <- ggplot2::ggplot(matched_sf) +
-      ggplot2::geom_sf(ggplot2::aes(fill = .data$plot_val), color = "gray30", linewidth = 0.2) +
-      ggplot2::scale_fill_viridis_c(option = palette %||% "viridis", name = "Benchmarked") +
-      ggplot2::theme_minimal(base_size = 11) +
-      ggplot2::labs(
-        title = title %||% "Benchmarked Small Area Estimates",
-        subtitle = subtitle %||% "Aggregate-Calibrated Values"
-      ) +
-      ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank())
-    return(p)
-  }
-}
-
-#' @rdname map_sae
-#' @export
-map_sae.list <- function(
-  object,
-  sf_geom = NULL,
-  key = NULL,
-  type = c("comparison", "difference"),
-  indicator = NULL,
-  palette = NULL,
-  title = NULL,
-  subtitle = NULL,
-  ...
-) {
-  if (length(object) < 2) {
-    if (length(object) == 1) {
-      return(map_sae(object[[1]], sf_geom = sf_geom, key = key, ...))
-    }
-    cli::cli_abort("Empty list provided to {.fn map_sae}.")
-  }
-
-  type_chosen <- if (!is.null(indicator)) indicator else match.arg(type)
-
-  model1 <- object[[1]]
-  model2 <- object[[2]]
-  names_list <- names(object) %||% c("Model 1", "Model 2")
-
-  .map_two_models(
-    model1 = model1,
-    model2 = model2,
-    model1_name = names_list[1],
-    model2_name = names_list[2],
-    sf_geom = sf_geom,
-    key = key,
-    type = type_chosen,
-    palette = palette,
-    title = title,
-    subtitle = subtitle,
-    ...
-  )
-}
-
-#' @rdname map_sae
-#' @export
 map_sae.default <- function(
   object,
   sf_geom = NULL,
@@ -318,13 +169,18 @@ map_sae.default <- function(
   ...
 ) {
   if (!is.data.frame(object)) {
-    cli::cli_abort("{.arg object} must be a {.cls fastsae} object, a benchmark object, or a data frame.")
+    cli::cli_abort("{.arg object} must be a {.cls fastsae} object or a data frame.")
   }
 
   type_chosen <- if (!is.null(indicator)) indicator else match.arg(type)
 
   # Check required columns
-  df <- object
+  df <- as.data.frame(object)
+  if (inherits(object, "fastsae_benchmark")) {
+    # the benchmarked estimates with their own MSE
+    df$estimate <- df$benchmarked
+    if (!is.null(df$rse_benchmarked)) df$rse <- df$rse_benchmarked
+  }
   domain_candidates <- c("domain", "area", "id", "code", "kd_kab")
   found_dom <- intersect(domain_candidates, names(df))
   if (length(found_dom) == 0) {
@@ -333,7 +189,7 @@ map_sae.default <- function(
     df$domain <- df[[found_dom[1]]]
   }
 
-  est_candidates <- c("hb", "eblup", "estimate", "est", "y_hat", "pred")
+  est_candidates <- c("estimate", "hb", "eblup", "est", "y_hat", "pred")
   found_est <- intersect(est_candidates, names(df))
   if (length(found_est) == 0) {
     cli::cli_abort("Data frame must contain an estimate column (e.g. {.code hb}, {.code eblup}, or {.code estimate}).")
@@ -350,7 +206,7 @@ map_sae.default <- function(
 
   attr(df, "model_name") <- "Estimates"
 
-  sf_obj <- sf_geom %||% (if (inherits(df, "sf")) df else NULL)
+  sf_obj <- sf_geom %||% (if (inherits(object, "sf")) object else NULL)
   if (is.null(sf_obj)) {
     cli::cli_abort("Please provide spatial polygons via {.arg sf_geom}.")
   }
@@ -373,83 +229,6 @@ map_sae.default <- function(
 # ------------------------------------------------------------------------------
 # Internal Helpers for Map Processing
 # ------------------------------------------------------------------------------
-
-#' Internal worker to map two competing models
-#' @noRd
-.map_two_models <- function(
-  model1,
-  model2,
-  model1_name = "Model 1",
-  model2_name = "Model 2",
-  sf_geom = NULL,
-  key = NULL,
-  type = "comparison",
-  palette = NULL,
-  facet_scales = "fixed",
-  title = NULL,
-  subtitle = NULL,
-  ...
-) {
-  df1 <- .extract_model_data_for_map(model1)
-  df2 <- .extract_model_data_for_map(model2)
-
-  # Check sf_geom
-  sf_obj <- sf_geom
-  if (is.null(sf_obj)) {
-    if (!is.null(model1$data) && inherits(model1$data, "sf")) {
-      sf_obj <- model1$data
-    } else if (!is.null(model2$data) && inherits(model2$data, "sf")) sf_obj <- model2$data
-  }
-  if (is.null(sf_obj)) {
-    cli::cli_abort("Please provide spatial polygons via {.arg sf_geom} for two-model comparison.")
-  }
-
-  # Match keys
-  keys1 <- .match_spatial_keys(model_df = df1, sf_geom = sf_obj, key = key, domain_col = "domain")
-  matched_sf <- .merge_model_with_sf(df1, sf_obj, keys1)
-
-  # Match model2
-  rownames(df2) <- as.character(df2$domain)
-  matched_doms <- as.character(matched_sf$domain)
-  matched_sf$est2 <- df2[matched_doms, "estimate"]
-  matched_sf$est1 <- matched_sf$estimate
-
-  if (type == "difference") {
-    matched_sf$diff_val <- matched_sf$est2 - matched_sf$est1
-    p <- ggplot2::ggplot(matched_sf) +
-      ggplot2::geom_sf(ggplot2::aes(fill = .data$diff_val), color = "gray30", linewidth = 0.2) +
-      ggplot2::scale_fill_gradient2(
-        low = "#2b83ba", mid = "#ffffbf", high = "#d7191c", midpoint = 0,
-        name = "Difference"
-      ) +
-      ggplot2::theme_minimal(base_size = 11) +
-      ggplot2::labs(
-        title = title %||% paste("Spatial Difference:", model2_name, "minus", model1_name),
-        subtitle = subtitle %||% "Relative shift in domain estimates between models"
-      ) +
-      ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank())
-    return(p)
-  } else {
-    # Default comparison: Faceted side-by-side
-    long_data <- rbind(
-      .geom_frame(matched_sf, Model = model1_name, Value = matched_sf$est1),
-      .geom_frame(matched_sf, Model = model2_name, Value = matched_sf$est2)
-    )
-    long_sf <- long_data
-
-    p <- ggplot2::ggplot(long_sf) +
-      ggplot2::geom_sf(ggplot2::aes(fill = .data$Value), color = "gray30", linewidth = 0.2) +
-      ggplot2::facet_wrap(~Model, scales = facet_scales) +
-      ggplot2::scale_fill_viridis_c(option = palette %||% "viridis", name = "Estimate") +
-      ggplot2::theme_minimal(base_size = 11) +
-      ggplot2::labs(
-        title = title %||% paste("Model Comparison:", model1_name, "vs", model2_name),
-        subtitle = subtitle %||% "Side-by-side geographic distribution of estimates"
-      ) +
-      ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank())
-    return(p)
-  }
-}
 
 #' Internal extractor of standardized prediction data frame
 #' @noRd
@@ -666,25 +445,6 @@ map_sae.default <- function(
       ggplot2::labs(
         title = title %||% "Direct Survey vs Small Area Estimation",
         subtitle = subtitle %||% "Side-by-side geographical comparison of domain values"
-      ) +
-      ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank())
-  } else if (type == "difference") {
-    # Difference: Model - Direct
-    if (all(is.na(matched_sf$direct))) {
-      cli::cli_abort("Direct estimates are required for difference mapping against a single model.")
-    }
-    matched_sf$diff_val <- matched_sf$estimate - matched_sf$direct
-
-    p <- ggplot2::ggplot(matched_sf) +
-      ggplot2::geom_sf(ggplot2::aes(fill = .data$diff_val), color = "gray30", linewidth = 0.2) +
-      ggplot2::scale_fill_gradient2(
-        low = "#2b83ba", mid = "#ffffbf", high = "#d7191c", midpoint = 0,
-        name = "Difference", na.value = "gray90"
-      ) +
-      ggplot2::theme_minimal(base_size = 11) +
-      ggplot2::labs(
-        title = title %||% "Estimation Difference: (Model - Direct)",
-        subtitle = subtitle %||% "Spatial smoothing adjustments produced by small area model"
       ) +
       ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank())
   } else {
