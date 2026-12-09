@@ -41,7 +41,6 @@ dengan likelihood $f$, dispersinya $\psi_d$, dan fungsi link $g$ yang ditentukan
 | | `"bym2"` | $\sigma_u(\sqrt{1 - \phi}\, v_d + \sqrt{\phi}\, u^*_d)$, dengan $u^*$ ICAR terskala | $\sigma_u \sim$ half-normal$(s)$; prior PC $P(\phi < 0{,}5) = 0{,}5$ |
 | | `"leroux"` | presisi $\sigma_u^{-2}\{(1 - \lambda) I + \lambda R\}$, dengan $R$ struktur ICAR | $\sigma_u \sim$ half-normal$(s)$; $\lambda \sim$ Uniform$(0, 1)$ |
 | | `"sar"` | $u = (I - \rho W)^{-1} \varepsilon$, $\varepsilon_d \sim N(0, \sigma_u^2)$ | $\sigma_u \sim$ half-normal$(s)$; $\rho \sim$ Uniform$(-0.999, 0.999)$ |
-| | `"slm"` | $\eta = (I - \rho W)^{-1}(X\beta + \varepsilon)$ | $\sigma_u \sim$ half-normal$(s)$; $\rho$ seragam pada rentang yang diizinkan oleh nilai eigen `W` |
 | $\gamma_t$ | `temporal` | `"rw1"`, `"rw2"`, `"ar1"`, atau `"iid"` | $\sigma_\gamma \sim$ half-normal$(s)$; AR(1): $N(0, 1/0.15)$ pada $\log\{(1 + \rho)/(1 - \rho)\}$ |
 | $\delta_{dt}$ | `st_interaction` | tren khusus per domain, medan terpisah (*separable*), atau Knorr-Held tipe I–IV | simpangan bakunya half-normal$(s)$; korelasi AR(1) seperti pada $\gamma_t$ |
 

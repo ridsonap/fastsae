@@ -3,9 +3,6 @@
 #' Runs before any data processing so that an unsupported combination fails fast.
 #' @noRd
 .check_jax_model <- function(spatial, temporal, family, self_benchmark, benchmark_method) {
-  if (spatial == "slm") {
-    cli::cli_abort("{.code spatial = \"slm\"} is not available with {.fn jax_engine}.")
-  }
   if (temporal == "rw2") {
     cli::cli_abort("{.code temporal = \"rw2\"} is not available with {.fn jax_engine}.")
   }

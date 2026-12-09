@@ -30,7 +30,7 @@ in 42 regencies, 10 of them without a sample), so every output below comes from 
 | 4 | Which model? | `eblup_fh()`, `eblup_sfh()`, `autoplot()` |
 | 5 | Is the model adequate? | `diagnose()`, `autoplot()` |
 | 6 | Do the estimates add up to a published total? | `benchmark_sae()` |
-| 7 | How are the results reported? | `map_sae()`, `export_sae()` |
+| 7 | How are the results reported? | `add_reliability_flags()`, `map_sae()` |
 
 ```{r load, message = FALSE}
 library(fastsae)
@@ -57,18 +57,22 @@ shrinkage. We use the `vardir` of `mys` as given here; see `?gvf_smooth` for the
 
 ## 2. Is there spatial structure?
 
-`spatial_test()` runs the tests before any spatial model is fitted: Moran's I on the
-direct estimates and on the regression residuals, the Anselin LM tests, and a likelihood
-ratio test of the Spatial Fay-Herriot model against the standard one. `create_weights()`
-builds `W` from polygons or coordinates; `mys_proxmat` is ready-made here.
+`spatial_test()` asks whether the area effects of the Fay-Herriot model are spatially
+correlated: it fits the standard and the Spatial Fay-Herriot model by ML and tests
+$\rho = 0$ with the likelihood ratio, which accounts for the sampling variances. With few
+areas, or with $\hat\rho$ at the bound of its range, `B` gives a parametric bootstrap
+p-value. It also shows how much the spatial model would change the estimates, in standard
+errors of the standard ones. `create_weights()` builds `W` from polygons or coordinates;
+`mys_proxmat` is ready-made here.
 
 ```{r spatial_test}
-spatial_test(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys, W = mys_proxmat)
+spatial_test(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys, W = mys_proxmat,
+             B = 200, seed = 1)
 ```
 
-Read the tests together, not one at a time. Here the likelihood ratio test is just
-significant, but the Moran's I of the residuals is negative and not significant, and the
-spatial model puts the autocorrelation at the boundary:
+A significant test is not the whole answer. Here both p-values are below 0.05, but the
+estimates move by a quarter of a standard error in the median domain, and the spatial
+model puts the autocorrelation at the boundary:
 
 ```{r sfh_boundary}
 fit_sfh_full <- eblup_sfh(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys,
@@ -79,9 +83,9 @@ fit_sfh_full$rho
 A SAR parameter of $\rho = -1$ is on the edge of its parameter space (see the NEWS file
 for how `eblup_sfh()` treats it), and it means negative, not positive, spatial
 dependence, which is not the "neighbours resemble each other" pattern that motivates a
-spatial model. On these data the evidence for a spatial effect is weak, and the
-decision below is to keep the standard model. On data with clear positive clustering the
-tests agree, and the spatial model is the choice.
+spatial model. On these data the spatial effect is negative and changes the estimates
+little, and the decision below is to keep the standard model. On data with clear positive
+clustering the spatial model is the choice.
 
 ## 3. Select the covariates
 
@@ -170,20 +174,25 @@ The weights should be the population shares of the domains. `mys$weight` is a *s
 share, used here only so that the example runs. With sample shares, the benchmark
 reproduces a figure that is not the population mean. The ratio, difference, optimal and
 logit methods differ in how they spread the adjustment and in what happens to the MSE (see
-`?benchmark_sae`); benchmarking also adds to the MSE of the adjusted estimates (the `mse_benchmarked`
-column of the result). If you want the constraint built into the fit, use
+`?benchmark_sae`); benchmarking also changes the MSE of the adjusted estimates: the result
+has their `mse_benchmarked` and `rse_benchmarked`, which `add_reliability_flags()` and
+`map_sae()` use for a benchmarked result. If you want the constraint built into the fit, use
 `self_benchmark = TRUE` in the model function instead.
+
+```{r benchmark_mse}
+head(bm[, c("domain", "benchmarked", "mse", "mse_benchmarked", "rse_benchmarked")])
+```
 
 ## 7. Report
 
-`map_sae()` draws choropleth maps of the estimate, its RSE or its reliability tier from an
-`sf` object, and `export_sae()` writes the estimates, the reliability flags and the
-benchmarked values to a spreadsheet:
+`add_reliability_flags()` adds the reliability tier of each estimate by its RSE, here of
+the benchmarked estimates, and `map_sae()` draws choropleth maps of the estimate, its RSE or
+its reliability tier from an `sf` object. The tables are data frames, ready for
+`write.csv()` or a spreadsheet package:
 
-```{r export, eval = requireNamespace("writexl", quietly = TRUE) || requireNamespace("openxlsx", quietly = TRUE)}
-out <- tempfile(fileext = ".xlsx")
-invisible(export_sae(fit_fh, file = out, benchmark = bm))
-file.exists(out)
+```{r flags_benchmarked}
+flags_bm <- add_reliability_flags(bm)
+table(flags_bm$reliability)
 ```
 
 ```{r map, eval = FALSE}

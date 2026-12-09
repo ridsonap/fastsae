@@ -48,7 +48,7 @@ flowchart TB
   subgraph POST["Fungsi pasca-estimasi (berlaku untuk semua objek 'fastsae')"]
     direction LR
     M["print / summary / coef / fitted / residuals / plot"] --- AP[autoplot] --- MAP[map_sae]
-    BS[benchmark_sae] --- DG[diagnose] --- STEP[step_sae] --- EXP["export_sae / add_reliability_flags"]
+    BS[benchmark_sae] --- DG[diagnose] --- STEP[step_sae] --- EXP["add_reliability_flags"]
   end
 
   API --> CHECK
@@ -92,10 +92,10 @@ File: `R/hb_area.R`. Fungsi ini memvalidasi input, menentukan engine, menyiapkan
 flowchart TD
   A["hb_area(formula, data, ...)"] --> B["A. match.arg untuk family / spatial / temporal / st_interaction<br/>leroux → generic1"]
   B --> C{"B. kombinasi yang tidak cocok?"}
-  C -->|ya| X1["cli_abort<br/>(slm + var_x, separable + rw1/rw2,<br/>domain-specific + rw2, slm + separable,<br/>sar + type3/4/separable, type3/4 tanpa CAR)"]
+  C -->|ya| X1["cli_abort<br/>(slm sudah dihapus, separable + rw1/rw2,<br/>domain-specific + rw2,<br/>sar + type3/4/separable, type3/4 tanpa CAR)"]
   C -->|tidak| D["C. skala prior: .default_prior_prec(.response_or_null())<br/>engine: .resolve_inla_engine()"]
   D --> E{"engine$name"}
-  E -->|"jax"| E1[".check_jax_model()<br/>(tanpa slm, tanpa rw2, wfq hanya Gaussian)"]
+  E -->|"jax"| E1[".check_jax_model()<br/>(tanpa rw2, wfq hanya Gaussian)"]
   E -->|"inla"| E2["extbeta / zib → abort (hanya JAX)<br/>.check_inla_link()<br/>nbinomial tanpa vardir → peringatan"]
   E1 --> F
   E2 --> F
@@ -136,7 +136,6 @@ Dukungan efek spasial, temporal dan interaksi:
 | `bym2`, `bym`, `besag` | model INLA yang sama pada `W_obj$graph` | ✓ (basis ICAR dari `.icar_spectral`) |
 | `leroux` (= `generic1`) | `generic1` dengan `Cmatrix` | ✓ (dikirim sebagai `"leroux"`) |
 | `sar` | efek laten `slm` tanpa kovariat | ✓ (`W_sar`) |
-| `slm` | `slm` dengan kovariat di `args.slm` | **tidak** |
 | temporal `rw1`, `ar1`, `iid` | `f(time_id)` | ✓ |
 | temporal `rw2` | ✓ | **tidak** |
 | `st_interaction` | `domain-specific`, `separable`, `type1`–`type4` (`.st_generic0`, `besagproper2`, suku ber-group) | ditangani di model Python |
@@ -149,7 +148,7 @@ File: `R/hb_area.R` (worker) dan `R/inla_utils.R` (fungsi bantu).
 flowchart TD
   A[".fit_inla_area()"] --> B["batas thread (CRAN / test)<br/>kolom indeks ..domain_id.., ..time_id.."]
   B --> C["bagian tetap: kovariat dikurangi me$cov"]
-  C --> D["1. suku spasial: iid / bym2 / bym / besag / generic1 / slm(sar) / slm"]
+  C --> D["1. suku spasial: iid / bym2 / bym / besag / generic1 / slm(sar)"]
   D --> E["2. suku temporal dan ruang-waktu<br/>.st_generic0() untuk tipe Knorr-Held, .n_hyper_st()"]
   E --> F["3. galat pengukuran: .me_inla_terms() → f(.., model = 'mec')"]
   F --> G["kontrol: compute (DIC/WAIC/config), predictor (link)<br/>mode classic untuk Gaussian, Leroux, SLM dan model galat pengukuran<br/>prior half-normal (.half_normal_prec / .half_normal_size)"]
@@ -324,21 +323,20 @@ flowchart LR
 
 | Fungsi | File | Membaca | Fungsi internal utama |
 |----|----|----|----|
-| `print`, `summary`, `coef`, `fitted`, `residuals`, `plot` | `R/methods.R` | `.sae_table`, `estcoef` | `.model_type_label`, `.convergence_detail`, `.bench_label`, `.print_measurement_error`; `plot` → `map_sae` bila ada geometri |
+| `print`, `summary`, `coef`, `fitted`, `residuals`, `plot` | `R/methods.R` | `.sae_table`, `estcoef` | `.model_type_label`, `.convergence_detail`, `.bench_label`, `.print_measurement_error`; `plot` → `autoplot` (peta hanya lewat `map_sae`) |
 | `autoplot` | `R/autoplot.R` | `.sae_table` | `.autoplot_estimates/_mse/_rse/_scatter_single/_mcmc/_divergence`; `autoplot.list` untuk beberapa model |
-| `map_sae` | `R/map_sae.R` | `.sae_table` + `sf` | `.extract_model_data_for_map` → `.match_spatial_keys` → `.merge_model_with_sf` → `.generate_sae_map`; `.map_two_models` |
-| `benchmark_sae` | `R/benchmark.R` | estimasi, MSE | `.benchmark_worker`; `.mse_operator` (matriks MSE penuh, tarikan INLA untuk HB) |
+| `map_sae` | `R/map_sae.R` | `.sae_table` + `sf` | `.extract_model_data_for_map` → `.match_spatial_keys` → `.merge_model_with_sf` → `.generate_sae_map`; satu model, atau hasil `benchmark_sae` lewat `map_sae.default` (estimasi `benchmarked`, `rse_benchmarked`) |
+| `benchmark_sae` | `R/benchmark.R` | estimasi, MSE | `.benchmark_worker`; `.mse_operator` (matriks MSE penuh, tarikan INLA untuk HB); kolom `mse_benchmarked` dan `rse_benchmarked` |
 | `diagnose` | `R/diagnose.R` | estimasi, estimasi langsung, `fit` | PIT teracak (`.randomized_pit`, `.mixed_predictive` untuk INLA), kalibrasi Brown dkk.; `print` memanggil `spatial_test` |
 | `step_sae` | `R/step_sae.R` | `object$call` | mengevaluasi ulang call dengan setiap formula kandidat; `.sae_criterion` (EBLUP: AIC/BIC/KIC; HB: LCPO/WAIC/DIC) |
-| `export_sae` | `R/export_sae.R` | `.sae_table` | `.build_estimates_sheet`, `.build_model_summary_sheet` (writexl atau openxlsx lewat `.has_pkg`) |
-| `add_reliability_flags` | `R/export_sae.R` | `.sae_table` | `.reliability_tier` (tingkat keandalan RSE BPS 25%/50%) |
+| `add_reliability_flags` | `R/reliability.R` | `.sae_table` | `.reliability_tier` (tingkat keandalan RSE BPS 25%/50%); untuk hasil `benchmark_sae` memakai `benchmarked` dan `mse_benchmarked` |
 
 ## 10. Fungsi bantu input dan data
 
 | Fungsi | File | Catatan |
 |----|----|----|
-| `create_weights` | `R/create_weights.R` | poligon `sf` → pembobot persinggungan (queen/rook), knn, jarak, idw; blok baris untuk memori (`.row_blocks`, `.dist_rows`) |
-| `spatial_test` | `R/spatial_test.R` | uji Moran / LM; di dalamnya mengestimasi `eblup_fh` dan `eblup_sfh` |
+| `create_weights` | `R/create_weights.R` | poligon `sf` → pembobot persinggungan (queen/rook), knn, jarak; style hanya `W` dan `B`; koordinat lon/lat → jarak great-circle (`.gc_dist_rows`, rumus spdep); blok baris untuk memori (`.row_blocks`, `.dist_rows`) |
+| `spatial_test` | `R/spatial_test.R` | uji rasio likelihood rho = 0 antara `eblup_fh` dan `eblup_sfh` (ML), bootstrap parametrik opsional (`B`), dampak pada estimasi, Moran's I residual FH terstandar (`.moran_test`); `vardir` wajib |
 | `gvf_smooth` | `R/gvf.R` | generalized variance function untuk `vardir` |
 | `effective_trials` | `R/effective_trials.R` | ukuran sampel efektif `n_d / deff_d` untuk model binomial |
 | `sim_area_data`, `sim_series_data` | `R/sim_area_data.R`, `R/sim_series_data.R` | simulator; memakai `sim_spatial_weights` (internal) dan `.local_seed` |
@@ -375,7 +373,7 @@ flowchart LR
 | `hb_twofold` | `test_hb_twofold.R`, `test_hb_twofold_engine.R` |
 | EBLUP | `test_eblup_fh.R`, `test_log_fh.R`, `test_eblup_sfh.R`, `test_pbmse_sfh.R`, `test_npbmse_sfh.R`, `test_eblup_stfh.R`, `test_stfh_analytical_mse.R`, `test_pbmse_stfh.R`, `test-eblup_stfh_unsampled.R`, `test_eblup_twofold.R`, `test_eblup_twofold_area.R`, `test_eblup_bhf.R` |
 | Benchmarking | `test_self_benchmark.R`, `test_benchmark.R`, `test_benchmark_hierarchical.R` |
-| Pasca-estimasi | `test_methods.R`, `test_plot.R`, `test_map_sae.R`, `test_diagnose.R`, `test_step_sae.R`, `test_export_sae.R` |
+| Pasca-estimasi | `test_methods.R`, `test_plot.R`, `test_map_sae.R`, `test_diagnose.R`, `test_step_sae.R`, `test_reliability.R` |
 | Fungsi bantu | `test_utils.R`, `test_input_checks.R`, `test_create_weights.R`, `test_spatial_test.R`, `test_gvf.R`, `test_effective_trials.R`, `test_sim_data.R`, `test_sim_series.R`, `test_coverage_gaps.R` |
 
 Helper: `helper-simulate_safe_sfh.R` (data SFH tanpa rho di batas ruang parameter), `helper-car-weights.R`, `helper-loglik.R`, `helper-mcmc.R`, `helper-measurement-error.R`, `helper-stfh-dense.R`, `helper-mse-matrix.R` (`.mse_matrix()`: matriks MSE padat dari `.mse_operator()`, hanya untuk test).

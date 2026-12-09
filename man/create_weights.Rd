@@ -6,11 +6,11 @@
 \usage{
 create_weights(
   data,
-  method = c("queen", "rook", "knn", "distance", "idw"),
-  style = c("W", "B", "C", "U", "minmax"),
+  method = c("queen", "rook", "knn", "distance"),
+  style = c("W", "B"),
   k = 4,
   d_max = NULL,
-  alpha = 1,
+  longlat = NULL,
   island_fallback = TRUE,
   k_fallback = 1,
   domain = NULL
@@ -18,8 +18,8 @@ create_weights(
 }
 \arguments{
 \item{data}{An \code{sf} polygon or point object, a numeric matrix or data frame of
-2D coordinates (with columns \code{x}/\code{y} or longitude/latitude), or an \code{spdep}
-\code{nb} or \code{listw} object.}
+2D coordinates (with columns \code{x}/\code{y} or \code{lon}/\code{lat}), or an
+\code{spdep} \code{nb} or \code{listw} object.}
 
 \item{method}{Character string specifying the spatial weight method:
 \itemize{
@@ -27,24 +27,27 @@ create_weights(
   \item \code{"rook"}: Rook contiguity (sharing a common linear boundary edge).
   \item \code{"knn"}: \eqn{k}-nearest neighbors based on centroid/point distances.
   \item \code{"distance"}: Distance band where domains within \code{d_max} are neighbors.
-  \item \code{"idw"}: Inverse distance weighting \eqn{w_{ij} = 1 / d_{ij}^\alpha}.
 }}
 
 \item{style}{Character string specifying the normalization style:
 \itemize{
-  \item \code{"W"}: Row-standardized (row sums equal 1, default for SAR/SFH models).
-  \item \code{"B"}: Binary adjacency (0/1 values, standard for INLA BYM2/Besag models).
-  \item \code{"C"}: Globally standardized.
-  \item \code{"U"}: Equal weighting (\eqn{1 / m}).
-  \item \code{"minmax"}: Min-max spectral normalization (divided by largest eigenvalue).
+  \item \code{"W"}: Row-standardized (row sums equal 1), as the SAR models expect.
+  \item \code{"B"}: Binary adjacency (0/1 values), the graph of the CAR models.
 }}
 
 \item{k}{Integer. Number of nearest neighbors when \code{method = "knn"} (default is 4).}
 
-\item{d_max}{Numeric. Distance threshold when \code{method = "distance"}. If \code{NULL},
+\item{d_max}{Numeric. Distance threshold when \code{method = "distance"}, in the units of
+the coordinates (kilometres for longitude/latitude, see \code{longlat}). If \code{NULL},
 it is automatically set to the minimum distance ensuring no disconnected domains.}
 
-\item{alpha}{Numeric. Distance decay power for \code{method = "idw"} (default is 1).}
+\item{longlat}{Logical or \code{NULL}. For coordinates given as a matrix or data frame:
+\code{TRUE} reads the two columns as longitude and latitude in degrees and uses
+great-circle distances in kilometres (as \code{spdep::knearneigh(longlat = TRUE)});
+\code{FALSE} uses planar Euclidean distances. \code{NULL} (default) is \code{TRUE} when
+the columns are named \code{lon}/\code{long}/\code{longitude} and
+\code{lat}/\code{latitude}, whatever their order. For \code{sf} input the distances
+follow its coordinate reference system (great-circle for geographic coordinates).}
 
 \item{island_fallback}{Logical. If \code{TRUE} (default), disconnected domains or islands
 with zero contiguous neighbors are automatically connected to their nearest neighbor(s)
@@ -64,9 +67,13 @@ A square numeric matrix of class \code{c("fastsae_weights", "matrix")} of dimens
 \description{
 Constructs spatial proximity, contiguity, and weight matrices (\eqn{\mathbf{W}})
 from spatial data (\code{sf} polygon or point objects, coordinate matrices, or neighbor lists).
-Supports Queen and Rook contiguity, \eqn{k}-nearest neighbors (\eqn{k}-NN),
-distance bands, and inverse distance weighting (IDW), with automatic fallback
-handling for isolated islands and disconnected domains.
+Supports Queen and Rook contiguity, \eqn{k}-nearest neighbors (\eqn{k}-NN) and
+distance bands, with automatic fallback handling for isolated islands and disconnected
+domains. The two styles are the inputs of the spatial models: row-standardised weights
+for the SAR models (\code{\link{eblup_sfh}}, \code{\link{eblup_stfh}},
+\code{hb_area(spatial = "sar")}) and the binary neighbourhood graph of the CAR models of
+\code{\link{hb_area}} (\code{"besag"}, \code{"bym2"}, \code{"leroux"}), which use only
+the pattern \code{W > 0}.
 }
 \details{
 When working with real administrative boundaries (such as Indonesian provinces, regencies,

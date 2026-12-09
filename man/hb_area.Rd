@@ -11,7 +11,7 @@ hb_area(
   time = NULL,
   family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta",
     "zib"),
-  spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar", "slm"),
+  spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar"),
   temporal = c("none", "rw1", "rw2", "ar1", "iid"),
   st_interaction = c("none", "domain-specific", "separable", "type1", "type2", "type3",
     "type4"),
@@ -164,11 +164,6 @@ Options:
     With INLA it is the \code{"slm"} latent model with a zero covariate matrix, so that
     only \eqn{\epsilon} is filtered. Not combinable with the \code{"type3"},
     \code{"type4"} and \code{"separable"} interactions, which are CAR fields.
-  \item \code{"slm"}: Spatial lag model, \eqn{\eta = (I - \rho W)^{-1}(X\beta + \epsilon)}
-    (INLA \code{"slm"}). Note that the covariates are spatially filtered too, so this
-    is \emph{not} the Bayesian counterpart of \code{\link{eblup_sfh}}, whose SAR
-    structure applies to the random effect only: \eqn{X\beta + (I - \rho W)^{-1}\epsilon}.
-    Use \code{"sar"} for that model.
 }}
 
 \item{temporal}{Character string specifying the temporal random effect structure:
@@ -223,7 +218,7 @@ The CAR models (\code{"besag"}, \code{"bym"}, \code{"bym2"}, \code{"leroux"}) us
 neighbourhood pattern \code{W > 0}, not the weights: give a neighbourhood graph (for
 example \code{create_weights(method = "queen")} or \code{"knn"}). A dense matrix such as
 distance-decay weights becomes a nearly complete graph and gives a warning. \code{"sar"}
-and \code{"slm"} use the weights, row-standardised (as \code{\link{eblup_sfh}} expects).}
+uses the weights, row-standardised (as \code{\link{eblup_sfh}} expects).}
 
 \item{vardir}{Vector, column name, or formula specifying the sampling variances of the
 direct estimator (for \code{family = "gaussian"}, \code{"beta"}, \code{"gamma"} or
@@ -381,7 +376,7 @@ with either. Feature support:
 \tabular{lcc}{
   \strong{Feature} \tab \strong{inla} \tab \strong{jax} \cr
   Families \tab all but \code{"extbeta"} and \code{"zib"} \tab all eight \cr
-  \code{spatial} \tab all \tab all but \code{"slm"} \cr
+  \code{spatial} \tab all \tab all \cr
   \code{temporal} \tab all \tab all but \code{"rw2"} \cr
   \code{st_interaction} \tab all \tab all \cr
   Self-benchmarking \tab posterior, wfq \tab posterior; wfq (gaussian) \cr
@@ -451,8 +446,7 @@ The coefficients of these covariates get the prior of the other coefficients (wi
 \code{control.fixed}, \eqn{N(0, 1000)} by default; \code{prior_beta} of
 \code{jax_engine()}). A variance of 0 marks a value without error. Rows of the same domain
 with the same observed value and variance share one true value (an estimate used in several
-periods); every other row has its own. Not available with \code{spatial = "slm"}, whose
-latent effect contains the covariates.
+periods); every other row has its own.
 
 In a simulation with 60 areas (10 without a direct estimate) and 100 replicates per scenario
 (moderate and heavy errors, skewed true values, and a mix of exact and very noisy

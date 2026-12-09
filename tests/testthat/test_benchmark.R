@@ -222,17 +222,6 @@ test_that("benchmark covers all validation, targets, and methods branches", {
   p_12 <- autoplot(bm_12)
   expect_s3_class(p_12, "ggplot")
 
-  # 13. plot with sf_geom
-  if (requireNamespace("sf", quietly = TRUE)) {
-    grid_sf <- sf::st_make_grid(
-      sf::st_polygon(list(matrix(c(0, 0, 6, 0, 6, 7, 0, 7, 0, 0), ncol = 2, byrow = TRUE))),
-      cellsize = c(1, 1),
-      what = "polygons"
-    )[seq_len(nrow(mys))]
-    mys_sf <- sf::st_sf(area = mys$area, geometry = grid_sf)
-    p_sf <- plot(bm_col_wt, sf_geom = mys_sf)
-    expect_s3_class(p_sf, "ggplot")
-  }
 })
 
 
@@ -305,4 +294,37 @@ test_that("hierarchical total benchmarking without group targets works on the to
   expect_equal(unname(s1$original_group_estimate), c(1 * 10 + 2 * 20, 3 * 30 + 4 * 40))
   # the original national total is 300, so ratio benchmarking scales by 1.1
   expect_equal(bm$benchmarked, y * 1.1)
+})
+
+test_that("the MSE of the benchmarked estimates reaches the RSE, the reliability flags and maps", {
+  data(mys, package = "fastsae")
+  fit <- eblup_fh(y ~ x1 + x2, vardir = "vardir", data = mys, print_result = FALSE)
+  bm <- benchmark_sae(fit, target = 6.5, method = "ratio")
+  expect_equal(bm$rse_benchmarked, sqrt(bm$mse_benchmarked) / abs(bm$benchmarked) * 100)
+
+  fl <- add_reliability_flags(bm)
+  expect_equal(fl$rse_benchmarked, bm$rse_benchmarked)
+  expect_equal(fl$reliability, .reliability_tier(bm$rse_benchmarked))
+  # classes use the benchmarked estimate and its MSE
+  fc <- add_reliability_flags(bm, classes = 6.5)
+  s <- sqrt(bm$mse_benchmarked)
+  p_hi <- 1 - pnorm((6.5 - bm$benchmarked) / s)
+  expect_equal(fc$p_class, ifelse(bm$benchmarked >= 6.5, p_hi, 1 - p_hi))
+
+  # without an MSE (a plain vector of predictions) there is no RSE to flag
+  bm0 <- benchmark_sae(fit$df_eblup$eblup, target = 6.5)
+  expect_false("rse_benchmarked" %in% names(bm0))
+  expect_error(add_reliability_flags(bm0), "needs the MSE")
+
+  skip_if_not_installed("sf")
+  grid_sf <- sf::st_make_grid(
+    sf::st_polygon(list(matrix(c(0, 0, 6, 0, 6, 7, 0, 7, 0, 0), ncol = 2, byrow = TRUE))),
+    cellsize = c(1, 1),
+    what = "polygons"
+  )[seq_len(nrow(mys))]
+  mys_sf <- sf::st_sf(area_id = bm$domain, geometry = grid_sf)
+  p <- map_sae(bm, sf_geom = mys_sf, key = "area_id", type = "rse")
+  expect_equal(p$data$plot_val[match(bm$domain, p$data$area_id)], bm$rse_benchmarked)
+  p_est <- map_sae(bm, sf_geom = mys_sf, key = "area_id")
+  expect_equal(p_est$data$plot_val[match(bm$domain, p_est$data$area_id)], bm$benchmarked)
 })

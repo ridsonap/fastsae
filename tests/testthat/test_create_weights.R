@@ -23,11 +23,11 @@ test_that("create_weights works correctly with coordinate matrix", {
   expect_s3_class(W_dist, "fastsae_weights")
   expect_true(all(rowSums(W_dist) > 0))
 
-  # 4. IDW method
-  W_idw <- create_weights(coords, method = "idw", alpha = 1, style = "W")
-  expect_s3_class(W_idw, "fastsae_weights")
-  expect_equal(unname(rowSums(W_idw)), rep(1, 20), tolerance = 1e-7)
-  expect_equal(as.numeric(diag(W_idw)), rep(0, 20))
+  # 4. Only the styles and methods of the spatial models are offered
+  expect_error(create_weights(coords, method = "idw"), "should be one of")
+  expect_error(create_weights(coords, style = "C"), "should be one of")
+  expect_error(create_weights(coords, longlat = NA), "must be")
+  expect_error(create_weights(coords * 1000, longlat = TRUE), "degrees")
 
   # 5. S3 methods print and summary
   expect_message(print(W_knn), "Spatial Weights Matrix")
@@ -172,11 +172,6 @@ test_that("block-wise distances (several row blocks) match a dense computation",
   dmax <- max(apply(Dm, 1, min)) * 1.001
   expect_equal(attr(w, "d_max"), dmax)
   expect_equal(strip(w), (Dm <= dmax) * 1)
-
-  # inverse distance, globally standardised
-  w <- suppressMessages(create_weights(co, method = "idw", style = "C"))
-  R <- 1 / Dm
-  expect_equal(strip(w), n / sum(R) * R, tolerance = 1e-12)
 })
 
 test_that("coordinate columns are matched case-insensitively (e.g. X/Y from sf::st_coordinates)", {
@@ -185,4 +180,24 @@ test_that("coordinate columns are matched case-insensitively (e.g. X/Y from sf::
   w_upper <- create_weights(co, method = "knn", k = 2)
   w_lower <- create_weights(cbind(x = co[, "X"], y = co[, "Y"]), method = "knn", k = 2)
   expect_equal(unclass(w_upper)[, ], unclass(w_lower)[, ])
+})
+
+test_that("coordinates named lon/lat use great-circle distances, as spdep with longlat = TRUE", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("spdep")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  xy <- suppressWarnings(sf::st_coordinates(sf::st_centroid(sf::st_geometry(sf::st_transform(nc, 4326)))))
+  ll <- data.frame(lat = xy[, 2], lon = xy[, 1]) # latitude first on purpose
+  W <- create_weights(ll, method = "knn", k = 4, style = "B")
+  nb <- spdep::knearneigh(xy, k = 4, longlat = TRUE)$nn
+  ref <- matrix(0, nrow(xy), nrow(xy))
+  ref[cbind(rep(seq_len(nrow(xy)), 4), as.vector(nb))] <- 1
+  expect_equal(unclass(W)[seq_len(nrow(xy)), ], ref, ignore_attr = TRUE)
+  # distance band in km
+  W_d <- create_weights(ll, method = "distance", d_max = 50, style = "B")
+  d_ref <- spdep::nbdists(spdep::dnearneigh(xy, 0, 50, longlat = TRUE), xy, longlat = TRUE)
+  expect_equal(unname(rowSums(W_d)), lengths(lapply(d_ref, function(v) v[v > 0])))
+  # unnamed columns stay planar unless longlat = TRUE
+  W_ll <- create_weights(unname(xy), method = "knn", k = 4, style = "B", longlat = TRUE)
+  expect_equal(unclass(W_ll), unclass(W), ignore_attr = TRUE)
 })

@@ -23,7 +23,7 @@ output:
     toc: no
 bibliography: fastsae.bib
 abstract: >
-  Small area estimation (SAE) combines survey data with auxiliary information to estimate parameters of domains whose samples are too small for direct estimation. We present fastsae, an R package that brings the main area-level and unit-level models of official statistics together in one interface. The frequentist part fits the Fay-Herriot model, its spatial and spatio-temporal extensions, the Battese-Harter-Fuller unit-level model and the two-fold sub-area level model, with analytical and bootstrap mean squared errors, in compiled code that never forms a dense inverse of the marginal covariance matrix. The hierarchical Bayes part fits area-level models with Gaussian, beta, gamma, binomial, Poisson and negative binomial likelihoods, and unit-level and two-fold models with Gaussian, binomial and Poisson likelihoods, with spatial, temporal and space-time random effects, by integrated nested Laplace approximations or, through the same call, by Hamiltonian Monte Carlo in JAX. For beta, gamma and negative binomial data the dispersion of each area is fixed by the design-based sampling variance of its direct estimate, and the default priors were chosen by simulation and are documented. Further functions benchmark estimates to published totals at one or two levels, classify them by relative standard error, select covariates, and produce maps and spreadsheet exports. We describe the methods and their implementation, check the estimates against the packages sae and emdi, compare runtimes with sae, emdi and tipsae, report a design-based simulation, and illustrate a complete workflow with poverty rates of the health districts of Emilia-Romagna.
+  Small area estimation (SAE) combines survey data with auxiliary information to estimate parameters of domains whose samples are too small for direct estimation. We present fastsae, an R package that brings the main area-level and unit-level models of official statistics together in one interface. The frequentist part fits the Fay-Herriot model, its spatial and spatio-temporal extensions, the Battese-Harter-Fuller unit-level model and the two-fold sub-area level model, with analytical and bootstrap mean squared errors, in compiled code that never forms a dense inverse of the marginal covariance matrix. The hierarchical Bayes part fits area-level models with Gaussian, beta, gamma, binomial, Poisson and negative binomial likelihoods, and unit-level and two-fold models with Gaussian, binomial and Poisson likelihoods, with spatial, temporal and space-time random effects, by integrated nested Laplace approximations or, through the same call, by Hamiltonian Monte Carlo in JAX. For beta, gamma and negative binomial data the dispersion of each area is fixed by the design-based sampling variance of its direct estimate, and the default priors were chosen by simulation and are documented. Further functions benchmark estimates to published totals at one or two levels, classify them by relative standard error, select covariates, and produce maps. We describe the methods and their implementation, check the estimates against the packages sae and emdi, compare runtimes with sae, emdi and tipsae, report a design-based simulation, and illustrate a complete workflow with poverty rates of the health districts of Emilia-Romagna.
 draft: false
 package:
   - fastsae
@@ -129,9 +129,9 @@ cmp <- rbind(
   "Spatial / spatio-temporal EBLUP" = c("SAR / SAR + AR(1)", "SAR / SAR + AR(1)", "SAR / --", "--", "--", "--", "--"),
   "Unit-level model" = c("EBLUP, HB", "EBLUP, EB", "EBLUP, EBP", "EBLUP, HB", "--", "HB", "HB"),
   "HB likelihoods" = c("Gaussian, beta, gamma, binomial, Poisson, neg. binomial", "--", "--", "Gaussian", "beta, flexible beta, 0/1-inflated beta, ext. beta", "Gaussian, binomial, multinomial, Poisson, neg. binomial, gamma", "Gaussian, binomial, beta-binomial"),
-  "HB spatial effects" = c("ICAR, BYM, BYM2, Leroux, SAR, SLM", "--", "--", "--", "ICAR", "ICAR, BYM2, Leroux", "ICAR, BYM2"),
+  "HB spatial effects" = c("ICAR, BYM, BYM2, Leroux, SAR", "--", "--", "--", "ICAR", "ICAR, BYM2, Leroux", "ICAR, BYM2"),
   "Benchmarking" = c("ratio, difference, MSE-weighted, logit; one or two levels", "--", "raking, ratio, MSE-adjusted; one total", "linear constraints", "raking, ratio, double", "--", "national totals"),
-  "Maps / export" = c("yes / spreadsheet", "-- / --", "yes / spreadsheet", "-- / --", "yes / CSV", "-- / --", "yes / --"),
+  "Maps / export" = c("yes / --", "-- / --", "yes / spreadsheet", "-- / --", "yes / CSV", "-- / --", "yes / --"),
   "Compiled code" = c("C++ (OpenMP)", "--", "--", "--", "Stan", "C++", "--")
 )
 colnames(cmp) <- pkgs
@@ -147,7 +147,7 @@ rj_table(cmp, caption = "Small area estimation packages for R. EBLUP: empirical 
 
 1. Compiled implementations of the Fay-Herriot, spatial, spatio-temporal, unit-level and two-fold models with analytical and bootstrap MSEs that never form a dense inverse of the marginal covariance matrix, and run the bootstrap in parallel with results that do not depend on the number of threads.
 2. One HB interface, `hb_area()`, `hb_unit()` and `hb_twofold()`, for six likelihoods at the area level and three at the unit and sub-area levels, with spatial, temporal and space-time effects, fitted by INLA [@rue2009approximate] or by the No-U-Turn sampler of NumPyro [@hoffman2014no; @phan2019composable] through interchangeable engine objects. For beta, gamma and negative binomial data the dispersion of each area is fixed by the sampling variance of its direct estimate, and the default priors are documented together with the simulations that led to them.
-3. Post-estimation functions for benchmarking at one or two levels, reliability classification, model comparison, maps and export, which accept the output of every model.
+3. Post-estimation functions for benchmarking at one or two levels, reliability classification, covariate selection and maps, which accept the output of every model.
 
 The remainder of the paper describes the [methods](#sec:methods) and their [implementation](#sec:design), reports [benchmarks and a design-based simulation](#sec:simulations), and illustrates a [complete workflow](#sec:applications).
 
@@ -257,7 +257,7 @@ Small area estimates $\hat{\theta}_d$ are often required to agree with direct es
 \end{equation}
 - a shift $\alpha_g$ on the logit scale, $\sum_{d \in g}\tilde{w}_d\,\mathrm{logit}^{-1}\{\mathrm{logit}(\hat{\theta}_d) + \alpha_g\} = T_g$, solved by one-dimensional root finding, which keeps proportions inside $(0, 1)$.
 
-With a national target $T$ as well, the group targets are first adjusted so that their weighted mean equals $T$, and the areas are then benchmarked to the adjusted group targets. `benchmark_sae()` also returns a first-order approximation of the MSE of the benchmarked estimates, which uses the covariances between the area prediction errors of the fitted model. The area-level and two-fold EBLUP functions and `hb_area()` can also benchmark within the fit (argument `self_benchmark`): the EBLUP functions with the augmented model of @wang2008small, and `hb_area()` by adjusting every posterior draw, so that the intervals refer to the benchmarked estimates.
+With a national target $T$ as well, the group targets are first adjusted so that their weighted mean equals $T$, and the areas are then benchmarked to the adjusted group targets. `benchmark_sae()` also returns a first-order approximation of the MSE of the benchmarked estimates, which uses the covariances between the area prediction errors of the fitted model; the reliability tiers and maps of a benchmarked result use this MSE. The area-level and two-fold EBLUP functions and `hb_area()` can also benchmark within the fit (argument `self_benchmark`): the EBLUP functions with the augmented model of @wang2008small, and `hb_area()` by adjusting every posterior draw, so that the intervals refer to the benchmarked estimates.
 
 ## Reliability classification {#sec:methods-reliability}
 
@@ -267,14 +267,14 @@ Statistical offices publish small area estimates by tiers of their relative stan
 
 Table \@ref(tab:functions) lists the main functions. All model functions return objects of class `"fastsae"`, with the estimates, sampling variances, MSEs or posterior summaries and relative standard errors of all areas in one data frame, sampled or not, so the post-estimation functions accept every model. `diagnose()` computes the goodness-of-fit and bias diagnostics of @brown2001evaluation and residual checks, and `step_sae()` selects covariates by stepwise search, with the information criteria of @marhuenda2014information for EBLUP models and the logarithmic conditional predictive ordinate, WAIC or DIC for HB models. The frequentist functions call C++ code [\CRANpkg{Rcpp}, @eddelbuettel2011rcpp; \CRANpkg{RcppArmadillo}, @eddelbuettel2014rcpparmadillo; \CRANpkg{RcppEigen}] that never forms a dense inverse of the marginal covariance matrix. The spatial model works with sparse Cholesky factors of $(\boldsymbol{I} - \rho\boldsymbol{W})^\top(\boldsymbol{I} - \rho\boldsymbol{W})$ and of $(\boldsymbol{I} - \rho\boldsymbol{W})^\top(\boldsymbol{I} - \rho\boldsymbol{W}) + \sigma_u^2\boldsymbol{\Psi}^{-1}$ through the Woodbury identity; the spatio-temporal and two-fold models compute REML scores, Fisher information and the analytical MSE from $T \times T$, $D \times D$ and low-rank blocks; and the unit-level model works with area-level sufficient statistics, profiling $\boldsymbol{\beta}$ and $\sigma_e^2$ out of the (restricted) likelihood. Bootstrap replicates run in parallel with OpenMP; their random numbers are drawn beforehand from R's generator, so the results depend on the seed but not on the number of threads.
 
-The HB functions translate formulas, adjacency information and sampling variances into a model and pass it to an engine object. `inla_engine()` (the default) holds the INLA strategy, the priors and further arguments of `INLA::inla()`; `jax_engine()` holds the device (CPU or GPU), the number of chains and draws and the sampler settings, and runs NumPyro through \CRANpkg{reticulate}. Both engines return the same object, so `print()`, `summary()`, `plot()`, `coef()`, `fitted()` and the post-estimation functions do not depend on how a model was estimated. INLA is not on CRAN and Python is optional, so both are suggested dependencies, as are \CRANpkg{sf} for maps and a spreadsheet writer for export; the frequentist and post-estimation functions need neither INLA nor Python.
+The HB functions translate formulas, adjacency information and sampling variances into a model and pass it to an engine object. `inla_engine()` (the default) holds the INLA strategy, the priors and further arguments of `INLA::inla()`; `jax_engine()` holds the device (CPU or GPU), the number of chains and draws and the sampler settings, and runs NumPyro through \CRANpkg{reticulate}. Both engines return the same object, so `print()`, `summary()`, `plot()`, `coef()`, `fitted()` and the post-estimation functions do not depend on how a model was estimated. INLA is not on CRAN and Python is optional, so both are suggested dependencies, as is \CRANpkg{sf} for maps; the frequentist and post-estimation functions need neither INLA nor Python.
 
 ```{r functions}
 fns <- data.frame(
   Function = c("eblup\\_fh(), eblup\\_sfh(), eblup\\_stfh()", "eblup\\_bhf(), eblup\\_twofold()",
                "hb\\_area()", "hb\\_unit(), hb\\_twofold()", "inla\\_engine(), jax\\_engine()",
                "benchmark\\_sae()", "add\\_reliability\\_flags()", "step\\_sae()",
-               "diagnose(), autoplot()", "map\\_sae(), export\\_sae()"),
+               "diagnose(), autoplot()", "map\\_sae()"),
   Purpose = c("Fay-Herriot, spatial and spatio-temporal EBLUP with analytical or bootstrap MSE",
               "Unit-level and two-fold EBLUP",
               "Area-level HB models: six likelihoods, spatial, temporal and space-time effects",
@@ -284,7 +284,7 @@ fns <- data.frame(
               "Reliability tiers by relative standard error",
               "Stepwise covariate selection",
               "Model diagnostics and plots",
-              "Choropleth maps; spreadsheet export")
+              "Choropleth maps")
 )
 rj_table(fns, caption = "Main functions of fastsae.") |>
   kableExtra::column_spec(1, width = "5.5cm") |>
@@ -487,7 +487,7 @@ bm <- benchmark_sae(fit_beta, target = prov_target, group = emilia_cs$prov,
 head(bm[, c("domain", "group", "original", "benchmarked")], 4)
 ```
 
-Finally, the estimates are classified by their RSE, mapped (Figure \@ref(fig:map)), and exported to a spreadsheet with `export_sae()`:
+Finally, the estimates are classified by their RSE and mapped (Figure \@ref(fig:map)):
 
 ```{r reliability, echo = TRUE}
 as.data.frame(table(tier = add_reliability_flags(fit_beta)$reliability))

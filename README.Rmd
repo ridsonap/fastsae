@@ -31,7 +31,7 @@ editor_options:
 - ⚡ **Fast**: compiled Fisher scoring for the EBLUP models and INLA for the Bayesian models; the spatial Fay-Herriot model with analytical MSE for 1,000 domains takes well under a second.
 - 🎯 **Validated against reference packages**: on the same data, the Fay-Herriot, spatial, spatio-temporal and unit-level EBLUPs, variance components and analytical MSEs agree with `sae` to about $10^{-14}$ (unit level: $10^{-9}$). The two deliberate differences are documented: a spatial correlation $\hat\rho$ on the boundary is treated as fixed in the MSE, and ML fits of the spatial model use the ML information.
 - 🗺️ **Unsampled domains**: areas, sub-areas and periods without a direct estimate (`y = NA`) stay in the model and are predicted, with their MSE.
-- 🔀 **Unified interface**: one result class for all models, with `summary`, `coef`, `fitted`, `residuals`, `autoplot`, `diagnose`, `benchmark_sae`, `map_sae` and `export_sae`.
+- 🔀 **Unified interface**: one result class for all models, with `summary`, `coef`, `fitted`, `residuals`, `autoplot`, `diagnose`, `benchmark_sae`, `add_reliability_flags` and `map_sae`.
 - 🧵 **Multi-threaded bootstrap**: OpenMP parametric and non-parametric bootstrap MSE, with results that do not depend on the number of threads.
 - 🧮 **Spatial and temporal effects**: SAR (EBLUP and HB), Besag ICAR, BYM, BYM2, Leroux, spatial lag, RW1, RW2, AR(1) and space-time interactions.
 - 💾 **Sparse and structured linear algebra**: no dense inverse of the $D \times D$ (or $DT \times DT$) covariance matrix.

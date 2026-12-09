@@ -50,7 +50,7 @@ reproduces the `sae` estimates where both use the same method.
   their MSE.
 - 🔀 **Unified interface**: one result class for all models, with
   `summary`, `coef`, `fitted`, `residuals`, `autoplot`, `diagnose`,
-  `benchmark_sae`, `map_sae` and `export_sae`.
+  `benchmark_sae`, `add_reliability_flags` and `map_sae`.
 - 🧵 **Multi-threaded bootstrap**: OpenMP parametric and non-parametric
   bootstrap MSE, with results that do not depend on the number of
   threads.

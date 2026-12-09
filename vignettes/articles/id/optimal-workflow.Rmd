@@ -27,7 +27,7 @@ sampel), sehingga semua keluaran di bawah berasal dari pemanggilan fungsi yang s
 | 4 | Model mana yang dipilih? | `eblup_fh()`, `eblup_sfh()`, `autoplot()` |
 | 5 | Apakah modelnya memadai? | `diagnose()`, `autoplot()` |
 | 6 | Apakah estimasinya konsisten dengan total yang dipublikasikan? | `benchmark_sae()` |
-| 7 | Bagaimana hasilnya dilaporkan? | `map_sae()`, `export_sae()` |
+| 7 | Bagaimana hasilnya dilaporkan? | `add_reliability_flags()`, `map_sae()` |
 
 ```{r load, message = FALSE}
 library(fastsae)
@@ -56,18 +56,22 @@ ketidakstabilan pada `vardir` langsung terbawa ke dalam penyusutan. Di sini `var
 
 ## 2. Adakah struktur spasial?
 
-`spatial_test()` menjalankan serangkaian uji sebelum model spasial apa pun diestimasi:
-Moran's I pada estimasi langsung dan pada residual regresi, uji LM Anselin, serta uji
-rasio likelihood model Fay-Herriot Spasial terhadap model standar. `create_weights()`
+`spatial_test()` memeriksa apakah efek area model Fay-Herriot berkorelasi secara spasial:
+fungsi ini mengestimasi model Fay-Herriot standar dan Fay-Herriot Spasial dengan ML, lalu
+menguji $\rho = 0$ dengan uji rasio likelihood, yang memperhitungkan varians sampling. Bila
+jumlah area sedikit, atau $\hat\rho$ berada di batas rentangnya, argumen `B` memberikan
+p-value bootstrap parametrik. Fungsi ini juga menunjukkan seberapa besar model spasial
+mengubah estimasi, dalam satuan galat baku estimasi model standar. `create_weights()`
 membentuk `W` dari poligon atau koordinat; dalam contoh ini `mys_proxmat` sudah tersedia.
 
 ```{r spatial_test}
-spatial_test(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys, W = mys_proxmat)
+spatial_test(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys, W = mys_proxmat,
+             B = 200, seed = 1)
 ```
 
-Hasil uji-uji ini perlu dibaca bersama, bukan satu per satu. Di sini uji rasio likelihood
-signifikan secara tipis, tetapi Moran's I residualnya negatif dan tidak signifikan, dan model
-spasial menempatkan autokorelasinya di batas ruang parameter:
+Uji yang signifikan belum menjawab seluruh pertanyaan. Di sini kedua p-value di bawah 0,05,
+tetapi estimasi pada domain median hanya bergeser seperempat galat baku, dan model spasial
+menempatkan autokorelasinya di batas ruang parameter:
 
 ```{r sfh_boundary}
 fit_sfh_full <- eblup_sfh(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys,
@@ -78,9 +82,9 @@ fit_sfh_full$rho
 Parameter SAR $\rho = -1$ berada di tepi ruang parameternya (cara `eblup_sfh()` menanganinya
 dijelaskan di berkas NEWS). Nilai ini menunjukkan ketergantungan spasial yang negatif, bukan
 positif, sehingga bukan pola "wilayah bertetangga cenderung mirip" yang menjadi alasan
-memakai model spasial. Pada data ini bukti adanya efek spasial lemah, dan keputusan di
-bawah adalah tetap memakai model standar. Pada data dengan pengelompokan positif yang jelas,
-semua uji akan sejalan, dan model spasial menjadi pilihan.
+memakai model spasial. Pada data ini efek spasialnya negatif dan hanya sedikit mengubah
+estimasi, sehingga keputusan di bawah adalah tetap memakai model standar. Pada data dengan
+pengelompokan positif yang jelas, model spasial menjadi pilihan.
 
 ## 3. Memilih kovariat
 
@@ -176,20 +180,26 @@ Bobot yang semestinya dipakai adalah proporsi populasi tiap domain. `mys$weight`
 proporsi *sampel*; di sini ia dipakai hanya agar contohnya dapat dijalankan. Dengan proporsi
 sampel, benchmarking menghasilkan kembali angka yang bukan rata-rata populasi. Metode rasio,
 selisih, optimal, dan logit berbeda dalam cara menyebarkan penyesuaian dan dalam dampaknya
-terhadap MSE (lihat `?benchmark_sae`). Benchmarking juga menambah MSE estimasi yang
-disesuaikan (kolom `mse_benchmarked` pada hasilnya). Bila kendala tersebut ingin langsung
-dimasukkan ke dalam estimasi, gunakan `self_benchmark = TRUE` pada fungsi modelnya.
+terhadap MSE (lihat `?benchmark_sae`). Benchmarking juga mengubah MSE estimasi yang
+disesuaikan: hasilnya memuat kolom `mse_benchmarked` dan `rse_benchmarked`, yang dipakai
+oleh `add_reliability_flags()` dan `map_sae()` untuk hasil benchmarking. Bila kendala
+tersebut ingin langsung dimasukkan ke dalam estimasi, gunakan `self_benchmark = TRUE` pada
+fungsi modelnya.
+
+```{r benchmark_mse}
+head(bm[, c("domain", "benchmarked", "mse", "mse_benchmarked", "rse_benchmarked")])
+```
 
 ## 7. Pelaporan
 
-`map_sae()` menggambar peta koroplet untuk estimasi, RSE, atau tingkat keandalannya dari
-sebuah objek `sf`, sedangkan `export_sae()` menulis estimasi, penanda keandalan, dan nilai
-hasil benchmarking ke lembar kerja:
+`add_reliability_flags()` menambahkan tingkat keandalan setiap estimasi berdasarkan RSE-nya,
+di sini untuk estimasi hasil benchmarking, sedangkan `map_sae()` menggambar peta koroplet
+untuk estimasi, RSE, atau tingkat keandalannya dari sebuah objek `sf`. Tabel-tabelnya berupa
+*data frame* yang siap ditulis dengan `write.csv()` atau package lembar kerja:
 
-```{r export, eval = requireNamespace("writexl", quietly = TRUE) || requireNamespace("openxlsx", quietly = TRUE)}
-out <- tempfile(fileext = ".xlsx")
-invisible(export_sae(fit_fh, file = out, benchmark = bm))
-file.exists(out)
+```{r flags_benchmarked}
+flags_bm <- add_reliability_flags(bm)
+table(flags_bm$reliability)
 ```
 
 ```{r map, eval = FALSE}

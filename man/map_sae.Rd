@@ -3,8 +3,6 @@
 \name{map_sae}
 \alias{map_sae}
 \alias{map_sae.fastsae}
-\alias{map_sae.fastsae_benchmark}
-\alias{map_sae.list}
 \alias{map_sae.default}
 \title{Unified Spatial Choropleth Mapping for Small Area Estimates}
 \usage{
@@ -12,38 +10,13 @@ map_sae(object, ...)
 
 \method{map_sae}{fastsae}(
   object,
-  model2 = NULL,
   sf_geom = NULL,
   key = NULL,
-  type = c("estimate", "rse", "reliability", "comparison", "difference"),
+  type = c("estimate", "rse", "reliability", "comparison"),
   indicator = NULL,
   palette = NULL,
   thresholds = c(25, 50),
   facet_scales = "fixed",
-  title = NULL,
-  subtitle = NULL,
-  ...
-)
-
-\method{map_sae}{fastsae_benchmark}(
-  object,
-  sf_geom = NULL,
-  key = NULL,
-  type = c("comparison", "estimate", "difference"),
-  indicator = NULL,
-  palette = NULL,
-  title = NULL,
-  subtitle = NULL,
-  ...
-)
-
-\method{map_sae}{list}(
-  object,
-  sf_geom = NULL,
-  key = NULL,
-  type = c("comparison", "difference"),
-  indicator = NULL,
-  palette = NULL,
   title = NULL,
   subtitle = NULL,
   ...
@@ -63,12 +36,10 @@ map_sae(object, ...)
 )
 }
 \arguments{
-\item{object}{A fitted \code{fastsae} model object, a \code{fastsae_benchmark} object,
-a named list of \code{fastsae} objects, or a data frame containing domain estimates.}
+\item{object}{A fitted \code{fastsae} model object, a \code{\link{benchmark_sae}} result,
+or a data frame containing domain estimates.}
 
 \item{...}{Additional arguments passed to \code{ggplot2} layers.}
-
-\item{model2}{Optional second \code{fastsae} model object for direct model-to-model comparison.}
 
 \item{sf_geom}{Spatial polygon geometry of class \code{sf}. Optional if the model was
 fitted on data that already inherits from \code{sf}.}
@@ -90,16 +61,14 @@ model domain identifiers with the spatial geometry in \code{sf_geom}.
   \item \code{"rse"}: Choropleth map of Relative Standard Errors / CV (\%).
   \item \code{"reliability"}: 3-color traffic light map of the reliability tiers
     (by default RSE \eqn{\le 25\%} reliable, 25--50\% use with caution, \eqn{> 50\%} unreliable).
-  \item \code{"comparison"}: Side-by-side facet choropleth map (Direct vs Model, or Model 1 vs Model 2).
-  \item \code{"difference"}: Spatial difference map (\eqn{\hat{\theta}^{(2)} - \hat{\theta}^{(1)}}
-    or \eqn{\hat{\theta}^{\text{Model}} - \hat{\theta}^{\text{Direct}}}) with divergent color palette.
+  \item \code{"comparison"}: Side-by-side facet choropleth map of the direct and model estimates.
 }}
 
 \item{indicator}{Optional alias for \code{type}. If supplied, overrides \code{type}.}
 
 \item{palette}{Character string specifying a color palette. Default is automatically selected
 based on \code{type}: \code{"viridis"} for estimates, \code{"magma"} for RSE, official traffic-light
-colors for reliability, and \code{"RdBu"} / \code{"PuOr"} for differences.}
+colors for reliability.}
 
 \item{thresholds}{Numeric vector of length 2 defining the RSE (\%) thresholds for reliability
 classification (see \code{\link{add_reliability_flags}}). Default is \code{c(25, 50)}, the
@@ -115,24 +84,19 @@ BPS-Statistics Indonesia criteria.}
 A \code{ggplot} object containing the thematic choropleth map.
 }
 \description{
-Provides a comprehensive, single-gateway spatial choropleth mapping
-interface for Small Area Estimation models fitted with \pkg{fastsae} (e.g. \code{eblup_fh},
-\code{eblup_sfh}, \code{eblup_stfh}, \code{eblup_bhf}, \code{hb_area}, and \code{benchmark_sae}).
-
-Intelligently handles:
+Choropleth maps of the estimates of one model fitted with \pkg{fastsae} (e.g.
+\code{eblup_fh}, \code{eblup_sfh}, \code{eblup_stfh}, \code{eblup_bhf}, \code{hb_area}),
+of the result of \code{\link{benchmark_sae}} (the benchmarked estimates and the RSE from
+their MSE), or of a data frame of domain estimates:
 \itemize{
-  \item \strong{Single Model Visualizations}: Point estimates (\code{"estimate"}), Relative
-    Standard Error (\code{"rse"}), and 3-color official statistics reliability classification
-    (\code{"reliability"}: green for reliable, amber for use with caution, red for unreliable; cut-offs
-    from \code{thresholds}, see \code{\link{add_reliability_flags}}).
-  \item \strong{Direct vs Model Comparisons}: Side-by-side facet maps contrasting erratic direct survey
-    estimates against smoothed small area model estimates (\code{"comparison"}).
-  \item \strong{Two-Model Comparisons}: Side-by-side maps or spatial difference maps (\code{"difference"})
-    contrasting two competing models (e.g. Classical FH vs Spatial FH, or FastSAE vs Stan).
-  \item \strong{Benchmarked Calibrations}: Visualizing pre- vs post-benchmarked calibrations.
-  \item \strong{Smart Key Matching}: Automatically detects the common domain identifier between
-    the model and \code{sf_geom}, with optional manual override via \code{key}.
+  \item point estimates (\code{"estimate"}), relative standard errors (\code{"rse"}) and
+    the reliability classes (\code{"reliability"}: green for reliable, amber for use with
+    caution, red for unreliable; cut-offs from \code{thresholds}, see
+    \code{\link{add_reliability_flags}});
+  \item direct and model estimates side by side (\code{"comparison"}).
 }
+The domain identifier shared by the model and \code{sf_geom} is detected automatically,
+or set with \code{key}.
 }
 \examples{
 library(fastsae)

@@ -1,174 +1,143 @@
-test_that("spatial_test works with standard data and returns expected structure", {
+test_that("spatial_test decides by the likelihood ratio test of rho = 0 between the ML fits", {
   data(mys)
   data(mys_proxmat)
-
-  st <- spatial_test(
-    formula = y ~ x1 + x2,
-    vardir = "vardir",
-    data = mys,
-    W = mys_proxmat
-  )
+  st <- spatial_test(y ~ x1 + x2, vardir = "vardir", data = mys, W = mys_proxmat)
 
   expect_s3_class(st, "fastsae_spatial_test")
-  expect_true("response_test" %in% names(st))
-  expect_true("residual_test" %in% names(st))
-  expect_true("model_comparison" %in% names(st))
-  expect_true("spatial_recommended" %in% names(st))
-  expect_type(st$spatial_recommended, "logical")
-  expect_type(st$reason, "character")
-
-  # 1. Direct response Moran's I
-  expect_true(!is.na(st$response_test$I))
-  expect_true(!is.na(st$response_test$p_value))
-  expect_equal(st$response_test$expected, -1 / (st$n - 1))
-
-  # 2. Residual Moran's I and LM tests
-  expect_true(!is.na(st$residual_test$moran$I))
-  expect_true(!is.na(st$residual_test$lm_error$statistic))
-  expect_true(!is.na(st$residual_test$lm_error$p_value))
-  expect_true(!is.na(st$residual_test$lm_lag$statistic))
-
-  # 3. Model comparison
-  expect_true(!is.null(st$model_comparison))
-  expect_true(!is.na(st$model_comparison$lrt_stat))
-  expect_true(!is.na(st$model_comparison$delta_aic))
-  expect_true(!is.na(st$model_comparison$rho))
-  expect_identical(st$model_comparison$method, "ML")
-  # the likelihood ratio uses the ML fits of FH and SFH
+  expect_named(
+    st,
+    c(
+      "lrt", "model_comparison", "impact", "residual_moran", "spatial_recommended", "reason",
+      "alpha", "n", "W", "formula", "call"
+    )
+  )
   fh_ml <- eblup_fh(y ~ x1 + x2, vardir = "vardir", data = mys, method = "ML", print_result = FALSE)
-  sfh_ml <- eblup_sfh(y ~ x1 + x2,
+  sfh_ml <- suppressWarnings(eblup_sfh(y ~ x1 + x2,
     vardir = "vardir", data = mys, W = mys_proxmat, method = "ML",
     print_result = FALSE
-  )
-  expect_equal(st$model_comparison$ll_fh, unname(fh_ml$goodness["loglikelihood"]))
-  expect_equal(
-    st$model_comparison$lrt_stat,
-    max(0, 2 * unname(sfh_ml$goodness["loglikelihood"] - fh_ml$goodness["loglikelihood"]))
-  )
-  # one decision test: the LRT when vardir is given
-  expect_identical(st$decision_test, "lrt")
-  expect_identical(st$spatial_recommended, st$model_comparison$lrt_pval < st$alpha)
+  ))
+  lr <- max(0, 2 * unname(sfh_ml$goodness["loglikelihood"] - fh_ml$goodness["loglikelihood"]))
+  expect_equal(st$lrt$statistic, lr)
+  expect_equal(st$lrt$p_value, pchisq(lr, 1, lower.tail = FALSE))
+  expect_null(st$lrt$p_value_boot)
+  expect_identical(st$spatial_recommended, st$lrt$p_value < st$alpha)
+  expect_equal(st$model_comparison$rho, sfh_ml$rho)
+  expect_equal(st$model_comparison$delta_aic, unname(sfh_ml$goodness["AIC"] - fh_ml$goodness["AIC"]))
 
-  # 4. Print method
-  expect_message(print(st), "Spatial")
-  expect_message(print(st), "Direct Response Variable")
+  # impact on the estimates, in standard errors of the FH estimates
+  tab <- st$impact$table
+  expect_equal(tab$eblup_fh, fh_ml$df_eblup$eblup)
+  expect_equal(tab$eblup_sfh, sfh_ml$df_eblup$eblup)
+  expect_equal(tab$change_se, abs(tab$eblup_sfh - tab$eblup_fh) / sqrt(fh_ml$df_eblup$mse))
+  expect_equal(st$impact$median, median(tab$change_se))
+  expect_equal(st$impact$mse_ratio, median(sfh_ml$df_eblup$mse / fh_ml$df_eblup$mse))
+
+  # rho of mys_proxmat is at its bound: the reason points to the bootstrap
+  expect_match(st$reason, "B > 0")
+  expect_message(print(st), "Likelihood ratio test")
+  expect_message(print(st), "Impact on the estimates")
 })
 
-test_that("spatial_test handles data without vardir (ESDA only)", {
+test_that("the residual Moran's I uses the standardised FH residuals and agrees with spdep", {
+  skip_if_not_installed("spdep")
   data(mys)
   data(mys_proxmat)
-
-  # Run spatial test without vardir
-  st_no_var <- spatial_test(
-    formula = y ~ x1 + x2,
-    data = mys,
-    W = mys_proxmat
+  st <- spatial_test(y ~ x1 + x2, vardir = "vardir", data = mys, W = mys_proxmat)
+  fh_ml <- eblup_fh(y ~ x1 + x2, vardir = "vardir", data = mys, method = "ML", print_result = FALSE)
+  X <- model.matrix(~ x1 + x2, mys)
+  s <- !is.na(mys$y)
+  r <- (mys$y - X %*% fh_ml$estcoef$beta) / sqrt(fh_ml$random_effect_var + mys$vardir)
+  W_s <- unname(as.matrix(mys_proxmat))[s, s]
+  ref <- spdep::moran.test(as.numeric(r)[s], spdep::mat2listw(W_s, style = "B", zero.policy = TRUE),
+    zero.policy = TRUE,
+    randomisation = TRUE, alternative = "two.sided"
   )
+  expect_equal(st$residual_moran$I, unname(ref$estimate[1]))
+  expect_equal(st$residual_moran$sd^2, unname(ref$estimate[3]))
+  expect_equal(st$residual_moran$p_value, ref$p.value)
+})
 
-  expect_s3_class(st_no_var, "fastsae_spatial_test")
-  expect_true(!is.na(st_no_var$response_test$I))
-  expect_true(!is.na(st_no_var$residual_test$moran$I))
-  expect_null(st_no_var$model_comparison)
-  expect_identical(st_no_var$decision_test, "lm_error")
-  expect_identical(st_no_var$spatial_recommended, st_no_var$residual_test$lm_error$p_value < st_no_var$alpha)
-  expect_message(print(st_no_var), "Spatial")
+test_that("spatial_test gives a parametric bootstrap p-value under rho = 0", {
+  data(mys)
+  data(mys_proxmat)
+  st1 <- spatial_test(y ~ x1, vardir = "vardir", data = mys, W = mys_proxmat, B = 19, seed = 3)
+  st2 <- spatial_test(y ~ x1, vardir = "vardir", data = mys, W = mys_proxmat, B = 19, seed = 3)
+  expect_identical(st1$lrt$p_value_boot, st2$lrt$p_value_boot)
+  expect_identical(st1$lrt$B, 19L)
+  # (1 + #{LR* >= LR}) / (1 + B)
+  expect_true(st1$lrt$p_value_boot %in% (1:20 / 20))
+  expect_identical(st1$spatial_recommended, st1$lrt$p_value_boot < st1$alpha)
+  expect_false(grepl("B > 0", st1$reason))
+  expect_message(print(st1), "bootstrap p-value")
+})
+
+test_that("spatial_test detects a SAR area effect and keeps its size without one", {
+  skip_on_cran()
+  set.seed(5)
+  D <- 80
+  coords <- cbind(runif(D), runif(D))
+  W <- create_weights(coords, method = "knn", k = 4, style = "B")
+  W <- ((W + t(W)) > 0) * 1
+  W <- W / rowSums(W)
+  sim <- function(rho) {
+    x1 <- rnorm(D)
+    psi <- runif(D, 0.3, 1.5)
+    u <- solve(diag(D) - rho * W, rnorm(D, sd = 0.8))
+    data.frame(y = 1 + x1 + u + rnorm(D, sd = sqrt(psi)), x1 = x1, psi = psi)
+  }
+  rec0 <- vapply(1:40, function(r) {
+    spatial_test(y ~ x1, vardir = "psi", data = sim(0), W = W)$spatial_recommended
+  }, logical(1))
+  expect_lte(mean(rec0), 0.15)
+  rec1 <- vapply(1:10, function(r) {
+    spatial_test(y ~ x1, vardir = "psi", data = sim(0.8), W = W)$spatial_recommended
+  }, logical(1))
+  expect_gte(mean(rec1), 0.7)
+})
+
+test_that("spatial_test keeps domains without a direct estimate in the impact table", {
+  data(mys)
+  data(mys_proxmat)
+  d <- mys
+  d$y[1:3] <- NA
+  st <- spatial_test(y ~ x1, vardir = "vardir", data = d, W = mys_proxmat)
+  expect_identical(st$n, sum(!is.na(d$y)))
+  expect_lt(st$n, sum(!is.na(mys$y)))
+  expect_identical(st$impact$table$sampled, !is.na(d$y))
+  expect_false(anyNA(st$impact$table$eblup_sfh))
 })
 
 test_that("spatial_test auto-constructs W when data is sf and W is NULL", {
   skip_if_not_installed("sf")
-
-  # Create small 9-polygon grid
   grid_geom <- sf::st_make_grid(
-    sf::st_polygon(list(matrix(c(0, 0, 3, 0, 3, 3, 0, 3, 0, 0), ncol = 2, byrow = TRUE))),
+    sf::st_polygon(list(matrix(c(0, 0, 4, 0, 4, 4, 0, 4, 0, 0), ncol = 2, byrow = TRUE))),
     cellsize = c(1, 1)
   )
   set.seed(42)
   df_sf <- sf::st_sf(
-    domain = 1:9,
-    y = rnorm(9, 10, 2),
-    x1 = runif(9, 1, 5),
-    vardir = rep(0.5, 9),
+    domain = 1:16,
+    y = rnorm(16, 10, 2),
+    x1 = runif(16, 1, 5),
+    vardir = rep(0.5, 16),
     geometry = grid_geom
   )
-
-  # Call spatial_test with W = NULL
-  st_sf <- spatial_test(
-    formula = y ~ x1,
-    vardir = "vardir",
-    data = df_sf
-  )
-
+  expect_message(st_sf <- spatial_test(y ~ x1, vardir = "vardir", data = df_sf), "Queen")
   expect_s3_class(st_sf, "fastsae_spatial_test")
-  expect_true(!is.null(st_sf$W))
-  expect_message(print(st_sf), "Spatial")
+  expect_equal(unname(rowSums(st_sf$W)), rep(1, 16))
 })
 
-test_that("spatial_test handles collinear covariates without crashing in LM-lag", {
-  set.seed(42)
-  n <- 25
-  x1 <- runif(n, 1, 5)
-  x2 <- runif(n, 2, 8)
-  x3 <- x1 * 2 # exactly collinear
-  y <- 3 + 1.2 * x1 - 0.5 * x2 + rnorm(n, 0, 0.5)
-  coords <- matrix(runif(n * 2), ncol = 2)
-  W <- create_weights(coords, method = "knn", k = 3, style = "W")
-  df <- data.frame(y = y, x1 = x1, x2 = x2, x3 = x3)
-
-  # Should not error or crash with 'missing value where TRUE/FALSE needed'
-  expect_no_error({
-    st_collin <- spatial_test(y ~ x1 + x2 + x3, data = df, W = W)
-  })
-  expect_true(is.finite(st_collin$residual_test$lm_lag$statistic))
-  expect_true(is.finite(st_collin$residual_test$lm_lag$p_value))
-})
-
-test_that("spatial_test throws informative error when auxiliary variables contain NA", {
-  set.seed(42)
-  n <- 20
-  x1 <- runif(n)
-  x1[3] <- NA # NA in sampled area
-  y <- rnorm(n)
-  coords <- matrix(runif(n * 2), ncol = 2)
-  W <- create_weights(coords, method = "knn", k = 3, style = "W")
-  df <- data.frame(y = y, x1 = x1)
-
-  expect_error(
-    spatial_test(y ~ x1, data = df, W = W),
-    "Auxiliary variables in .* contain NA values"
-  )
-})
-
-
-test_that("spatial_test agrees with spdep and keeps its size under no spatial effect", {
-  skip_if_not_installed("spdep")
-  set.seed(5)
-  D <- 80
-  coords <- cbind(runif(D), runif(D))
-  nb <- spdep::make.sym.nb(spdep::knn2nb(spdep::knearneigh(coords, k = 4)))
-  W <- spdep::nb2mat(nb, style = "W")
-  lw <- spdep::nb2listw(nb, style = "W")
-
-  x1 <- rnorm(D)
-  psi <- runif(D, 0.3, 1.5)
-  dat <- data.frame(y = 1 + x1 + rnorm(D, sd = 0.8) + rnorm(D, sd = sqrt(psi)), x1 = x1, psi = psi)
-  st <- spatial_test(y ~ x1, data = dat, W = W)
-  ols <- lm(y ~ x1, data = dat)
-  expect_equal(st$residual_test$moran$I, unname(spdep::lm.morantest(ols, lw)$estimate[1]))
-  expect_equal(
-    st$residual_test$lm_error$statistic,
-    unname(spdep::lm.RStests(ols, lw, test = "LMerr")[[1]]$statistic)
-  )
-  expect_equal(
-    st$residual_test$lm_lag$statistic,
-    unname(spdep::lm.RStests(ols, lw, test = "LMlag")[[1]]$statistic)
-  )
-
-  # false recommendation rate of the single decision test stays near alpha
-  rec <- vapply(1:40, function(r) {
-    x1 <- rnorm(D)
-    psi <- runif(D, 0.3, 1.5)
-    dat <- data.frame(y = 1 + x1 + rnorm(D, sd = 0.8) + rnorm(D, sd = sqrt(psi)), x1 = x1, psi = psi)
-    suppressMessages(spatial_test(y ~ x1, vardir = "psi", data = dat, W = W))$spatial_recommended
-  }, logical(1))
-  expect_lte(mean(rec), 0.15)
+test_that("spatial_test checks its input", {
+  data(mys)
+  data(mys_proxmat)
+  expect_error(spatial_test(y ~ x1, data = mys, W = mys_proxmat), "vardir.* is required")
+  expect_error(spatial_test(y ~ x1, vardir = "vardir", data = mys, W = mys_proxmat, B = -1), "non-negative")
+  expect_error(spatial_test(y ~ x1, vardir = "vardir", data = mys), "must be provided")
+  expect_error(spatial_test(y ~ x1, vardir = "vardir", data = mys, W = mys_proxmat[-1, -1]), "must match")
+  d <- mys
+  d$x1[3] <- NA
+  expect_error(spatial_test(y ~ x1, vardir = "vardir", data = d, W = mys_proxmat), "contain NA values")
+  d <- mys
+  d$y[-(1:4)] <- NA
+  expect_error(spatial_test(y ~ x1, vardir = "vardir", data = d, W = mys_proxmat), "At least 5")
+  expect_identical(fastsae:::.moran_test(c(1, 2, 3), diag(3))$I, NA_real_)
 })

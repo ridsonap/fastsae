@@ -54,7 +54,6 @@ test_that("var_x is checked before fitting", {
   d$vbad[3] <- NA
   expect_error(fit_me(y ~ w, d, var_x = c(w = "vbad")), "non-negative")
   expect_error(fit_me(y ~ w, d, var_x = c(w = "vx"), me_model = "berkson"), "should be one of")
-  expect_error(fit_me(y ~ w, d, var_x = c(w = "vx"), spatial = "slm", W = diag(nrow(d))), "slm")
   # without an intercept a constant covariate passes the design check
   d0 <- transform(d, w = 2)
   for (m in c("structural", "functional")) {

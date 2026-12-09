@@ -173,11 +173,10 @@ reference:
       - print.fastsae_benchmark
       - summary.fastsae_benchmark
   - title: "Model Comparison & Spatial Mapping"
-    desc: "Unified spatial choropleth mapping ('satu pintu'), covariate selection, and official publication exports"
+    desc: "Choropleth maps, covariate selection, and reliability flags for publication"
     contents:
       - map_sae
       - step_sae
-      - export_sae
       - add_reliability_flags
       - plot.fastsae
   - title: "Simulation & Synthetic Data Generation"

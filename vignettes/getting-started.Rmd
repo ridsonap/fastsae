@@ -125,7 +125,7 @@ autoplot(fit_fh, type = "mse")
 autoplot(fit_fh, type = "ribbon")
 ```
 
-`type = "rse"` plots the relative standard errors, `type = "map"` passes the fit to `map_sae()` for a choropleth map (it needs an `sf` object), and a named list of fits gives `"comparison"`, `"mse"`, `"scatter"` and `"map"` plots across models (see [spatial-temporal.html](spatial-temporal.html)).
+`type = "rse"` plots the relative standard errors, and a named list of fits gives `"comparison"`, `"mse"` and `"scatter"` plots across models (see [spatial-temporal.html](spatial-temporal.html)). Choropleth maps are drawn by `map_sae()` (it needs an `sf` object).
 
 ### 5. Log-Fay-Herriot Model (`transform = "log"`)
 

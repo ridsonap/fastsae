@@ -7,12 +7,12 @@
 \usage{
 \method{autoplot}{fastsae}(
   object,
-  type = c("comparison", "ribbon", "mse", "estimates", "scatter", "rse", "map", "trace",
-    "rank", "divergence"),
+  type = c("comparison", "ribbon", "mse", "estimates", "scatter", "rse", "trace", "rank",
+    "divergence"),
   ...
 )
 
-\method{autoplot}{list}(object, type = c("comparison", "mse", "scatter", "map"), ...)
+\method{autoplot}{list}(object, type = c("comparison", "mse", "scatter"), ...)
 }
 \arguments{
 \item{object}{An object of class \code{fastsae}, or a (named) list of
@@ -21,11 +21,11 @@
 \item{type}{Type of plot to create.
 \itemize{
   \item For a single \code{fastsae} object: \code{"comparison"}, \code{"ribbon"},
-    \code{"mse"}, \code{"estimates"}, \code{"scatter"}, \code{"rse"}, or \code{"map"};
+    \code{"mse"}, \code{"estimates"}, \code{"scatter"} or \code{"rse"};
     for a fit with \code{\link{jax_engine}()} also \code{"trace"}, \code{"rank"} and
     \code{"divergence"}, the MCMC convergence plots (see Details).
   \item For a list of \code{fastsae} objects: \code{"comparison"},
-    \code{"mse"}, \code{"scatter"}, or \code{"map"}.
+    \code{"mse"} or \code{"scatter"}. Maps are drawn by \code{\link{map_sae}}.
 }}
 
 \item{...}{Additional arguments passed to internal plotting helpers

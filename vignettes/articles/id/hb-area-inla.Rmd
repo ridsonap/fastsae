@@ -166,7 +166,6 @@ fit_jax2$divergences
 3. **BYM (`spatial = "bym"`)**: model Besag-York-Mollié klasik, yaitu efek iid dan efek Besag yang masing-masing memiliki variansnya sendiri.
 4. **Leroux (`spatial = "leroux"`, di INLA disebut `"generic1"`)**: presisi $\sigma_u^{-2}\{(1 - \lambda) I + \lambda R\}$, campuran struktur iid dan ICAR.
 5. **Efek area SAR (`spatial = "sar"`)**: $u = (I - \rho W)^{-1}\varepsilon$, yaitu efek acak model Fay-Herriot spasial pada `eblup_sfh()`.
-6. **Model *Spatial Lag* (`spatial = "slm"`)**: $\eta = (I - \rho W)^{-1}(X\beta + \varepsilon)$; kovariatnya ikut tersaring, sehingga model ini bukan model `eblup_sfh()`.
 
 ### Model Temporal
 

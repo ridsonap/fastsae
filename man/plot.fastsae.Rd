@@ -9,18 +9,17 @@
 \arguments{
 \item{x}{An object of class \code{fastsae}.}
 
-\item{y}{Optional second object (e.g. another \code{fastsae} model for comparison).}
+\item{y}{Optional second \code{fastsae} model, for a comparison.}
 
-\item{...}{Additional arguments passed to \code{\link{map_sae}} or \code{\link[ggplot2]{autoplot}}.}
+\item{...}{Additional arguments passed to \code{\link[ggplot2]{autoplot}}.}
 }
 \value{
 A \code{ggplot} object.
 }
 \description{
-Provides standard R \code{plot()} dispatch for \code{fastsae} models.
-Automatically routes to \code{\link{map_sae}} if spatial geometry is supplied,
-to two-model comparison if a second \code{fastsae} model is provided, or
-to \code{\link[ggplot2]{autoplot}} for diagnostic and estimate plots.
+Provides standard R \code{plot()} dispatch for \code{fastsae} models: the
+\code{\link[ggplot2]{autoplot}} of the model, or of both models when a second
+\code{fastsae} model is given. Maps are drawn by \code{\link{map_sae}}.
 }
 \examples{
 m <- eblup_fh(y ~ x1 + x2 + x3, vardir = "vardir", data = mys, print_result = FALSE)

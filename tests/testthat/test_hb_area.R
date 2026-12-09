@@ -315,26 +315,26 @@ test_that("hb_area works for Leroux CAR (spatial = generic1)", {
   expect_false(any(is.na(fit_leroux$df_hb$hb)))
 })
 
-test_that("hb_area works for Spatial Lag Model (spatial = slm)", {
+test_that("hb_area works for the SAR area effect (spatial = sar)", {
   skip_if_not_installed("INLA")
   data("mys", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
 
-  fit_slm <- hb_area(
+  fit_sar <- hb_area(
     y ~ x1 + x2 + x3,
     data = mys,
     W = mys_proxmat,
     vardir = "vardir",
     family = "gaussian",
-    spatial = "slm",
+    spatial = "sar",
     print_result = FALSE
   )
 
-  expect_s3_class(fit_slm, "fastsae_hb_area")
-  expect_false(is.null(fit_slm$rho))
-  expect_equal(nrow(fit_slm$estcoef), 4)
-  expect_true(all(c("beta", "std.error", "zvalue", "pvalue") %in% names(fit_slm$estcoef)))
-  expect_false(any(is.na(fit_slm$df_hb$hb)))
+  expect_s3_class(fit_sar, "fastsae_hb_area")
+  expect_false(is.null(fit_sar$rho))
+  expect_equal(nrow(fit_sar$estcoef), 4)
+  expect_true(all(c("beta", "std.error", "zvalue", "pvalue") %in% names(fit_sar$estcoef)))
+  expect_false(any(is.na(fit_sar$df_hb$hb)))
 })
 
 test_that("hb_area: full Laplace strategy (binomial, poisson, gaussian, spatial)", {
@@ -561,7 +561,7 @@ test_that("hb_area handles ST interaction types", {
   expect_error(
     hb_area(y ~ x,
       data = df_st, domain = "domain", time = "time", vardir = "vardir",
-      spatial = "slm", temporal = "ar1", st_interaction = "separable", W = W_st, print_result = FALSE
+      spatial = "sar", temporal = "ar1", st_interaction = "separable", W = W_st, print_result = FALSE
     ),
     "cannot be combined"
   )
@@ -651,7 +651,7 @@ test_that("hb_area prior/spatial branches work", {
   )
   expect_s3_class(fit_ds, "fastsae_hb_area")
 
-  # 5. generic1 and slm with prior_rho
+  # 5. generic1 and sar with prior_rho
   fit_gen <- hb_area(
     y ~ x1,
     data = mys,
@@ -663,16 +663,16 @@ test_that("hb_area prior/spatial branches work", {
   )
   expect_s3_class(fit_gen, "fastsae_hb_area")
 
-  fit_slm <- hb_area(
+  fit_sar <- hb_area(
     y ~ x1,
     data = mys,
     vardir = "vardir",
-    spatial = "slm",
+    spatial = "sar",
     W = mys_proxmat,
-    engine = inla_engine(prior_rho = list(prior = "normal", param = c(0, 1))),
+    engine = inla_engine(prior_rho = list(prior = "logitbeta", param = c(2, 2))),
     print_result = FALSE
   )
-  expect_s3_class(fit_slm, "fastsae_hb_area")
+  expect_s3_class(fit_sar, "fastsae_hb_area")
 })
 
 test_that("a beta model with vardir and trials warns that trials is ignored", {

@@ -552,8 +552,8 @@ test_that("a dense W for a CAR model gives a warning", {
     data = mys, vardir = "vardir", spatial = "besag", W = W_knn,
     print_result = FALSE
   ))
-  # the SAR (slm) model uses the weights themselves
-  expect_no_warning(.convert_spatial_weights(W_dense, n_domains = 42, spatial = "slm"))
+  # the SAR model uses the weights themselves
+  expect_no_warning(.convert_spatial_weights(W_dense, n_domains = 42, spatial = "sar"))
 })
 
 # Knorr-Held (2000) interactions with a random walk in time are intrinsic in
@@ -628,17 +628,17 @@ test_that("the Knorr-Held constraints span the null space of the interaction", {
   }
 })
 
-# Against Stan: Leroux and SLM in compact mode moved Poisson posterior means by
+# Against Stan: Leroux and SLM (the INLA latent model behind "sar") in compact mode moved Poisson posterior means by
 # 0.12-0.15 posterior SD (classic: <= 0.03); Gaussian models with a Knorr-Held
 # interaction overstated SDs by 6-13% in both modes, and only grid integration
 # matched Stan (<= 0.04 SD); the negative binomial model was off in every mode.
 test_that("hb_area() picks the INLA settings validated against Stan", {
   skip_if_not_installed("INLA")
   d <- sim_area
-  for (sp in c("leroux", "slm")) {
+  for (sp in c("leroux", "sar")) {
     f <- suppressWarnings(hb_area(y_poisson ~ x1,
       data = d, exposure = "exposure", family = "poisson",
-      spatial = sp, W = if (sp == "slm") mys_proxmat else mys_knn,
+      spatial = sp, W = if (sp == "sar") mys_proxmat else mys_knn,
       print_result = FALSE
     ))
     expect_identical(f$fit$.args$inla.mode, "classic")

@@ -69,7 +69,7 @@
 #'   each area is linked to its 4 nearest areas by centroid distance
 #'   (\code{sim_area$x_coord}, \code{sim_area$y_coord}), a link in either direction counts,
 #'   and each row is divided by its number of neighbours (4 to 8). The weights suit the SAR
-#'   models (\code{\link{eblup_sfh}}, \code{\link{eblup_stfh}}, \code{hb_area(spatial = "slm")}),
+#'   models (\code{\link{eblup_sfh}}, \code{\link{eblup_stfh}}, \code{hb_area(spatial = "sar")}),
 #'   and the pattern \code{W > 0} is the neighbourhood graph the CAR models of
 #'   \code{\link{hb_area}} use (\code{"besag"}, \code{"bym"}, \code{"bym2"}, \code{"leroux"}).
 #'   Until fastsae 1.0.0 it was a dense distance-decay matrix that linked every pair of areas,

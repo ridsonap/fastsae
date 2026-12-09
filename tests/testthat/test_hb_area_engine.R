@@ -214,7 +214,6 @@ test_that("engine strings map to default engine objects", {
 test_that("jax_engine() rejects unsupported models before fitting", {
   df <- sim_engine_df()
   fit_jax <- function(...) hb_area(y ~ x, data = df, vardir = "vardir", engine = "jax", print_result = FALSE, ...)
-  expect_error(fit_jax(spatial = "slm", W = chain_W(12)), "not available")
   expect_error(fit_jax(time = rep(1:2, 6), domain = rep(1:6, 2), temporal = "rw2"), "not available")
   # INLA settings belong in inla_engine(); hb_area() has no ... to take them
   expect_error(fit_jax(strategy = "gaussian"), "unused argument")

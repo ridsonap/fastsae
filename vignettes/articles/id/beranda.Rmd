@@ -102,10 +102,10 @@ Model Bayesian diestimasi dengan `engine = inla_engine()` (bawaan). Keempatnya j
 
 | Tahap | Fungsi |
 |:---|:---|
-| Sebelum estimasi | `create_weights()` (matriks pembobot spasial), `spatial_test()` (Moran's I, uji LM), `gvf_smooth()` (penghalusan varians sampling), `effective_trials()` (ukuran sampel efektif untuk model binomial), `step_sae()` (pemilihan kovariat) |
+| Sebelum estimasi | `create_weights()` (matriks pembobot spasial), `spatial_test()` (apakah model Fay-Herriot memerlukan efek spasial: uji rasio likelihood dan dampaknya pada estimasi), `gvf_smooth()` (penghalusan varians sampling), `effective_trials()` (ukuran sampel efektif untuk model binomial), `step_sae()` (pemilihan kovariat) |
 | Memeriksa hasil estimasi | `diagnose()` (peningkatan presisi, kecocokan model, kalibrasi, autokorelasi spasial residual, PIT dan CPO), `autoplot()` (juga untuk beberapa model sekaligus) |
-| Benchmarking | `benchmark_sae()` setelah estimasi (rasio, selisih, optimal, logit), atau `self_benchmark = TRUE` di dalam fungsi model |
-| Pelaporan | `add_reliability_flags()` (tingkat keandalan RSE, atau kelas beserta peluangnya), `map_sae()` (peta koroplet), `export_sae()` (lembar kerja) |
+| Benchmarking | `benchmark_sae()` setelah estimasi (rasio, selisih, optimal, logit; beserta MSE estimasi hasil benchmarking), atau `self_benchmark = TRUE` di dalam fungsi model |
+| Pelaporan | `add_reliability_flags()` (tingkat keandalan RSE, atau kelas beserta peluangnya), `map_sae()` (peta koroplet) |
 | Simulasi | `sim_area_data()`, `sim_series_data()` |
 
 ---

@@ -57,7 +57,7 @@ their estimation error. Details are in NEWS.md.
 * Added Two-Fold subarea EBLUP models (`eblup_twofold`).
 * The binomial HB models take survey-weighted proportions with effective sample sizes
   (sample size / design effect), which need not be whole numbers.
-* Added model benchmarking (`benchmark_sae`), diagnostics (`diagnose`), covariate selection (`step_sae`), mapping (`map_sae`), and export (`export_sae`).
+* Added model benchmarking (`benchmark_sae`), diagnostics (`diagnose`), covariate selection (`step_sae`), mapping (`map_sae`), and reliability flags (`add_reliability_flags`).
 * `eblup_stfh()` now predicts unsampled domains and missing periods (NA responses)
   instead of requiring a complete panel.
 * Statistical corrections to the existing EBLUP models (see NEWS.md).

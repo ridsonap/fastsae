@@ -99,10 +99,10 @@ The Bayesian models are fitted with `engine = inla_engine()` (default). All four
 
 | Step | Functions |
 |:---|:---|
-| Before fitting | `create_weights()` (spatial weights), `spatial_test()` (Moran's I, LM tests), `gvf_smooth()` (smoothing of sampling variances), `effective_trials()` (effective sample sizes for binomial models), `step_sae()` (covariate selection) |
+| Before fitting | `create_weights()` (spatial weights), `spatial_test()` (does a Fay-Herriot model need a spatial effect: likelihood ratio test and impact on the estimates), `gvf_smooth()` (smoothing of sampling variances), `effective_trials()` (effective sample sizes for binomial models), `step_sae()` (covariate selection) |
 | Checking a fit | `diagnose()` (precision gain, goodness of fit, calibration, residual spatial autocorrelation, PIT and CPO), `autoplot()` (also of several models together) |
-| Benchmarking | `benchmark_sae()` after the fit (ratio, difference, optimal, logit), or `self_benchmark = TRUE` inside the model functions |
-| Reporting | `add_reliability_flags()` (RSE tiers, or classes with their probability), `map_sae()` (choropleth maps), `export_sae()` (spreadsheets) |
+| Benchmarking | `benchmark_sae()` after the fit (ratio, difference, optimal, logit; with the MSE of the benchmarked estimates), or `self_benchmark = TRUE` inside the model functions |
+| Reporting | `add_reliability_flags()` (RSE tiers, or classes with their probability), `map_sae()` (choropleth maps) |
 | Simulation | `sim_area_data()`, `sim_series_data()` |
 
 ---

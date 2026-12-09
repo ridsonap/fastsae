@@ -169,7 +169,6 @@ fit_jax2$divergences
 3. **BYM (`spatial = "bym"`)**: the classic Besag-York-Mollié model, an iid and a Besag effect, each with its own variance.
 4. **Leroux (`spatial = "leroux"`, INLA's `"generic1"`)**: precision $\sigma_u^{-2}\{(1 - \lambda) I + \lambda R\}$, a mixture of iid and ICAR structure.
 5. **SAR area effect (`spatial = "sar"`)**: $u = (I - \rho W)^{-1}\varepsilon$, the random effect of the spatial Fay-Herriot model of `eblup_sfh()`.
-6. **Spatial Lag Model (`spatial = "slm"`)**: $\eta = (I - \rho W)^{-1}(X\beta + \varepsilon)$; the covariates are filtered too, so this is not the model of `eblup_sfh()`.
 
 ### Temporal Models
 

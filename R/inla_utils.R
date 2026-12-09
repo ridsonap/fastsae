@@ -39,7 +39,7 @@
 #'
 #' Mirrors the terms that hb_area() builds for st_interaction = "type1" to
 #' "type4": the area effect (iid without a spatial effect, one precision for
-#' besag, two for bym, bym2, Leroux and SLM), the temporal main effect (a
+#' besag, two for bym, bym2, Leroux and SAR), the temporal main effect (a
 #' precision, plus the correlation of ar1) and the interaction (a precision,
 #' plus the correlation of ar1 in type II and IV), the residual precision
 #' when the sampling variances are not given, and `n_me` of the covariates
@@ -234,7 +234,7 @@
 #'
 #' @param W Matrix, Matrix object, `spdep` `nb`, or `listw` object.
 #' @param n_domains Expected number of unique domains.
-#' @param spatial Spatial model type ("bym2", "bym", "besag", "generic1", "sar", "slm", "none").
+#' @param spatial Spatial model type ("bym2", "bym", "besag", "generic1", "sar", "none").
 #' @param domain_names Optional vector of unique domain names for alignment.
 #'
 #' @return A list with `graph` (symmetric adjacency matrix or inla graph object)
@@ -293,7 +293,7 @@
   # graph, on which the "spatial" effect is almost exchangeable.
   n_adj <- nrow(adj_mat)
   density <- if (n_adj > 1) sum(adj_mat) / (n_adj * (n_adj - 1)) else 0
-  if (!spatial %in% c("sar", "slm") && n_adj >= 4 && density > 0.5) {
+  if (spatial != "sar" && n_adj >= 4 && density > 0.5) {
     cli::cli_warn(c(
       "{.arg W} links {round(100 * density)}% of all pairs of domains. The {.val {spatial}} model uses only the pattern {.code W > 0}, not the weights, so a dense matrix (e.g. distance-decay weights) gives an almost unstructured spatial effect.",
       "i" = "Use a neighbourhood graph: {.code create_weights(method = \"queen\")} for polygons or {.code create_weights(coords, method = \"knn\")} for centroids."
@@ -340,7 +340,6 @@
   vardir = NULL,
   trials = NULL,
   exposure = NULL,
-  X_mat = NULL,
   rho_range = NULL,
   domain_id = NULL,
   time_id = NULL,
@@ -355,32 +354,17 @@
   n_times <- if (!is.null(unique_times)) length(unique_times) else (if (!is.null(time)) length(unique(time)) else 1)
 
   # 1. Fixed effects coefficients
-  if (spatial == "slm" && !is.null(X_mat)) {
-    p_cov <- ncol(X_mat)
-    colnames_X <- colnames(X_mat)
-    rf_df <- as.data.frame(fit$summary.random[[1]])
-    coef_rows <- rf_df[(n_domains + 1):(n_domains + p_cov), ]
-    estcoef <- data.frame(
-      beta = coef_rows$mean,
-      std.error = coef_rows$sd,
-      zvalue = coef_rows$mean / ifelse(coef_rows$sd > 0, coef_rows$sd, NA_real_),
-      pvalue = 2 * stats::pnorm(abs(coef_rows$mean / ifelse(coef_rows$sd > 0, coef_rows$sd, NA_real_)), lower.tail = FALSE),
-      ci_lower = coef_rows[["0.025quant"]],
-      ci_upper = coef_rows[["0.975quant"]],
-      row.names = colnames_X
-    )
-  } else {
-    fixed_summary <- as.data.frame(fit$summary.fixed)
-    estcoef <- data.frame(
-      beta = fixed_summary$mean,
-      std.error = fixed_summary$sd,
-      zvalue = fixed_summary$mean / ifelse(fixed_summary$sd > 0, fixed_summary$sd, NA_real_),
-      pvalue = 2 * stats::pnorm(abs(fixed_summary$mean / ifelse(fixed_summary$sd > 0, fixed_summary$sd, NA_real_)), lower.tail = FALSE),
-      ci_lower = fixed_summary[["0.025quant"]],
-      ci_upper = fixed_summary[["0.975quant"]],
-      row.names = rownames(fixed_summary)
-    )
-  }
+  fixed_summary <- as.data.frame(fit$summary.fixed)
+  estcoef <- data.frame(
+    beta = fixed_summary$mean,
+    std.error = fixed_summary$sd,
+    zvalue = fixed_summary$mean / ifelse(fixed_summary$sd > 0, fixed_summary$sd, NA_real_),
+    pvalue = 2 * stats::pnorm(abs(fixed_summary$mean / ifelse(fixed_summary$sd > 0, fixed_summary$sd, NA_real_)), lower.tail = FALSE),
+    ci_lower = fixed_summary[["0.025quant"]],
+    ci_upper = fixed_summary[["0.975quant"]],
+    row.names = rownames(fixed_summary)
+  )
+
   # Coefficients of covariates measured with error are hyperparameters of their
   # 'mec' terms; all coefficients in the order of the design matrix
   me_res <- if (!is.null(me)) .me_inla_summary(fit, me) else NULL
@@ -448,7 +432,7 @@
       }
     }
 
-    # Look for Phi (spatial proportion in BYM2), Beta (generic1 / Leroux), or Rho (sar, slm)
+    # Look for Phi (spatial proportion in BYM2), Beta (generic1 / Leroux), or Rho (sar)
     phi_rows <- main_rows("Phi for")
     beta_rows <- main_rows("^(Beta|Lambda) for")
     rho_rows <- main_rows("^Rho for (\\.\\.domain_id\\.\\.|domain)")

@@ -21,7 +21,7 @@
 #' \code{\link{setup_numpyro_env}} (\code{check_only = TRUE} checks it).
 #' The fixed effects get a normal or a regularized horseshoe prior (Piironen
 #' and Vehtari 2017); see \code{priors} for the other priors.
-#' \code{spatial = "slm"} and \code{temporal = "rw2"} are not available.
+#' \code{temporal = "rw2"} is not available.
 #' \code{jax_engine()} is available for \code{hb_area()}, \code{hb_unit()} and
 #' \code{hb_twofold()}.
 #'
@@ -85,7 +85,7 @@
 #' @param prior_phi Prior for the mixing parameter of \code{spatial = "bym2"}.
 #'   \code{NULL} (default): the PC prior \code{list(prior = "pc", param = c(0.5, 0.5))}.
 #' @param prior_rho Prior for the spatial correlation of
-#'   \code{spatial = "generic1"} or \code{"slm"} (\code{hb_area()} only);
+#'   \code{spatial = "generic1"} (Leroux) or \code{"sar"} (\code{hb_area()} only);
 #'   \code{NULL} uses the INLA default.
 #' @param prior_prec_time Prior for the precision of the temporal random
 #'   effect (\code{hb_area()} only); \code{NULL}: the default of \code{prior_prec}.

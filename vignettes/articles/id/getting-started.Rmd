@@ -122,7 +122,7 @@ autoplot(fit_fh, type = "mse")
 autoplot(fit_fh, type = "ribbon")
 ```
 
-`type = "rse"` menggambar galat baku relatif, sedangkan `type = "map"` meneruskan hasil estimasi ke `map_sae()` untuk membuat peta koroplet (memerlukan objek `sf`). Jika yang diberikan berupa *list* bernama berisi beberapa hasil estimasi, grafik `"comparison"`, `"mse"`, `"scatter"`, dan `"map"` akan membandingkan model-model tersebut (lihat [spatial-temporal.html](spatial-temporal.html)).
+`type = "rse"` menggambar galat baku relatif. Jika yang diberikan berupa *list* bernama berisi beberapa hasil estimasi, grafik `"comparison"`, `"mse"`, dan `"scatter"` akan membandingkan model-model tersebut (lihat [spatial-temporal.html](spatial-temporal.html)). Peta koroplet dibuat dengan `map_sae()` (memerlukan objek `sf`).
 
 ### 5. Model Fay-Herriot Logaritmik (`transform = "log"`)
 
