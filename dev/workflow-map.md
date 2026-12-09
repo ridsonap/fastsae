@@ -1,42 +1,36 @@
 # Peta alur kerja fastsae
 
-Peta untuk maintainer: bagaimana setiap fungsi yang diekspor berjalan, fungsi internal apa
-yang dipanggilnya, di mana setiap langkah berada, dan apa saja yang harus disentuh bila
-ada perubahan. Dokumen ini melengkapi `CLAUDE.md` (perintah, jebakan plumbing package) dan
-tidak ikut ke package yang dibangun (`dev/` ada di `.Rbuildignore`).
+Peta untuk maintainer: bagaimana setiap fungsi yang diekspor berjalan, fungsi internal apa yang dipanggilnya, di mana setiap langkah berada, dan apa saja yang harus disentuh bila ada perubahan. Dokumen ini melengkapi `CLAUDE.md` (perintah, jebakan plumbing package) dan tidak ikut ke package yang dibangun (`dev/` ada di `.Rbuildignore`).
 
-Ditulis berdasarkan `main` pada `eb0c6ad`. Rujukan memakai nama fungsi, bukan nomor baris,
-supaya peta tetap berlaku setelah perubahan kecil; jika fungsi yang disebut di sini sudah
-tidak ada, bagian itu sudah basi. Cara membuat ulang graf panggilan ada di
-[Membuat ulang graf panggilan](#membuat-ulang-graf-panggilan).
+Ditulis berdasarkan `main` pada `eb0c6ad`, lalu diperbarui setelah `hb_ratio()`, `compare_sae()` dan argumen HB lama (`method`, argumen INLA lewat `...`) dihapus menjelang rilis 1.0.0. Rujukan memakai nama fungsi, bukan nomor baris, supaya peta tetap berlaku setelah perubahan kecil; jika fungsi yang disebut di sini sudah tidak ada, bagian itu sudah basi. Cara membuat ulang graf panggilan ada di [Membuat ulang graf panggilan](#membuat-ulang-graf-panggilan).
 
 Isi
 
-1. [Lapisan](#1-lapisan)
-2. [Kontrak objek hasil](#2-kontrak-objek-hasil)
-3. [`hb_area()` langkah demi langkah](#3-hb_area-langkah-demi-langkah)
-4. [Jalur INLA: `.fit_inla_area()`](#4-jalur-inla-fit_inla_area)
-5. [Jalur JAX: `.fit_jax_area()` dan backend NumPyro](#5-jalur-jax-fit_jax_area-dan-backend-numpyro)
-6. [Engine: `inla_engine()`, `jax_engine()` dan resolusinya](#6-engine)
-7. [`hb_unit()`, `hb_twofold()`, `hb_ratio()`](#7-hb_unit-hb_twofold-hb_ratio)
-8. [Model EBLUP](#8-model-eblup)
-9. [Fungsi pasca-estimasi](#9-fungsi-pasca-estimasi)
+1.  [Lapisan](#1-lapisan)
+2.  [Kontrak objek hasil](#2-kontrak-objek-hasil)
+3.  [`hb_area()` langkah demi langkah](#3-hb_area-langkah-demi-langkah)
+4.  [Jalur INLA: `.fit_inla_area()`](#4-jalur-inla-fit_inla_area)
+5.  [Jalur JAX: `.fit_jax_area()` dan backend NumPyro](#5-jalur-jax-fit_jax_area-dan-backend-numpyro)
+6.  [Engine: `inla_engine()`, `jax_engine()` dan resolusinya](#6-engine)
+7.  [`hb_unit()` dan `hb_twofold()`](#7-hb_unit-dan-hb_twofold)
+8.  [Model EBLUP](#8-model-eblup)
+9.  [Fungsi pasca-estimasi](#9-fungsi-pasca-estimasi)
 10. [Fungsi bantu input dan data](#10-fungsi-bantu-input-dan-data)
 11. [Fungsi internal bersama](#11-fungsi-internal-bersama)
 12. [Test per modul](#12-test-per-modul)
 13. [Checklist perubahan](#13-checklist-perubahan)
 14. [Fungsi internal yang tidak dipakai atau hanya dipakai test](#14-fungsi-internal-yang-tidak-dipakai-atau-hanya-dipakai-test)
 
----
+------------------------------------------------------------------------
 
 ## 1. Lapisan
 
-```mermaid
+``` mermaid
 flowchart TB
   subgraph API["Fungsi model yang diekspor"]
     direction LR
     FH[eblup_fh] --- SFH[eblup_sfh] --- STFH[eblup_stfh] --- TF[eblup_twofold] --- BHF[eblup_bhf]
-    HBA[hb_area] --- HBU[hb_unit] --- HBT[hb_twofold] --- HBR[hb_ratio]
+    HBA[hb_area] --- HBU[hb_unit] --- HBT[hb_twofold]
   end
 
   subgraph CHECK["Validasi dan persiapan (R/utils.R, R/inla_utils.R, R/engine.R)"]
@@ -54,62 +48,47 @@ flowchart TB
   subgraph POST["Fungsi pasca-estimasi (berlaku untuk semua objek 'fastsae')"]
     direction LR
     M["print / summary / coef / fitted / residuals / plot"] --- AP[autoplot] --- MAP[map_sae]
-    BS[benchmark_sae] --- DG[diagnose] --- CMP[compare_sae] --- STEP[step_sae] --- EXP["export_sae / add_reliability_flags"]
+    BS[benchmark_sae] --- DG[diagnose] --- STEP[step_sae] --- EXP["export_sae / add_reliability_flags"]
   end
 
   API --> CHECK
   FH & SFH & STFH & TF & BHF --> CPP
   HBA & HBU & HBT --> INLA
   HBA & HBU & HBT --> PY
-  HBR -->|"memanggil hb_area(family = 'binomial')"| HBA
   CPP --> OBJ
   INLA --> OBJ
   PY --> OBJ
   OBJ --> POST
 ```
 
-Jalur frekuentis: wrapper R → core C++ → pengolahan akhir di R. Jalur Bayesian: wrapper R →
-objek engine → INLA **atau** NumPyro → pengolahan akhir di R. Keduanya berakhir pada bentuk
-hasil yang sama (bagian 2), sehingga setiap fungsi pasca-estimasi bekerja pada setiap model.
+Jalur frekuentis: wrapper R → core C++ → pengolahan akhir di R. Jalur Bayesian: wrapper R → objek engine → INLA **atau** NumPyro → pengolahan akhir di R. Keduanya berakhir pada bentuk hasil yang sama (bagian 2), sehingga setiap fungsi pasca-estimasi bekerja pada setiap model.
 
 ## 2. Kontrak objek hasil
 
 Setiap fungsi model mengembalikan list dengan class `"fastsae"` ditambah subclass:
 
 | Fungsi | Vektor class |
-|---|---|
+|----|----|
 | `eblup_fh`, `eblup_sfh`, `eblup_stfh`, `eblup_twofold` | `"fastsae"` |
 | `eblup_bhf` | `c("fastsae", "fastsae_unit")` |
 | `hb_area` | `c("fastsae_hb_area", "fastsae_hb", "fastsae")` |
 | `hb_unit` | `c("fastsae_hb_unit", "fastsae_hb", "fastsae")` |
 | `hb_twofold` | `c("fastsae_hb_twofold", "fastsae_hb", "fastsae")` |
-| `hb_ratio` | `c("fastsae_hb_ratio", "fastsae_hb", "fastsae")` |
 
 Fungsi pasca-estimasi mencari estimasi lewat dua fungsi di `R/utils.R`:
 
 - `.sae_table(object)` = `object$df_hb %||% object$df_eblup`
 - `.sae_est_col(df)` = kolom pertama yang ada dari `"hb"`, `"eblup"`, `"estimate"`, `"est"`
 
-Jadi model baru harus mengisi `df_hb` (Bayesian) atau `df_eblup` (frekuentis) dengan kolom
-standar: `domain`, (`time`), `y`, `hb` atau `eblup`, `mse`, `rse`; untuk HB juga `sd`,
-`ci_lower`, `ci_upper`, `random_effect`. Model juga harus mengisi `estcoef`, `formula`,
-`call`, `data`, `model`. Hasil HB area mengisi `df_hb`, `hb` dan `df_eblup` dengan tabel yang
-sama (kompatibilitas dengan method EBLUP). `step_sae()` mengestimasi ulang dengan
-mengevaluasi `object$call`, jadi `call` harus berupa matched call dari fungsi yang diekspor.
+Jadi model baru harus mengisi `df_hb` (Bayesian) atau `df_eblup` (frekuentis) dengan kolom standar: `domain`, (`time`), `y`, `hb` atau `eblup`, `mse`, `rse`; untuk HB juga `sd`, `ci_lower`, `ci_upper`, `random_effect`. Model juga harus mengisi `estcoef`, `formula`, `call`, `data`, `model`. Hasil HB area mengisi `df_hb`, `hb` dan `df_eblup` dengan tabel yang sama (kompatibilitas dengan method EBLUP). `step_sae()` mengestimasi ulang dengan mengevaluasi `object$call`, jadi `call` harus berupa matched call dari fungsi yang diekspor.
 
-Field khusus hasil HB area (diisi di `.extract_inla_results()` atau `.fit_jax_area()`):
-`hyperpar`, `random_effect_var`, `random_effect_var_time`, `random_effect_var_st`, `phi`,
-`rho`, `rho_time`, `measurement_error`, `goodness` (DIC/WAIC), `family`, `spatial`,
-`temporal`, `st_interaction`, `level`, `convergence`, `fit` (objek mentah INLA atau
-Python). Setelah itu `hb_area()` menambahkan `engine`, `engine_spec` dan `W`. Hasil JAX juga
-membawa `rhat_max`, `device`, `elapsed_seconds` dan diagnostik MCMC dari `.mcmc_fields()`.
+Field khusus hasil HB area (diisi di `.extract_inla_results()` atau `.fit_jax_area()`): `hyperpar`, `random_effect_var`, `random_effect_var_time`, `random_effect_var_st`, `phi`, `rho`, `rho_time`, `measurement_error`, `goodness` (DIC/WAIC), `family`, `spatial`, `temporal`, `st_interaction`, `level`, `convergence`, `fit` (objek mentah INLA atau Python). Setelah itu `hb_area()` menambahkan `engine`, `engine_spec` dan `W`. Hasil JAX juga membawa `rhat_max`, `device`, `elapsed_seconds` dan diagnostik MCMC dari `.mcmc_fields()`.
 
 ## 3. `hb_area()` langkah demi langkah
 
-File: `R/hb_area.R`. Fungsi ini memvalidasi input, menentukan engine, menyiapkan data, lalu
-menyerahkan ke worker. Fungsi ini sendiri tidak melakukan estimasi.
+File: `R/hb_area.R`. Fungsi ini memvalidasi input, menentukan engine, menyiapkan data, lalu menyerahkan ke worker. Fungsi ini sendiri tidak melakukan estimasi.
 
-```mermaid
+``` mermaid
 flowchart TD
   A["hb_area(formula, data, ...)"] --> B["A. match.arg untuk family / spatial / temporal / st_interaction<br/>leroux → generic1"]
   B --> C{"B. kombinasi yang tidak cocok?"}
@@ -139,7 +118,7 @@ flowchart TD
 Tempat setiap family ditangani:
 
 | Family | Langkah input di `hb_area()` | INLA | JAX |
-|---|---|---|---|
+|----|----|----|----|
 | gaussian | `.check_vardir` | FH: varians sampling diketahui lewat `control.family`; tanpa vardir → half-normal pada SD residual | ✓ |
 | binomial | `.binomial_cases` (perlu `trials`) | `.inla_binomial_family` (kasus non-bulat) | ✓ |
 | poisson | offset `exposure` | ✓ | ✓ |
@@ -152,7 +131,7 @@ Tempat setiap family ditangani:
 Dukungan efek spasial, temporal dan interaksi:
 
 | Opsi | Suku INLA (di `.fit_inla_area`) | JAX |
-|---|---|---|
+|----|----|----|
 | `none` | `iid` pada domain | ✓ |
 | `bym2`, `bym`, `besag` | model INLA yang sama pada `W_obj$graph` | ✓ (basis ICAR dari `.icar_spectral`) |
 | `leroux` (= `generic1`) | `generic1` dengan `Cmatrix` | ✓ (dikirim sebagai `"leroux"`) |
@@ -166,7 +145,7 @@ Dukungan efek spasial, temporal dan interaksi:
 
 File: `R/hb_area.R` (worker) dan `R/inla_utils.R` (fungsi bantu).
 
-```mermaid
+``` mermaid
 flowchart TD
   A[".fit_inla_area()"] --> B["batas thread (CRAN / test)<br/>kolom indeks ..domain_id.., ..time_id.."]
   B --> C["bagian tetap: kovariat dikurangi me$cov"]
@@ -189,18 +168,15 @@ flowchart TD
 
 Hal yang mudah rusak:
 
-- Pengaturan dari `inla_engine(...)` diterapkan **setelah** default package, jadi setiap
-  default baru juga harus bisa ditimpa dari sana.
-- `.extract_inla_results()` hanya dipakai model area; `hb_unit()` dan `hb_twofold()`
-  membangun tabelnya sendiri di dalam fungsi.
-- `.hb_aux_columns()` menambahkan kolom khusus family (mis. total untuk binomial, rate untuk
-  count); `.direct_on_hb_scale()` menaruh estimasi langsung pada skala `hb`.
+- Pengaturan dari `inla_engine(...)` diterapkan **setelah** default package, jadi setiap default baru juga harus bisa ditimpa dari sana.
+- `.extract_inla_results()` hanya dipakai model area; `hb_unit()` dan `hb_twofold()` membangun tabelnya sendiri di dalam fungsi.
+- `.hb_aux_columns()` menambahkan kolom khusus family (mis. total untuk binomial, rate untuk count); `.direct_on_hb_scale()` menaruh estimasi langsung pada skala `hb`.
 
 ## 5. Jalur JAX: `.fit_jax_area()` dan backend NumPyro
 
 File: `R/hb_area_jax.R`, `R/python_env.R`, `inst/python/hb_area_numpyro.py`.
 
-```mermaid
+``` mermaid
 flowchart TD
   A[".fit_jax_area()"] --> B["indeks (mulai 0), X_mat, y_fit<br/>spatial ≠ sar → .icar_spectral(W): faktor skala + basis eigen"]
   B --> C["run_args: family, spatial ('generic1' → 'leroux'), temporal,<br/>st_interaction, W_adj / W_sar, vardir, trials, exposure"]
@@ -221,10 +197,9 @@ flowchart TD
   I --> J["keep_draws → out$draws<br/>.mcmc_fields(run); geometri sf<br/>class fastsae_hb_area"]
 ```
 
-`.run_numpyro()` dipakai bersama oleh ketiga fungsi HB (`.fit_jax_area`, `.fit_jax_unit`,
-`.fit_jax_twofold`):
+`.run_numpyro()` dipakai bersama oleh ketiga fungsi HB (`.fit_jax_area`, `.fit_jax_unit`, `.fit_jax_twofold`):
 
-```mermaid
+``` mermaid
 sequenceDiagram
   participant R as .run_numpyro (R)
   participant Env as python_env.R
@@ -241,30 +216,19 @@ sequenceDiagram
   R->>R: .warn_device_fallback(); estcoef; .mcmc_summary(); .warn_mcmc()
 ```
 
-Di dalam `fit_numpyro_hb()` (satu fungsi untuk model area, unit dan dua tingkat; efek
-subarea tersarang dipakai bila `subarea_idx` diberikan):
+Di dalam `fit_numpyro_hb()` (satu fungsi untuk model area, unit dan dua tingkat; efek subarea tersarang dipakai bila `subarea_idx` diberikan):
 
-1. Persiapan input: mask domain yang hilang; `y` Gaussian distandardisasi (dikembalikan ke
-   skala asli setelah sampling); basis ICAR/Leroux dari vektor eigen yang dikirim R; operator
-   SAR; kolom galat pengukuran; `nb_size`, `beta_phi`, input extbeta dan zib yang diketahui.
-2. Prior default (`priors = "inla"` memakai SD half-normal yang sama dengan `inla_engine()`).
-3. `model()`: koefisien (normal atau horseshoe) → nilai benar kovariat bergalat pengukuran →
-   efek spasial/domain → efek temporal → interaksi ruang-waktu → efek subarea → likelihood
-   per family.
-4. NUTS/MCMC (Metal punya jalur sekuensial dan monkey patch sendiri).
-5. Pengolahan akhir: diagnostik, ringkasan posterior, benchmark di dalam model (tidak dipakai
-   R: `benchmark = FALSE`), agregasi area untuk model dua tingkat, prediktor linear,
-   hiperparameter, log-likelihood per titik → WAIC/DIC, tambahan per family (`p0`/`p1`
-   extbeta, `pi` zib).
+1.  Persiapan input: mask domain yang hilang; `y` Gaussian distandardisasi (dikembalikan ke skala asli setelah sampling); basis ICAR/Leroux dari vektor eigen yang dikirim R; operator SAR; kolom galat pengukuran; `nb_size`, `beta_phi`, input extbeta dan zib yang diketahui.
+2.  Prior default (`priors = "inla"` memakai SD half-normal yang sama dengan `inla_engine()`).
+3.  `model()`: koefisien (normal atau horseshoe) → nilai benar kovariat bergalat pengukuran → efek spasial/domain → efek temporal → interaksi ruang-waktu → efek subarea → likelihood per family.
+4.  NUTS/MCMC (Metal punya jalur sekuensial dan monkey patch sendiri).
+5.  Pengolahan akhir: diagnostik, ringkasan posterior, benchmark di dalam model (tidak dipakai R: `benchmark = FALSE`), agregasi area untuk model dua tingkat, prediktor linear, hiperparameter, log-likelihood per titik → WAIC/DIC, tambahan per family (`p0`/`p1` extbeta, `pi` zib).
 
 ### Menyiapkan lingkungan Python: `setup_numpyro_env()`
 
-`setup_numpyro_env()` hanya menyiapkan lingkungan Python dan tidak dipanggil saat estimasi;
-saat estimasi yang dipakai adalah pengecekan ringan `check_numpyro_available()` (lewat
-`.get_numpyro_backend()`). `setup_numpyro_env(check_only = TRUE)` hanya menjalankan
-pengecekan itu.
+`setup_numpyro_env()` hanya menyiapkan lingkungan Python dan tidak dipanggil saat estimasi; saat estimasi yang dipakai adalah pengecekan ringan `check_numpyro_available()` (lewat `.get_numpyro_backend()`). `setup_numpyro_env(check_only = TRUE)` hanya menjalankan pengecekan itu.
 
-```mermaid
+``` mermaid
 flowchart TD
   A["setup_numpyro_env(envname, method, device)"] --> B["reticulate terpasang dan versi >= 1.31?<br/>method 'auto' → 'virtualenv'"]
   B --> C[".numpyro_platform(): sysname, machine, ada nvidia-smi"]
@@ -283,51 +247,37 @@ flowchart TD
 Pin paket di `.numpyro_pkgs()` (selalu ditambah `numpy`, `scipy`, `numpyro==0.19.0`):
 
 | Device / platform | Paket JAX |
-|---|---|
+|----|----|
 | `cpu` (Linux, Windows, macOS arm64) | `jax==0.5.0`, `jaxlib==0.5.0` |
 | `cpu` di Mac Intel (Darwin x86_64) | `jax==0.4.34`, `jaxlib==0.4.34` (jaxlib 0.5.0 tidak punya wheel macOS x86_64) |
 | `cuda` (hanya Linux) | `jax[cuda12]==0.5.0` |
 | `metal` (hanya macOS) | `jax==0.4.34`, `jaxlib==0.4.34`, `jax-metal==0.1.1` |
 
-Rentang Python ada di konstanta `.numpyro_python_range` (`">=3.10,<3.14"`) dan harus sejalan
-dengan wheel `jaxlib` yang dipin, dengan `SystemRequirements` di `DESCRIPTION`, dan dengan
-job JAX di `R-CMD-check.yaml`. `.python_version()` membaca versi lewat `python -EV` dan
-mengembalikan `NA` bila gagal.
+Rentang Python ada di konstanta `.numpyro_python_range` (`">=3.10,<3.14"`) dan harus sejalan dengan wheel `jaxlib` yang dipin, dengan `SystemRequirements` di `DESCRIPTION`, dan dengan job JAX di `R-CMD-check.yaml`. `.python_version()` membaca versi lewat `python -EV` dan mengembalikan `NA` bila gagal.
 
 ## 6. Engine
 
 File: `R/engine.R`.
 
-- `inla_engine(...)` mengembalikan list `name = "inla"`, `strategy`, `link`, `scale_model`,
-  `prior_prec`, `prior_phi`, `prior_rho`, `prior_prec_time`, `prior_rho_time`,
-  `prior_prec_subarea`, `draws`, `seed`, `inla_args`, dengan class
-  `c("fastsae_engine_inla", "fastsae_engine")`. Argumen bernama tambahan masuk ke `inla_args`
-  dan diteruskan ke `INLA::inla()`.
-- `jax_engine(...)` mengembalikan `name = "jax"` dengan `warmup`, `samples`, `chains`,
-  `device`, `seed`, `prior_beta` (normal/horseshoe), `priors` (inla/weakly_informative),
-  `robust`, `keep_draws`, `progress`, `target_accept`, `fixed_sd`, class
-  `c("fastsae_engine_jax", "fastsae_engine")`.
+- `inla_engine(...)` mengembalikan list `name = "inla"`, `strategy`, `link`, `scale_model`, `prior_prec`, `prior_phi`, `prior_rho`, `prior_prec_time`, `prior_rho_time`, `prior_prec_subarea`, `draws`, `seed`, `inla_args`, dengan class `c("fastsae_engine_inla", "fastsae_engine")`. Argumen bernama tambahan masuk ke `inla_args` dan diteruskan ke `INLA::inla()`.
+- `jax_engine(...)` mengembalikan `name = "jax"` dengan `warmup`, `samples`, `chains`, `device`, `seed`, `prior_beta` (normal/horseshoe), `priors` (inla/weakly_informative), `robust`, `keep_draws`, `progress`, `target_accept`, `fixed_sd`, class `c("fastsae_engine_jax", "fastsae_engine")`.
 
-```mermaid
+``` mermaid
 flowchart LR
-  A["argumen engine<br/>('inla', 'jax', atau objek engine)"] --> B[".resolve_inla_engine(engine, missing(engine), list(...), fun, defaults, used, method)"]
-  B --> C[".legacy_engine_args()<br/>memetakan method / prior_* / argumen INLA lama di ... (dengan peringatan)"]
-  C --> D[".as_hb_engine()<br/>string → inla_engine() / jax_engine(); 'laplace' → abort"]
+  A["argumen engine<br/>('inla', 'jax', atau objek engine)"] --> B[".resolve_inla_engine(engine, fun, defaults, used)"]
+  B --> D[".as_hb_engine()<br/>string → inla_engine() / jax_engine(); 'laplace' → abort"]
   D --> E{"name == 'inla'?"}
   E -->|tidak| F["kembalikan engine JAX"]
   E -->|ya| G["peringatan untuk field yang tidak dipakai model<br/>isi field NULL dari defaults<br/>(mis. prior_prec = .default_prior_prec())"]
 ```
 
-Prior default: `.default_prior_prec()` → `.half_normal_prec(.prior_sd_scale(y))` untuk
-Gaussian (skala = sd dari y), half-normal(1) pada skala link untuk family lain. Pilihan yang
-sama ditulis juga di backend Python; ubah keduanya bersamaan (`vignettes/hb-priors.Rmd`
-mendokumentasikannya).
+Prior default: `.default_prior_prec()` → `.half_normal_prec(.prior_sd_scale(y))` untuk Gaussian (skala = sd dari y), half-normal(1) pada skala link untuk family lain. Pilihan yang sama ditulis juga di backend Python; ubah keduanya bersamaan (`vignettes/hb-priors.Rmd` mendokumentasikannya).
 
-## 7. `hb_unit()`, `hb_twofold()`, `hb_ratio()`
+## 7. `hb_unit()` dan `hb_twofold()`
 
 ### `hb_unit()` (R/hb_unit.R, R/hb_unit_jax.R)
 
-```mermaid
+``` mermaid
 flowchart TD
   A["hb_unit(formula, data, Xpop, ...)"] --> B["1. cek dependensi, .resolve_inla_engine()"]
   B --> C["2-3. validasi; sampel unit → y, X, domain"]
@@ -344,26 +294,12 @@ flowchart TD
 
 ### `hb_twofold()` (R/hb_twofold.R, R/hb_twofold_jax.R)
 
-Model subarea Torabi dan Rao (2014): efek area `v_i` ditambah efek subarea `u_ij`.
-Langkah: identitas (area, subarea) → respons dan matriks desain → cek family
-(`.binomial_cases`, `.check_vardir`) → pembobot spasial untuk efek area → JAX
-(`.fit_jax_twofold`) atau INLA (suku area + suku subarea iid; agregat area Gaussian lewat
-kombinasi linear INLA, family lain lewat `.inla_predictor_draws`) → tabel subarea →
-agregasi area dengan `.twofold_weights()` / `.twofold_area_table()` → koefisien,
-hiperparameter, kecocokan model. Backend menamai variansnya `sigma2_u` (area) dan
-`sigma2_subarea`; R melaporkannya sebagai `sigma2_v` dan `sigma2_u`.
-
-### `hb_ratio()` (R/hb_ratio.R)
-
-Sub-proporsi `s_d` dari estimasi induk `P_d` yang diberikan, `theta_d = s_d * P_d`.
-Mengestimasi `s_d` dengan `hb_area(family = "binomial")` (engine ditentukan di sana), menarik
-`s_d` (`.inla_draws` / tarikan MCMC), mengalikannya dengan `P_d`, opsional benchmarking pada
-skala logit (`.benchmark_adjust`), lalu mengembalikan class `fastsae_hb_ratio`.
+Model subarea Torabi dan Rao (2014): efek area `v_i` ditambah efek subarea `u_ij`. Langkah: identitas (area, subarea) → respons dan matriks desain → cek family (`.binomial_cases`, `.check_vardir`) → pembobot spasial untuk efek area → JAX (`.fit_jax_twofold`) atau INLA (suku area + suku subarea iid; agregat area Gaussian lewat kombinasi linear INLA, family lain lewat `.inla_predictor_draws`) → tabel subarea → agregasi area dengan `.twofold_weights()` / `.twofold_area_table()` → koefisien, hiperparameter, kecocokan model. Backend menamai variansnya `sigma2_u` (area) dan `sigma2_subarea`; R melaporkannya sebagai `sigma2_v` dan `sigma2_u`.
 
 ## 8. Model EBLUP
 
 | Fungsi | Langkah di R | Core C++ (src/) | Pilihan `mse_type` |
-|---|---|---|---|
+|----|----|----|----|
 | `eblup_fh` | `.check_area_inputs` → persiapan self-benchmark → `.eblup_core` → transformasi balik log di R (`exp(mu + g1/2)`, MSE metode delta) | `eblup_fh.cpp` | `analytical`, `none` (`.drop_mse`) |
 | `eblup_sfh` | `.check_proxmat` (atau `create_weights` dari sf) → `.seblup_core` | `eblup_sfh_core.cpp`, `sar_engine.h` | `analytical`, `pbmse` (`.seblup_pbmse`, `eblup_sfh_pbmse.cpp`), `npbmse` (`.seblup_npbmse`, `eblup_sfh_npbmse.cpp`), `none` |
 | `eblup_stfh` | panel diurutkan domain-dulu → `.eblup_stfh_core` | `eblup_stfh_core.cpp`, `eblup_stfh_pbmse.cpp` | `analytical` (g1+g2+2g3−g4), `bootstrap` (`.pbmse_stfh`), `none` |
@@ -372,7 +308,7 @@ skala logit (`.benchmark_adjust`), lalu mengembalikan class `fastsae_hb_ratio`.
 
 Pola umum:
 
-```mermaid
+``` mermaid
 flowchart LR
   A["eblup_*()"] --> B["parse formula, vardir, domain<br/>.get_variable, .check_area_inputs, .check_covariates_na"]
   B --> C[".setup_self_benchmark() (opsional, WFQ)"]
@@ -387,13 +323,12 @@ flowchart LR
 ## 9. Fungsi pasca-estimasi
 
 | Fungsi | File | Membaca | Fungsi internal utama |
-|---|---|---|---|
+|----|----|----|----|
 | `print`, `summary`, `coef`, `fitted`, `residuals`, `plot` | `R/methods.R` | `.sae_table`, `estcoef` | `.model_type_label`, `.convergence_detail`, `.bench_label`, `.print_measurement_error`; `plot` → `map_sae` bila ada geometri |
 | `autoplot` | `R/autoplot.R` | `.sae_table` | `.autoplot_estimates/_mse/_rse/_scatter_single/_mcmc/_divergence`; `autoplot.list` untuk beberapa model |
 | `map_sae` | `R/map_sae.R` | `.sae_table` + `sf` | `.extract_model_data_for_map` → `.match_spatial_keys` → `.merge_model_with_sf` → `.generate_sae_map`; `.map_two_models` |
 | `benchmark_sae` | `R/benchmark.R` | estimasi, MSE | `.benchmark_worker`; `.mse_operator` (matriks MSE penuh, tarikan INLA untuk HB) |
 | `diagnose` | `R/diagnose.R` | estimasi, estimasi langsung, `fit` | PIT teracak (`.randomized_pit`, `.mixed_predictive` untuk INLA), kalibrasi Brown dkk.; `print` memanggil `spatial_test` |
-| `compare_sae` | `R/compare_sae.R` | dua model atau lebih | `.extract_domain_data` → `.agreement_stats` (Bland–Altman, CCC) → `.top_overlap` |
 | `step_sae` | `R/step_sae.R` | `object$call` | mengevaluasi ulang call dengan setiap formula kandidat; `.sae_criterion` (EBLUP: AIC/BIC/KIC; HB: LCPO/WAIC/DIC) |
 | `export_sae` | `R/export_sae.R` | `.sae_table` | `.build_estimates_sheet`, `.build_model_summary_sheet` (writexl atau openxlsx lewat `.has_pkg`) |
 | `add_reliability_flags` | `R/export_sae.R` | `.sae_table` | `.reliability_tier` (tingkat keandalan RSE BPS 25%/50%) |
@@ -401,7 +336,7 @@ flowchart LR
 ## 10. Fungsi bantu input dan data
 
 | Fungsi | File | Catatan |
-|---|---|---|
+|----|----|----|
 | `create_weights` | `R/create_weights.R` | poligon `sf` → pembobot persinggungan (queen/rook), knn, jarak, idw; blok baris untuk memori (`.row_blocks`, `.dist_rows`) |
 | `spatial_test` | `R/spatial_test.R` | uji Moran / LM; di dalamnya mengestimasi `eblup_fh` dan `eblup_sfh` |
 | `gvf_smooth` | `R/gvf.R` | generalized variance function untuk `vardir` |
@@ -413,54 +348,39 @@ flowchart LR
 
 `R/utils.R` (dimuat pertama, lihat `Collate`):
 
-- Input: `.get_variable`, `.check_design`, `.check_covariates_na`, `.check_vardir`,
-  `.check_area_inputs`, `.check_unique_domain`, `.check_proxmat`, `.pop_means`,
-  `.check_xpop_na`, `.check_thresholds`.
-- Benchmarking: `.setup_self_benchmark`, `.benchmark_adjust`,
-  `.benchmark_type_for_family` (gaussian → difference; binomial/beta/extbeta/zib → logit;
-  count dan gamma → ratio), `.compute_benchmark_summary`.
+- Input: `.get_variable`, `.check_design`, `.check_covariates_na`, `.check_vardir`, `.check_area_inputs`, `.check_unique_domain`, `.check_proxmat`, `.pop_means`, `.check_xpop_na`, `.check_thresholds`.
+- Benchmarking: `.setup_self_benchmark`, `.benchmark_adjust`, `.benchmark_type_for_family` (gaussian → difference; binomial/beta/extbeta/zib → logit; count dan gamma → ratio), `.compute_benchmark_summary`.
 - Hasil: `.sae_table`, `.sae_est_col`, `.reliability_tier`, `.row_labels`, `.drop_mse`.
 - Lain-lain: `.with_seed`, `.local_seed`, `.warn_no_convergence`, `.inform_zero_variance`.
 - `%||%` ada di `R/methods.R`.
 
 `R/inla_utils.R`:
 
-- Persiapan: `.check_inla_installed`, `.has_sn`, `.convert_spatial_weights`,
-  `.graph_components`, `.st_generic0`, `.n_hyper_st`.
-- Link dan family: `.inla_links`, `.check_inla_link`, `.inla_link`, `.inla_inv_link`,
-  `.inla_binomial_family`, `.binomial_cases`, `.binomial_non_integer`, `.is_whole`.
-- Hasil: `.extract_inla_results`, `.post_mean_variance`, `.inla_convergence`,
-  `.hb_model_label`, `.hb_aux_columns`, `.direct_on_hb_scale`.
+- Persiapan: `.check_inla_installed`, `.has_sn`, `.convert_spatial_weights`, `.graph_components`, `.st_generic0`, `.n_hyper_st`.
+- Link dan family: `.inla_links`, `.check_inla_link`, `.inla_link`, `.inla_inv_link`, `.inla_binomial_family`, `.binomial_cases`, `.binomial_non_integer`, `.is_whole`.
+- Hasil: `.extract_inla_results`, `.post_mean_variance`, `.inla_convergence`, `.hb_model_label`, `.hb_aux_columns`, `.direct_on_hb_scale`.
 - Tarikan: `.inla_draws`, `.inla_predictor_draws`, `.posterior_benchmark`.
-- Galat pengukuran: `.me_inla_terms`, `.me_beta_prior`, `.me_jitter_ties`,
-  `.me_initial_beta`, `.me_inla_summary`, `.me_x_mode`.
+- Galat pengukuran: `.me_inla_terms`, `.me_beta_prior`, `.me_jitter_ties`, `.me_initial_beta`, `.me_inla_summary`, `.me_x_mode`.
 
-`R/engine.R`: konstruktor engine, `.resolve_inla_engine`, prior (`.prior_sd_scale`,
-`.half_normal_prec`, `.half_normal_size`, `.default_prior_prec`), cek argumen
-(`.check_flag`, `.check_count`, `.check_fixed_sd`).
+`R/engine.R`: konstruktor engine, `.resolve_inla_engine`, prior (`.prior_sd_scale`, `.half_normal_prec`, `.half_normal_size`, `.default_prior_prec`), cek argumen (`.check_flag`, `.check_count`, `.check_fixed_sd`).
 
 ## 12. Test per modul
 
 | Modul | File test (`tests/testthat/`) |
-|---|---|
+|----|----|
 | `hb_area` (INLA) | `test_hb_area.R`, `test_hb_area_sar.R`, `test_hb_temporal.R`, `test_hb_area_me.R`, `test_hb_priors.R`, `test_hb_validation.R` |
 | `hb_area` (JAX) | `test_hb_area_engine.R`, `test_mcmc_diagnostics.R` |
 | `setup_numpyro_env` | `test_python_env.R` (reticulate di-mock, tidak memasang apa pun), `test_sim_data.R` (`check_only`) |
 | `hb_unit` | `test_hb_unit.R`, `test_hb_unit_engine.R` |
 | `hb_twofold` | `test_hb_twofold.R`, `test_hb_twofold_engine.R` |
-| `hb_ratio` | `test_hb_ratio.R`, `test_hb_ratio_engine.R` |
 | EBLUP | `test_eblup_fh.R`, `test_log_fh.R`, `test_eblup_sfh.R`, `test_pbmse_sfh.R`, `test_npbmse_sfh.R`, `test_eblup_stfh.R`, `test_stfh_analytical_mse.R`, `test_pbmse_stfh.R`, `test-eblup_stfh_unsampled.R`, `test_eblup_twofold.R`, `test_eblup_twofold_area.R`, `test_eblup_bhf.R` |
 | Benchmarking | `test_self_benchmark.R`, `test_benchmark.R`, `test_benchmark_hierarchical.R` |
-| Pasca-estimasi | `test_methods.R`, `test_plot.R`, `test_map_sae.R`, `test_diagnose.R`, `test_compare_sae.R`, `test_step_sae.R`, `test_export_sae.R` |
+| Pasca-estimasi | `test_methods.R`, `test_plot.R`, `test_map_sae.R`, `test_diagnose.R`, `test_step_sae.R`, `test_export_sae.R` |
 | Fungsi bantu | `test_utils.R`, `test_input_checks.R`, `test_create_weights.R`, `test_spatial_test.R`, `test_gvf.R`, `test_effective_trials.R`, `test_sim_data.R`, `test_sim_series.R`, `test_coverage_gaps.R` |
 
-Helper: `helper-simulate_safe_sfh.R` (data SFH tanpa rho di batas ruang parameter),
-`helper-car-weights.R`, `helper-loglik.R`, `helper-mcmc.R`, `helper-measurement-error.R`,
-`helper-stfh-dense.R`.
+Helper: `helper-simulate_safe_sfh.R` (data SFH tanpa rho di batas ruang parameter), `helper-car-weights.R`, `helper-loglik.R`, `helper-mcmc.R`, `helper-measurement-error.R`, `helper-stfh-dense.R`, `helper-mse-matrix.R` (`.mse_matrix()`: matriks MSE padat dari `.mse_operator()`, hanya untuk test).
 
-CI: `.github/workflows/R-CMD-check.yaml` (release, devel, oldrel-1, ditambah job JAX yang
-memasang NumPyro hanya untuk file test yang cocok dengan `engine|mcmc`), `test-coverage.yaml`,
-`pkgdown.yaml`. Test JAX di file lain di-skip di CI.
+CI: `.github/workflows/R-CMD-check.yaml` (release, devel, oldrel-1, ditambah job JAX yang memasang NumPyro hanya untuk file test yang cocok dengan `engine|mcmc`), `test-coverage.yaml`, `pkgdown.yaml`. Test JAX di file lain di-skip di CI.
 
 ## 13. Checklist perubahan
 
@@ -475,26 +395,19 @@ memasang NumPyro hanya untuk file test yang cocok dengan `engine|mcmc`), `test-c
 **Family baru untuk `hb_area()`**
 
 - [ ] Pilihan `family` di `hb_area()` (signature dan `match.arg`).
-- [ ] Cek input di `hb_area()` (bagian 3); batasan engine bila salah satu engine tidak
-      mendukungnya.
-- [ ] INLA: nama family dan `control.family` di `.fit_inla_area()`; `.inla_links()`;
-      `.inla_inv_link()` / `.inla_link()`.
-- [ ] JAX: likelihood di `model()`, pemulihan prediktor linear, log-likelihood per titik dan
-      tambahan lain di `fit_numpyro_hb()`; `.check_jax_model()` bila dibatasi.
-- [ ] `.benchmark_type_for_family()`, `.hb_aux_columns()`, `.direct_on_hb_scale()`,
-      `.hb_model_label()`.
-- [ ] `diagnose()` (`.is_count_family`, tarikan prediktif), `hb_twofold()` / `hb_unit()` bila
-      family itu juga perlu ada di sana.
-- [ ] Dokumentasi: `@param family`, `vignettes/hb-area-*.Rmd` dan salinan bahasa
-      Indonesianya di `vignettes/articles/id/`.
+- [ ] Cek input di `hb_area()` (bagian 3); batasan engine bila salah satu engine tidak mendukungnya.
+- [ ] INLA: nama family dan `control.family` di `.fit_inla_area()`; `.inla_links()`; `.inla_inv_link()` / `.inla_link()`.
+- [ ] JAX: likelihood di `model()`, pemulihan prediktor linear, log-likelihood per titik dan tambahan lain di `fit_numpyro_hb()`; `.check_jax_model()` bila dibatasi.
+- [ ] `.benchmark_type_for_family()`, `.hb_aux_columns()`, `.direct_on_hb_scale()`, `.hb_model_label()`.
+- [ ] `diagnose()` (`.is_count_family`, tarikan prediktif), `hb_twofold()` / `hb_unit()` bila family itu juga perlu ada di sana.
+- [ ] Dokumentasi: `@param family`, `vignettes/hb-area-*.Rmd` dan salinan bahasa Indonesianya di `vignettes/articles/id/`.
 
 **Struktur spasial atau temporal baru**
 
 - [ ] Pilihan dan abort kombinasi yang tidak cocok di `hb_area()`.
 - [ ] `.convert_spatial_weights()` bila perlu bentuk graf lain.
 - [ ] Suku INLA di `.fit_inla_area()` (bagian 1–2), `.n_hyper_st()`.
-- [ ] JAX: pemetaan argumen di `.fit_jax_area()`, efeknya di `model()`, atau abort di
-      `.check_jax_model()`.
+- [ ] JAX: pemetaan argumen di `.fit_jax_area()`, efeknya di `model()`, atau abort di `.check_jax_model()`.
 - [ ] Ekstraksi hiperparameter di `.extract_inla_results()` dan ringkasan Python.
 
 **Opsi engine baru**
@@ -505,32 +418,26 @@ memasang NumPyro hanya untuk file test yang cocok dengan `engine|mcmc`), `test-c
 
 **Perubahan backend Python**
 
-- [ ] Pertahankan key dict yang dibaca `.run_numpyro()`, `.mcmc_summary()` dan worker
-      `.fit_jax_*`.
-- [ ] Pin versi di `.numpyro_pkgs()`, rentang `.numpyro_python_range`, `SystemRequirements` di
-      `DESCRIPTION`, dan job JAX pada `R-CMD-check.yaml`; cek wheel di PyPI untuk setiap
-      kombinasi Python × platform; perbarui `test_python_env.R`.
+- [ ] Pertahankan key dict yang dibaca `.run_numpyro()`, `.mcmc_summary()` dan worker `.fit_jax_*`.
+- [ ] Pin versi di `.numpyro_pkgs()`, rentang `.numpyro_python_range`, `SystemRequirements` di `DESCRIPTION`, dan job JAX pada `R-CMD-check.yaml`; cek wheel di PyPI untuk setiap kombinasi Python × platform; perbarui `test_python_env.R`.
 - [ ] Jalankan test `engine|mcmc` secara lokal dengan NumPyro terpasang.
 
 **Perubahan estimator (EBLUP atau HB)**
 
-- [ ] Kesesuaian dengan `sae` / `emdi` / posterior eksak / Stan / `tipsae` tetap terjaga
-      (test membandingkannya; `benchmarks/validation/`).
+- [ ] Kesesuaian dengan `sae` / `emdi` / posterior eksak / Stan / `tipsae` tetap terjaga (test membandingkannya; `benchmarks/validation/`).
 - [ ] Perbedaan yang disengaja dan terdokumentasi di `NEWS.md` serta file Rd tetap benar.
-- [ ] Jalankan ulang benchmark dengan build terpasang (`R CMD INSTALL . --preclean`) sebelum
-      `benchmarks/update_benchmark_docs.R`.
+- [ ] Jalankan ulang benchmark dengan build terpasang (`R CMD INSTALL . --preclean`) sebelum `benchmarks/update_benchmark_docs.R`.
 
 ## 14. Fungsi internal yang tidak dipakai atau hanya dipakai test
 
 Dicek dengan graf panggilan di bawah dan `grep` pada `R/` serta `tests/`:
 
-- `.require_inla_engine()` (`R/engine.R`): tidak dipanggil di mana pun.
-- `.mse_matrix()` (`R/benchmark.R`): hanya dipanggil test (`test_benchmark.R`,
-  `test_hb_area_engine.R`) untuk memeriksa `.mse_operator()`.
+- Tidak ada lagi. `.require_inla_engine()` (tidak dipanggil di mana pun) dan method C++ `SarEngine::is_sparse()`, `Umul()` dan `Urow()` sudah dihapus; `.mse_matrix()` dipindah dari `R/benchmark.R` ke `tests/testthat/helper-mse-matrix.R`.
+- Sebelum menambah fungsi internal baru, pastikan ada pemanggilnya di `R/` (bukan hanya di test); cek ulang dengan skrip di bawah.
 
-## Membuat ulang graf panggilan
+## Membuat ulang graf panggilan {#membuat-ulang-graf-panggilan}
 
-```r
+``` r
 # Mencetak "fungsi [file] *EXPORT* -> fungsi internal yang dipanggil" untuk setiap fungsi di R/
 files <- list.files("R", full.names = TRUE)
 defs <- list()
@@ -555,5 +462,4 @@ for (nm in names(defs)) {
 }
 ```
 
-Panggilan lewat `do.call()` dengan objek fungsi, `eval()` dari call yang disimpan
-(`step_sae()`), dan backend Python tidak terlihat oleh penelusuran statis ini.
+Panggilan lewat `do.call()` dengan objek fungsi, `eval()` dari call yang disimpan (`step_sae()`), dan backend Python tidak terlihat oleh penelusuran statis ini.
