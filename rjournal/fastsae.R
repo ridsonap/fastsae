@@ -37,7 +37,11 @@ fmt_s <- function(x) {
 fmt_x <- function(x) if (x >= 100) format(round(x), big.mark = ",") else sprintf("%.0f", x)
 
 # Benchmark results (written by the scripts in benchmarks/)
-ext <- function(f) file.path("..", "inst", "extdata", f)
+# Stored results: data/ of the submission folder, or inst/extdata/ and benchmarks/output/ of
+# the package repository when the article is built from rjournal/
+ext <- function(f, repo_dir = file.path("..", "inst", "extdata")) {
+  if (file.exists(file.path("data", f))) file.path("data", f) else file.path(repo_dir, f)
+}
 read_bench <- function(f) {
   x <- as.data.frame(readRDS(ext(f)))
   x$Method <- as.character(x$Method)
@@ -73,7 +77,7 @@ speedup <- function(x, m, n) med(x, m, n) / med(x, "fastsae", n)
 conc <- readRDS(ext("beta_concordance_n1000.rds"))
 cm <- conc$metrics
 ca <- conc$agreement
-mc <- readRDS(file.path("..", "benchmarks", "output", "mc_design_based_D500_R200.rds"))
+mc <- readRDS(ext("mc_design_based_D500_R200.rds", file.path("..", "benchmarks", "output")))
 
 
 ## ----pkg-comparison-----------------------------------------------------------
@@ -83,7 +87,7 @@ cmp <- rbind(
   "Area-level model" = c("yes", "yes", "yes", "yes", "beta-type", "yes", "yes"),
   "Spatial / spatio-temporal EBLUP" = c("SAR / SAR + AR(1)", "SAR / SAR + AR(1)", "SAR / --", "--", "--", "--", "--"),
   "Unit-level model" = c("EBLUP, HB", "EBLUP, EB", "EBLUP, EBP", "EBLUP, HB", "--", "HB", "HB"),
-  "HB likelihoods" = c("Gaussian, beta, gamma, binomial, Poisson, neg. binomial", "--", "--", "Gaussian", "beta, flexible beta, 0/1-inflated beta, ext. beta", "Gaussian, binomial, multinomial, Poisson, neg. binomial, gamma", "Gaussian, binomial, beta-binomial"),
+  "HB likelihoods" = c("Gaussian, beta, ext. beta, gamma, binomial, zero-infl. binomial, Poisson, neg. binomial", "--", "--", "Gaussian", "beta, flexible beta, 0/1-inflated beta, ext. beta", "Gaussian, binomial, multinomial, Poisson, neg. binomial, gamma", "Gaussian, binomial, beta-binomial"),
   "HB spatial effects" = c("ICAR, BYM, BYM2, Leroux, SAR", "--", "--", "--", "ICAR", "ICAR, BYM2, Leroux", "ICAR, BYM2"),
   "Benchmarking" = c("ratio, difference, MSE-weighted, logit; one or two levels", "--", "raking, ratio, MSE-adjusted; one total", "linear constraints", "raking, ratio, double", "--", "national totals"),
   "Maps / export" = c("yes / --", "-- / --", "yes / spreadsheet", "-- / --", "yes / CSV", "-- / --", "yes / --"),
@@ -103,11 +107,13 @@ pri <- data.frame(
   Parameter = c("Coefficients $\\boldsymbol{\\beta}$",
                 "Standard deviations of random effects (area, sub-area, time, space-time; $\\sigma_e$ of hb\\_unit())",
                 "BYM2 mixing parameter $\\phi$",
-                "Leroux $\\lambda$; SAR and SLM $\\rho$",
+                "Leroux $\\lambda$; SAR $\\rho$",
                 "AR(1) correlation $\\rho$",
                 "Gamma shape, negative binomial size (no $\\psi_d$)",
                 "Beta precision (no $\\psi_d$, no $n_d$)",
-                "Gaussian residual standard deviation (no $\\psi_d$)"),
+                "Gaussian residual standard deviation (no $\\psi_d$)",
+                "Extended beta household dependence $\\lambda$",
+                "Zero-inflation coefficients"),
   Prior = c("intercept flat; others $\\mathcal{N}(0, 1000)$",
             "half-normal$(s)$, $s = \\mathrm{sd}(\\boldsymbol{y})$ for Gaussian models and $s = 1$ on the link scale otherwise",
             "PC prior with $P(\\phi < 0.5) = 0.5$",
@@ -115,9 +121,11 @@ pri <- data.frame(
             "$\\mathcal{N}(0, 1/0.15)$ on $\\log\\{(1 + \\rho)/(1 - \\rho)\\}$",
             "half-normal$(10)$",
             "exponential with rate 0.1",
-            "half-normal$(s)$")
+            "half-normal$(s)$",
+            "uniform on its admissible range",
+            "intercept logistic$(0, 1)$; others $\\mathcal{N}(0, 2.5^2)$")
 )
-rj_table(pri, caption = "Default priors of hb\\_area(), hb\\_unit() and hb\\_twofold(). All intrinsic Gaussian Markov random fields are scaled, so that $\\sigma$ is a typical marginal standard deviation for every structure. Every prior can be changed through inla\\_engine().") |>
+rj_table(pri, caption = "Default priors of hb\\_area(), hb\\_unit() and hb\\_twofold(). The priors of the INLA engine can be changed through inla\\_engine().") |>
   kableExtra::column_spec(1, width = "6cm") |>
   kableExtra::column_spec(2, width = "8cm")
 
@@ -126,13 +134,15 @@ rj_table(pri, caption = "Default priors of hb\\_area(), hb\\_unit() and hb\\_two
 fns <- data.frame(
   Function = c("eblup\\_fh(), eblup\\_sfh(), eblup\\_stfh()", "eblup\\_bhf(), eblup\\_twofold()",
                "hb\\_area()", "hb\\_unit(), hb\\_twofold()", "inla\\_engine(), jax\\_engine()",
+               "create\\_weights(), spatial\\_test()",
                "benchmark\\_sae()", "add\\_reliability\\_flags()", "step\\_sae()",
                "diagnose(), autoplot()", "map\\_sae()"),
   Purpose = c("Fay-Herriot, spatial and spatio-temporal EBLUP with analytical or bootstrap MSE",
               "Unit-level and two-fold EBLUP",
-              "Area-level HB models: six likelihoods, spatial, temporal and space-time effects",
+              "Area-level HB models: eight likelihoods, spatial, temporal and space-time effects",
               "Unit-level and two-fold HB models",
               "Estimation engines for the HB functions",
+              "Spatial weight matrices; likelihood ratio test of the spatial Fay-Herriot model",
               "Ratio, difference, MSE-weighted and logit benchmarking at one or two levels",
               "Reliability tiers by relative standard error",
               "Stepwise covariate selection",
@@ -253,7 +263,7 @@ mcs <- mc$summary_table
 lab_mc <- c(Direct = "Direct", FH = "Fay-Herriot EBLUP", SFH = "Spatial Fay-Herriot EBLUP",
             fastsae = "Beta-ICAR, fastsae (INLA)", tipsae = "Beta-ICAR, tipsae (Stan)")
 mc_tab <- data.frame(
-  Estimator = lab_mc[mcs$Estimator],
+  Estimator = unname(lab_mc[mcs$Estimator]),
   RMSE = fmt(mcs$RMSE, 4),
   RRMSE = fmt(mcs$RRMSE, 1),
   MARB = fmt(mcs$MARB, 1),
@@ -268,7 +278,7 @@ tip <- mc$tipsae_settings
 
 
 ## ----mc-----------------------------------------------------------------------
-rj_table(mc_tab, align = "lrrrrrrr", font_size = 9,
+rj_table(mc_tab, align = "lrrrrrrr", font_size = 8,
          caption = sprintf("Design-based simulation ($D = %d$, $R = %d$): root mean squared error, relative RMSE and mean absolute relative bias, averaged over areas; coverage of the 95%% intervals (Monte Carlo standard error across replicates in parentheses) and their mean width; median over areas of the ratio of the mean estimated MSE (posterior variance for the HB fits) to the empirical MSE; and time per fit with %d replicates running in parallel.", mc$D, mc$R, mc$workers))
 
 
@@ -281,16 +291,22 @@ W <- spdep::nb2mat(spdep::poly2nb(shp), style = "B")
 dimnames(W) <- list(emilia_cs$id, emilia_cs$id)
 
 
+## ----spatial-test, echo = TRUE------------------------------------------------
+st <- spatial_test(hcr ~ x, vardir = "vars", data = emilia_cs,
+  W = W / rowSums(W), B = 200, seed = 1)
+st$lrt[c("statistic", "p_value", "p_value_boot")]
+
+
 ## ----fit, echo = TRUE---------------------------------------------------------
-fit_fh <- eblup_fh(hcr ~ x, vardir = "vars", domain = "id",
-  data = emilia_cs, print_result = FALSE)
+fit_sfh <- eblup_sfh(hcr ~ x, vardir = "vars", domain = "id",
+  data = emilia_cs, W = W / rowSums(W), print_result = FALSE)
 fit_beta <- hb_area(hcr ~ x, data = emilia_cs, domain = "id",
   vardir = "vars", family = "beta", spatial = "bym2", W = W,
   print_result = FALSE)
 
 
 ## ----compare------------------------------------------------------------------
-cmp <- merge(fit_fh$df_eblup, fit_beta$df_hb, by = "domain")
+cmp <- merge(fit_sfh$df_eblup, fit_beta$df_hb, by = "domain")
 
 
 ## ----benchmark, echo = TRUE---------------------------------------------------
@@ -303,13 +319,13 @@ head(bm[, c("domain", "group", "original", "benchmarked")], 4)
 
 
 ## ----reliability, echo = TRUE-------------------------------------------------
-as.data.frame(table(tier = add_reliability_flags(fit_beta)$reliability))
+as.data.frame(table(tier = add_reliability_flags(bm)$reliability))
 
 
-## ----map, echo = TRUE, fig.width = 7, fig.height = 3.6, out.width = "100%", fig.cap = "Head-count poverty ratios of the health districts of Emilia-Romagna in 2016 estimated by the beta model with a BYM2 area effect (left) and their relative standard errors (right).", fig.alt = "Two choropleth maps of the 38 health districts of Emilia-Romagna. Left: estimated poverty ratios. Right: relative standard errors in percent."----
-p_est <- map_sae(fit_beta, sf_geom = shp, key = "NAME_DISTRICT",
+## ----map, echo = TRUE, fig.width = 7, fig.height = 3.6, out.width = "100%", fig.cap = "Head-count poverty ratios of the health districts of Emilia-Romagna in 2016 estimated by the beta model with a BYM2 area effect and benchmarked to the provincial and regional targets (left), and their relative standard errors (right).", fig.alt = "Two choropleth maps of the 38 health districts of Emilia-Romagna. Left: benchmarked estimates of the poverty ratio. Right: relative standard errors of the benchmarked estimates in percent."----
+p_est <- map_sae(bm, sf_geom = shp, key = "NAME_DISTRICT",
   type = "estimate", title = "Head-count ratio", subtitle = "")
-p_rse <- map_sae(fit_beta, sf_geom = shp, key = "NAME_DISTRICT",
+p_rse <- map_sae(bm, sf_geom = shp, key = "NAME_DISTRICT",
   type = "rse", title = "RSE (%)", subtitle = "")
 patchwork::wrap_plots(p_est, p_rse)
 

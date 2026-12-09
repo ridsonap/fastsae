@@ -38,22 +38,49 @@ give it an empty stdin when run non-interactively):
 ```sh
 Rscript -e 'rmarkdown::render("fastsae.Rmd", output_format = "rjtools::rjournal_web_article")'
 Rscript -e 'rmarkdown::render("fastsae.Rmd", output_format = "rjtools::rjournal_pdf_article")'
-Rscript -e 'rjtools::initial_check_article(".")' < /dev/null
 ```
 
 The article needs fastsae, INLA, tipsae (for the example data), sf, spdep, ggplot2,
-patchwork and kableExtra.
+patchwork and kableExtra. It reads the stored results from `data/` when that folder exists
+(the submission folder) and from `../inst/extdata/` and `../benchmarks/output/` otherwise.
+
+## Submission folder and zip
+
+```sh
+Rscript rjournal/tools/build_submission.R   # from the package root
+```
+
+writes `rjournal/submission/` and `rjournal/fastsae-submission.zip` (both git-ignored): the
+sources, the rendered article, the stored results in `data/`, the scripts that produced them
+in `scripts/`, the motivation letter (md and PDF) and `_Rpackages.txt`. The article is
+rendered inside that folder, so a successful build shows that it is self-contained. Then
+check it:
+
+```sh
+cd rjournal/submission
+Rscript -e 'options(repos = c(CRAN = "https://cloud.r-project.org")); library(rjtools);
+  for (f in c("check_filenames", "check_structure", "check_unnecessary_files",
+              "check_cover_letter", "check_abstract", "check_pkg_label", "check_bib_doi",
+              "check_csl", "check_date", "check_section", "check_folder_structure",
+              "check_packages_available")) get(f)(".");
+  check_title(".", ignore = "fastsae"); check_proposed_pkg("fastsae")' < /dev/null
+```
 
 `initial_check_article()` of rjtools 1.0.18.1 stops in `check_spelling()`, which looks for a
-`\section*{References}` that the rjtools template does not produce; run the checks after it
-one by one. It also flags the lower-case package name in the title and the proper noun in
-"Example: poverty in Emilia-Romagna"; both are intended.
+`\section*{References}` that the rjtools template does not produce, so the checks are run one
+by one and the spelling with `hunspell::hunspell(readLines("fastsae.tex"), format = "latex")`.
+`check_title()` needs `ignore = "fastsae"` for the lower-case package name. The hidden marker
+file that `check_structure()` reports is not put in the zip.
 
 ## Before submitting
 
 - fastsae 1.0.0 must be on CRAN (a requirement of the journal); CRAN has 0.1.0, which lacks
-  the HB functions the article describes.
+  the HB functions the article describes. The journal also weighs time on CRAN and release
+  history, so expect the editors to look at it.
 - Set `date` in the YAML header to the submission date (`check_date()` compares it with the
-  current date).
-- When the engine benchmark ended, other processes (Finder, Spotlight) used about one CPU
-  core; re-run `benchmarks/bench_hb_area_engines.R` on an idle machine for final numbers.
+  current date) and rebuild.
+- The frequentist timings, the engine benchmark and the design-based simulation were run on
+  2026-10-24/26, before the restart of the SFH/STFH variance estimation on a grid of rho
+  (2026-11-02); the agreement table was re-run on 2026-12-10 with identical results. Re-run
+  the timing scripts on an idle machine and `benchmarks/update_benchmark_docs.R` for final
+  numbers.
