@@ -113,6 +113,15 @@ spatial_test <- function(
     cli::cli_abort("{.arg B} must be a non-negative number of bootstrap replicates.")
   }
   B <- as.integer(B)
+  # A seed leaves the random number stream of the session as it was at the call
+  # (the fits below may start one)
+  if (B > 0 && !is.null(seed)) {
+    old_seed <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
+    on.exit(
+      if (is.null(old_seed)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old_seed, envir = globalenv()),
+      add = TRUE
+    )
+  }
 
   if (is.null(W)) {
     if (inherits(data, "sf")) {
@@ -175,14 +184,7 @@ spatial_test <- function(
 
   # Parametric bootstrap under H0 (rho = 0): simulate from the FH fit, refit both
   if (B > 0) {
-    if (!is.null(seed)) {
-      old_seed <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
-      on.exit(
-        if (is.null(old_seed)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old_seed, envir = globalenv()),
-        add = TRUE
-      )
-      set.seed(seed)
-    }
+    if (!is.null(seed)) set.seed(seed)
     f_star <- formula
     f_star[[2]] <- as.name("..y_star..")
     d_star <- data

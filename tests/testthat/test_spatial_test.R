@@ -141,3 +141,62 @@ test_that("spatial_test checks its input", {
   expect_error(spatial_test(y ~ x1, vardir = "vardir", data = d, W = mys_proxmat), "At least 5")
   expect_identical(fastsae:::.moran_test(c(1, 2, 3), diag(3))$I, NA_real_)
 })
+
+test_that("spatial_test takes the smoothed variances of gvf_smooth()", {
+  data(mys)
+  data(mys_proxmat)
+  g <- gvf_smooth(vardir = "vardir", y = "y", n = "n", data = mys)
+  st <- spatial_test(y ~ x1, vardir = g, data = mys, W = mys_proxmat)
+  ref <- spatial_test(y ~ x1, vardir = g$smooth_vardir, data = mys, W = mys_proxmat)
+  expect_equal(st$lrt, ref$lrt)
+  expect_equal(st$impact$table, ref$impact$table)
+})
+
+test_that("spatial_test with a seed leaves the random number stream of the session as it was", {
+  data(mys)
+  data(mys_proxmat)
+  had_seed <- exists(".Random.seed", envir = globalenv())
+  old <- if (had_seed) get(".Random.seed", envir = globalenv())
+  on.exit(if (had_seed) assign(".Random.seed", old, envir = globalenv()), add = TRUE)
+
+  # no stream yet: none afterwards
+  if (had_seed) rm(".Random.seed", envir = globalenv())
+  st <- spatial_test(y ~ x1, vardir = "vardir", data = mys, W = mys_proxmat, B = 3, seed = 1)
+  expect_false(exists(".Random.seed", envir = globalenv()))
+  # an existing stream is restored
+  set.seed(99)
+  before <- get(".Random.seed", envir = globalenv())
+  st2 <- spatial_test(y ~ x1, vardir = "vardir", data = mys, W = mys_proxmat, B = 3, seed = 1)
+  expect_identical(get(".Random.seed", envir = globalenv()), before)
+  expect_identical(st$lrt$p_value_boot, st2$lrt$p_value_boot)
+})
+
+test_that("spatial_test drops bootstrap replicates that fail to fit", {
+  data(mys)
+  data(mys_proxmat)
+  sfh <- fastsae::eblup_sfh
+  calls <- 0L
+  # fail every other bootstrap refit (response ..y_star..), never the fit to the data
+  local_mocked_bindings(eblup_sfh = function(formula, ...) {
+    if (identical(formula[[2]], as.name("..y_star.."))) {
+      calls <<- calls + 1L
+      if (calls %% 2L == 1L) stop("simulated failure")
+    }
+    sfh(formula, ...)
+  }, .package = "fastsae")
+  expect_warning(
+    st <- spatial_test(y ~ x1, vardir = "vardir", data = mys, W = mys_proxmat, B = 4, seed = 2),
+    "2 of 4 bootstrap replicates failed"
+  )
+  expect_identical(st$lrt$B, 2L)
+  expect_true(st$lrt$p_value_boot %in% (1:3 / 3))
+
+  local_mocked_bindings(eblup_sfh = function(formula, ...) {
+    if (identical(formula[[2]], as.name("..y_star.."))) stop("simulated failure")
+    sfh(formula, ...)
+  }, .package = "fastsae")
+  expect_error(
+    suppressWarnings(spatial_test(y ~ x1, vardir = "vardir", data = mys, W = mys_proxmat, B = 2, seed = 2)),
+    "No bootstrap replicate could be fitted"
+  )
+})

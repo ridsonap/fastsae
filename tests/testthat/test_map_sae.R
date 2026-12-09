@@ -110,6 +110,12 @@ test_that("map_sae.default works with data frame and checks errors", {
 
   # 6. Error if no sf_geom provided to data frame
   expect_error(map_sae(df_est), "Please provide spatial polygons")
+
+  # 7. An sf data frame carries its own geometry
+  df_sf <- sf::st_sf(df_est, geometry = grid_sf)
+  p_sf <- map_sae(df_sf, type = "rse")
+  expect_s3_class(p_sf, "ggplot")
+  expect_equal(sort(p_sf$data$plot_val), sort(sqrt(df_est$mse) / abs(df_est$eblup) * 100))
 })
 
 test_that("maps of two models and the map routes of autoplot() and plot() were removed", {
