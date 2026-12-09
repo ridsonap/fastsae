@@ -128,7 +128,7 @@ for JAX), so <code>hb_area()</code> itself only describes the model.</p>
 <span>  time <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"binomial"</span>, <span class="st">"poisson"</span>, <span class="st">"nbinomial"</span>, <span class="st">"beta"</span>, <span class="st">"gamma"</span>, <span class="st">"extbeta"</span>,</span>
 <span>    <span class="st">"zib"</span><span class="op">)</span>,</span>
-<span>  spatial <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"bym2"</span>, <span class="st">"bym"</span>, <span class="st">"besag"</span>, <span class="st">"generic1"</span>, <span class="st">"leroux"</span>, <span class="st">"sar"</span>, <span class="st">"slm"</span><span class="op">)</span>,</span>
+<span>  spatial <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"bym2"</span>, <span class="st">"bym"</span>, <span class="st">"besag"</span>, <span class="st">"generic1"</span>, <span class="st">"leroux"</span>, <span class="st">"sar"</span><span class="op">)</span>,</span>
 <span>  temporal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"rw1"</span>, <span class="st">"rw2"</span>, <span class="st">"ar1"</span>, <span class="st">"iid"</span><span class="op">)</span>,</span>
 <span>  st_interaction <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"domain-specific"</span>, <span class="st">"separable"</span>, <span class="st">"type1"</span>, <span class="st">"type2"</span>, <span class="st">"type3"</span>,</span>
 <span>    <span class="st">"type4"</span><span class="op">)</span>,</span>
@@ -146,9 +146,7 @@ for JAX), so <code>hb_area()</code> itself only describes the model.</p>
 <span>  benchmark_target <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  benchmark_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  benchmark_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"posterior"</span>, <span class="st">"wfq"</span><span class="op">)</span>,</span>
-<span>  print_result <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  method <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  <span class="va">...</span></span>
+<span>  print_result <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -294,11 +292,6 @@ Options:</p><ul><li><p><code>"gaussian"</code>: Continuous response (Fay-Herriot
     With INLA it is the <code>"slm"</code> latent model with a zero covariate matrix, so that
     only \(\epsilon\) is filtered. Not combinable with the <code>"type3"</code>,
     <code>"type4"</code> and <code>"separable"</code> interactions, which are CAR fields.</p></li>
-<li><p><code>"slm"</code>: Spatial lag model, \(\eta = (I - \rho W)^{-1}(X\beta + \epsilon)\)
-    (INLA <code>"slm"</code>). Note that the covariates are spatially filtered too, so this
-    is <em>not</em> the Bayesian counterpart of <code><a href="eblup_sfh.html">eblup_sfh</a></code>, whose SAR
-    structure applies to the random effect only: \(X\beta + (I - \rho W)^{-1}\epsilon\).
-    Use <code>"sar"</code> for that model.</p></li>
 </ul></dd>
 
 
@@ -353,7 +346,7 @@ The CAR models (<code>"besag"</code>, <code>"bym"</code>, <code>"bym2"</code>, <
 neighbourhood pattern <code>W &gt; 0</code>, not the weights: give a neighbourhood graph (for
 example <code>create_weights(method = "queen")</code> or <code>"knn"</code>). A dense matrix such as
 distance-decay weights becomes a nearly complete graph and gives a warning. <code>"sar"</code>
-and <code>"slm"</code> use the weights, row-standardised (as <code><a href="eblup_sfh.html">eblup_sfh</a></code> expects).</p></dd>
+uses the weights, row-standardised (as <code><a href="eblup_sfh.html">eblup_sfh</a></code> expects).</p></dd>
 
 
 <dt id="arg-vardir">vardir<a class="anchor" aria-label="anchor" href="#arg-vardir"></a></dt>
@@ -449,19 +442,6 @@ posterior draws need the package <span class="pkg">sn</span> (used by
 <dt id="arg-print-result">print_result<a class="anchor" aria-label="anchor" href="#arg-print-result"></a></dt>
 <dd><p>Logical. If <code>TRUE</code> (default), prints a summary of results.</p></dd>
 
-
-<dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>Deprecated; use <code>engine</code>. <code>method = "laplace"</code> becomes
-<code>engine = inla_engine(strategy = "laplace")</code>; the former <span class="pkg">lme4</span> GLMM route for
-binomial and Poisson models has been removed.</p></dd>
-
-
-<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Deprecated. <code>strategy</code>, <code>link</code>, <code>scale_model</code>, <code>prior_*</code>,
-<code>benchmark_draws</code>, <code>benchmark_seed</code> and arguments of <code><a href="https://rdrr.io/pkg/INLA/man/inla.html" class="external-link">INLA::inla()</a></code> are
-now given to <code><a href="hb_engine.html">inla_engine()</a></code>; passed here they are forwarded to it with a
-warning.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -530,8 +510,8 @@ warning.</p></dd>
 
 
 <p>Both engines return the same structure, so <code>print</code>, <code>summary</code>,
-<code><a href="benchmark_sae.html">benchmark_sae</a></code>, <code><a href="compare_sae.html">compare_sae</a></code> and the other methods work
-with either. Feature support:</p><table class="table table"><tr><td><strong>Feature</strong></td><td><strong>inla</strong></td><td><strong>jax</strong></td></tr><tr><td>Families</td><td>all but <code>"extbeta"</code> and <code>"zib"</code></td><td>all eight</td></tr><tr><td><code>spatial</code></td><td>all</td><td>all but <code>"slm"</code></td></tr><tr><td><code>temporal</code></td><td>all</td><td>all but <code>"rw2"</code></td></tr><tr><td><code>st_interaction</code></td><td>all</td><td>all</td></tr><tr><td>Self-benchmarking</td><td>posterior, wfq</td><td>posterior; wfq (gaussian)</td></tr><tr><td>Covariates measured with error (<code>var_x</code>)</td><td>yes</td><td>yes</td></tr><tr><td>Horseshoe prior, Student-t random effects</td><td>–</td><td>yes</td></tr></table><p>By default both engines use the same priors (see <code>prior_prec</code> of
+<code><a href="benchmark_sae.html">benchmark_sae</a></code>, <code><a href="diagnose.html">diagnose</a></code> and the other methods work
+with either. Feature support:</p><table class="table table"><tr><td><strong>Feature</strong></td><td><strong>inla</strong></td><td><strong>jax</strong></td></tr><tr><td>Families</td><td>all but <code>"extbeta"</code> and <code>"zib"</code></td><td>all eight</td></tr><tr><td><code>spatial</code></td><td>all</td><td>all</td></tr><tr><td><code>temporal</code></td><td>all</td><td>all but <code>"rw2"</code></td></tr><tr><td><code>st_interaction</code></td><td>all</td><td>all</td></tr><tr><td>Self-benchmarking</td><td>posterior, wfq</td><td>posterior; wfq (gaussian)</td></tr><tr><td>Covariates measured with error (<code>var_x</code>)</td><td>yes</td><td>yes</td></tr><tr><td>Horseshoe prior, Student-t random effects</td><td>–</td><td>yes</td></tr></table><p>By default both engines use the same priors (see <code>prior_prec</code> of
 <code><a href="hb_engine.html">inla_engine()</a></code> and <code>priors</code> of <code><a href="hb_engine.html">jax_engine()</a></code>), so their estimates
 differ only by the INLA approximation and the Monte Carlo error.</p>
 <p>With the <code>"inla"</code> engine, Gaussian models and the Leroux and SLM effects of any family are
@@ -588,8 +568,7 @@ the true values replace the observed ones in the linear predictor:</p><ul><li><p
 <code>control.fixed</code>, \(N(0, 1000)\) by default; <code>prior_beta</code> of
 <code><a href="hb_engine.html">jax_engine()</a></code>). A variance of 0 marks a value without error. Rows of the same domain
 with the same observed value and variance share one true value (an estimate used in several
-periods); every other row has its own. Not available with <code>spatial = "slm"</code>, whose
-latent effect contains the covariates.</p>
+periods); every other row has its own.</p>
 <p>In a simulation with 60 areas (10 without a direct estimate) and 100 replicates per scenario
 (moderate and heavy errors, skewed true values, and a mix of exact and very noisy
 covariates; <code>benchmarks/validation/me_area_coverage.R</code>), the 95% intervals of the
@@ -719,14 +698,14 @@ coefficients 0.87-0.98 times those of Stan. As two more hyperparameters, \(\mu_k
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Convergence: Yes (INLA mode status 0)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Model</span>: HB-GAUSSIAN (Non-spatial)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Engine</span>: inla</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Random effect variance (sigma2_u): 2.880424 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Random effect variance (sigma2_u): 2.880411 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fixed Effects Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    beta   std.error      zvalue      pvalue    ci_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  3.1102e+00  7.9794e-01  3.8978e+00  9.7083e-05  1.5557e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  3.1102e+00  7.9793e-01  3.8978e+00  9.7077e-05  1.5557e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> x1          -1.9836e-03  1.0289e-02 -1.9279e-01  8.4712e-01 -2.2596e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2           5.5695e-02  6.3488e-02  8.7724e-01  3.8035e-01 -6.8341e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3           3.3459e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2           5.5695e-02  6.3488e-02  8.7725e-01  3.8035e-01 -6.8341e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3           3.3459e-02  5.9934e-02  5.5826e-01  5.7667e-01 -8.5902e-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             ci_upper</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   4.7053</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> x1            0.0181</span>
@@ -735,19 +714,19 @@ coefficients 0.87-0.98 times those of Stan. As two more hyperparameters, \(\mu_k
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> HB Estimates (First 6 domains):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   domain        y       hb linear_pred        sd       mse      rse ci_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1 8.359527 7.608035    7.608035 0.7646559 0.5846987 10.05064 6.123792</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2 7.599650 6.779533    6.779533 0.8360718 0.6990161 12.33229 5.161197</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3 5.514137 5.183059    5.183059 0.8343360 0.6961166 16.09737 3.557405</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      4 3.869326 4.201225    4.201225 0.7385937 0.5455207 17.58044 2.744929</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      5 6.305063 6.322898    6.322898 0.9421049 0.8875616 14.89989 4.473098</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 3.926807 4.048399    4.048399 0.5872603 0.3448747 14.50599 2.894943</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1 8.359527 7.608031    7.608031 0.7646560 0.5846989 10.05064 6.123787</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2 7.599650 6.779529    6.779529 0.8360717 0.6990158 12.33230 5.161192</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3 5.514137 5.183058    5.183058 0.8343357 0.6961160 16.09736 3.557404</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      4 3.869326 4.201227    4.201227 0.7385934 0.5455202 17.58042 2.744931</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      5 6.305063 6.322898    6.322898 0.9421041 0.8875601 14.89988 4.473099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 3.926807 4.048399    4.048399 0.5872601 0.3448745 14.50598 2.894944</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ci_upper random_effect    vardir</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 9.121606    2.93893531 0.6618838</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 8.439310    2.54244967 0.8374691</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 6.830948    0.96059493 0.8822257</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 5.642493   -1.31947691 0.6581716</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 8.172683   -0.03983691 1.2788021</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 5.198417   -0.82111025 0.3878004</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 9.121601    2.93893184 0.6618838</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 8.439304    2.54244640 0.8374691</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 6.830946    0.96059435 0.8822257</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 5.642493   -1.31947469 0.6581716</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 8.172682   -0.03983668 1.2788021</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 5.198417   -0.82110884 0.3878004</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ... and 36 more rows.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
@@ -760,14 +739,14 @@ coefficients 0.87-0.98 times those of Stan. As two more hyperparameters, \(\mu_k
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Model</span>: HB-GAUSSIAN (Non-spatial)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Engine</span>: inla</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Self-Benchmarking</span>: Active (benchmarked posterior draws)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Random effect variance (sigma2_u): 2.880418 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Random effect variance (sigma2_u): 2.880426 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fixed Effects Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    beta   std.error      zvalue      pvalue    ci_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  3.1102e+00  7.9793e-01  3.8978e+00  9.7081e-05  1.5557e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  3.1102e+00  7.9794e-01  3.8978e+00  9.7083e-05  1.5557e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> x1          -1.9836e-03  1.0289e-02 -1.9279e-01  8.4712e-01 -2.2596e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2           5.5695e-02  6.3488e-02  8.7725e-01  3.8035e-01 -6.8341e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3           3.3459e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2           5.5695e-02  6.3488e-02  8.7724e-01  3.8035e-01 -6.8341e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3           3.3458e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             ci_upper</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   4.7053</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> x1            0.0181</span>
@@ -776,19 +755,19 @@ coefficients 0.87-0.98 times those of Stan. As two more hyperparameters, \(\mu_k
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> HB Estimates (First 6 domains):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   domain        y       hb linear_pred        sd       mse      rse ci_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1 8.359527 7.548654    7.608033 0.8109571 0.6576514 10.74307 5.918140</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2 7.599650 6.731246    6.779531 0.8616479 0.7424371 12.80072 5.021711</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3 5.514137 5.136059    5.183058 0.8616252 0.7423981 16.77600 3.486791</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      4 3.869326 4.133532    4.201226 0.7680096 0.5898388 18.57998 2.654763</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      5 6.305063 6.333371    6.322898 0.9171622 0.8411865 14.48142 4.515320</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 3.926807 4.018540    4.048399 0.6818689 0.4649451 16.96808 2.718352</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1 8.359527 7.548787    7.608037 0.8034446 0.6455232 10.64336 6.018337</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2 7.599650 6.732297    6.779535 0.8627692 0.7443707 12.81538 5.031603</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3 5.514137 5.137487    5.183060 0.8600118 0.7396202 16.73993 3.477494</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      4 3.869326 4.134064    4.201225 0.7689648 0.5913069 18.60070 2.686768</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      5 6.305063 6.331237    6.322898 0.9149186 0.8370760 14.45087 4.501676</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 3.926807 4.020229    4.048398 0.6781544 0.4598933 16.86855 2.745360</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ci_upper random_effect    vardir hb_unbenchmarked</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 9.125841     2.9389331 0.6618838         7.608033</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 8.354871     2.5424476 0.8374691         6.779531</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 6.890400     0.9605944 0.8822257         5.183058</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 5.626299    -1.3194756 0.6581716         4.201226</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 8.100607    -0.0398368 1.2788021         6.322898</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 5.352782    -0.8211094 0.3878004         4.048399</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 9.123901    2.93893730 0.6618838         7.608037</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 8.469936    2.54245153 0.8374691         6.779535</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 6.892601    0.96059545 0.8822257         5.183060</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 5.634347   -1.31947800 0.6581716         4.201225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 8.106954   -0.03983697 1.2788021         6.322898</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 5.352787   -0.82111095 0.3878004         4.048398</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ... and 36 more rows.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
@@ -801,37 +780,37 @@ coefficients 0.87-0.98 times those of Stan. As two more hyperparameters, \(\mu_k
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Convergence: Yes (INLA mode status 0)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Model</span>: HB-GAUSSIAN (BYM2)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Engine</span>: inla</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Random effect variance (sigma2_u): 3.010317 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Spatial autocorrelation (rho): 0.1575 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Spatial mixing fraction (phi): 0.1575 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Random effect variance (sigma2_u): 3.011093 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Spatial autocorrelation (rho): 0.1574 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Spatial mixing fraction (phi): 0.1574 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fixed Effects Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    beta   std.error      zvalue      pvalue    ci_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  3.08482793  0.79904332  3.86065168  0.00011309  1.52667155</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1          -0.00112333  0.01042976 -0.10770429  0.91423027 -0.02194637</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2           0.05042963  0.06429346  0.78436646  0.43282511 -0.07552479</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3           0.03819523  0.06062728  0.63000072  0.52869411 -0.08230736</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  3.08435766  0.79817228  3.86427558  0.00011142  1.52787272</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1          -0.00111554  0.01041884 -0.10706950  0.91473385 -0.02191420</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2           0.05038608  0.06423572  0.78439340  0.43280931 -0.07545859</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3           0.03823869  0.06057371  0.63127531  0.52786053 -0.08214621</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             ci_upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   4.6804</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   4.6781</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> x1            0.0193</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2            0.1781</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3            0.1568</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2            0.1780</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3            0.1567</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> HB Estimates (First 6 domains):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   domain        y       hb linear_pred        sd       mse      rse ci_lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1 8.359527 7.578832    7.578832 0.7695532 0.5922122 10.15398 6.083707</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2 7.599650 6.777180    6.777180 0.8383366 0.7028082 12.36999 5.153273</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3 5.514137 5.158486    5.158486 0.8351987 0.6975568 16.19077 3.531697</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      4 3.869326 4.201985    4.201985 0.7376034 0.5440588 17.55369 2.747654</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      5 6.305063 6.286990    6.286990 0.9469851 0.8967808 15.06261 4.428677</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 3.926807 4.070617    4.070617 0.5896564 0.3476946 14.48568 2.912485</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1 8.359527 7.577646    7.577646 0.7692956 0.5918158 10.15217 6.082976</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2 7.599650 6.775991    6.775991 0.8380177 0.7022736 12.36746 5.152631</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3 5.514137 5.157694    5.157694 0.8350451 0.6973003 16.19028 3.531183</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      4 3.869326 4.202483    4.202483 0.7374615 0.5438495 17.54823 2.748465</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      5 6.305063 6.286805    6.286805 0.9467440 0.8963243 15.05922 4.428982</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 3.926807 4.070937    4.070937 0.5896206 0.3476525 14.48366 2.912887</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ci_upper random_effect    vardir</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 9.100718     2.8884675 0.6618838</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 8.440272     2.5410170 0.8374691</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 6.808495     0.9886737 0.8822257</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 5.641335    -1.2748104 0.6581716</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 8.147132    -0.0668660 1.2788021</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 5.225313    -0.7508293 0.3878004</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 9.098972    2.88722071 0.6618838</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 8.438380    2.53999617 0.8374691</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 6.807370    0.98851858 0.8822257</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 5.641586   -1.27382799 0.6581716</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 8.146466   -0.06693644 1.2788021</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 5.225574   -0.74995786 0.3878004</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ... and 36 more rows.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>

@@ -104,11 +104,11 @@ with S3 class `"fastsae"` (plus subclasses: `fastsae_unit`,
 `fastsae_hb_area`, `fastsae_hb`, `fastsae_hb_unit`,
 `fastsae_hb_twofold`). The shared methods in `R/methods.R` (`print`,
 `summary`, `coef`, `fitted`, `residuals`, `plot`), as well as
-`autoplot`, `compare_sae`, `benchmark_sae`, `diagnose`, `map_sae`, and
-`export_sae`, all work on this common shape. They find estimates through
-`.sae_table()` in `R/utils.R` (`df_hb %||% df_eblup`), so a new model
-has to fill one of those data frames with the standard columns
-(`domain, y, eblup|hb, vardir, mse, rse, ...`), plus `estcoef`,
+`autoplot`, `benchmark_sae`, `diagnose`, `map_sae`, and
+`add_reliability_flags`, all work on this common shape. They find
+estimates through `.sae_table()` in `R/utils.R` (`df_hb %||% df_eblup`),
+so a new model has to fill one of those data frames with the standard
+columns (`domain, y, eblup|hb, vardir, mse, rse, ...`), plus `estcoef`,
 `formula`, `call`, `data`, and `model`.
 
 **Frequentist path (`eblup_*`)**: the R wrapper parses the
@@ -134,10 +134,13 @@ bootstrap MSE is driven by `.pbmse_unit()` in R with replicates in C++
 (`.pbmse_bhf_cpp`). `lme4` is only in Suggests.
 
 **Bayesian path (`hb_*`)**: `hb_area` (6 likelihood families; spatial
-iid/`besag`/`bym`/`bym2`/`leroux`/`sar`/`slm`; temporal
-`rw1`/`rw2`/`ar1`; Knorr-Held space-time interactions), `hb_unit` and
-`hb_twofold` (Gaussian/binomial/Poisson) take an `engine` object from
-`R/engine.R`:
+iid/`besag`/`bym`/`bym2`/`leroux`/`sar`, where `sar` is INLA’s `slm`
+latent model with a zero covariate matrix (the user-facing spatial lag
+model `slm` was removed before 1.0.0; `bym` stays because it is the
+counterpart of tipsae’s `spatial_error` and `CARBayes::S.CARbym` in the
+evaluation); temporal `rw1`/`rw2`/`ar1`; Knorr-Held space-time
+interactions), `hb_unit` and `hb_twofold` (Gaussian/binomial/Poisson)
+take an `engine` object from `R/engine.R`:
 [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
 (default; builds INLA formulas and calls
 [`INLA::inla`](https://rdrr.io/pkg/INLA/man/inla.html)) or
@@ -148,10 +151,11 @@ engines share the default priors (half-normal sd(y) for Gaussian SDs,
 half-normal(1) on the link scale otherwise; see
 `vignettes/hb-priors.Rmd`). The helpers in `R/inla_utils.R` handle the
 INLA install check, converting a weight matrix into an INLA graph, and
-pulling posteriors out into `df_hb`. Gaussian models (and Leroux/SLM)
-use INLA’s classic mode, others compact. The old `method = "laplace"`
-lme4 route is removed (deprecated argument forwards to
-[`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)).
+pulling posteriors out into `df_hb`. Gaussian models (and Leroux/SAR)
+use INLA’s classic mode, others compact. The old `method` argument and
+INLA arguments passed through `...` were removed before 1.0.0; INLA
+settings go in
+[`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md).
 `hb_area` temporarily sets INLA to single-threaded mode and restores the
 setting on exit.
 
@@ -164,15 +168,17 @@ the calibration afterwards. - *Post-hoc benchmarking*
 in `R/benchmark.R`; the `benchmark()` alias was removed) adjusts a
 fitted object and returns class `fastsae_benchmark`.
 
-**Supporting modules**: `create_weights` / `spatial_test` (spatial
-weights from `sf` polygons, Moran/LM tests), `gvf_smooth` (generalized
-variance function smoothing of `vardir`), `step_sae` (stepwise covariate
-selection), `compare_sae` (Bland-Altman/CCC agreement, no Pearson r),
-`add_reliability_flags` (BPS RSE tiers 25%/50%), and `sim_area_data` /
-`sim_series_data` (simulation generators; `sim_spatial_weights` is
-internal). Example datasets live in `data/` (`mys`, `mys_proxmat`,
-`mys_panel`, `sim_area`, `sim_panel`, `cornsoybean*`) and are documented
-in `R/data.R`.
+**Supporting modules**: `create_weights` (row-standardised `W` or binary
+`B` weights only, matching spdep; lon/lat coordinates use spdep’s
+great-circle formula) / `spatial_test` (LRT of rho = 0 between ML fits
+of `eblup_fh` and `eblup_sfh`, optional parametric bootstrap, impact on
+the estimates; `vardir` required), `gvf_smooth` (generalized variance
+function smoothing of `vardir`), `step_sae` (stepwise covariate
+selection), `add_reliability_flags` (BPS RSE tiers 25%/50%), and
+`sim_area_data` / `sim_series_data` (simulation generators;
+`sim_spatial_weights` is internal). Example datasets live in `data/`
+(`mys`, `mys_proxmat`, `mys_panel`, `sim_area`, `sim_panel`,
+`cornsoybean*`) and are documented in `R/data.R`.
 
 ## Tests
 

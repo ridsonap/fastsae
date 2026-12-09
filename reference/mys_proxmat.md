@@ -7,7 +7,7 @@ counts, and each row is divided by its number of neighbours (4 to 8).
 The weights suit the SAR models
 ([`eblup_sfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md),
 [`eblup_stfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_stfh.md),
-`hb_area(spatial = "slm")`), and the pattern `W > 0` is the
+`hb_area(spatial = "sar")`), and the pattern `W > 0` is the
 neighbourhood graph the CAR models of
 [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md) use
 (`"besag"`, `"bym"`, `"bym2"`, `"leroux"`). Until fastsae 1.0.0 it was a

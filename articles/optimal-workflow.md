@@ -13,10 +13,10 @@ output below comes from a real call.
 | 1 | How good are the direct estimates? | [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md), [`gvf_smooth()`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md) |
 | 2 | Is there spatial structure to model? | [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md), [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md) |
 | 3 | Which covariates? | [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md) |
-| 4 | Which model? | [`eblup_fh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_fh.md), [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md), [`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md) |
+| 4 | Which model? | [`eblup_fh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_fh.md), [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) |
 | 5 | Is the model adequate? | [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) |
 | 6 | Do the estimates add up to a published total? | [`benchmark_sae()`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md) |
-| 7 | How are the results reported? | [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md), [`export_sae()`](https://ridsonap.is-a.dev/fastsae/reference/export_sae.md) |
+| 7 | How are the results reported? | [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md), [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md) |
 
 ``` r
 
@@ -57,54 +57,54 @@ for the methods.
 ## 2. Is there spatial structure?
 
 [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md)
-runs the tests before any spatial model is fitted: Moran’s I on the
-direct estimates and on the regression residuals, the Anselin LM tests,
-and a likelihood ratio test of the Spatial Fay-Herriot model against the
-standard one.
+asks whether the area effects of the Fay-Herriot model are spatially
+correlated: it fits the standard and the Spatial Fay-Herriot model by ML
+and tests $`\rho = 0`$ with the likelihood ratio, which accounts for the
+sampling variances. With few areas, or with $`\hat\rho`$ at the bound of
+its range, `B` gives a parametric bootstrap p-value. It also shows how
+much the spatial model would change the estimates, in standard errors of
+the standard ones.
 [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md)
 builds `W` from polygons or coordinates; `mys_proxmat` is ready-made
 here.
 
 ``` r
 
-spatial_test(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys, W = mys_proxmat)
+spatial_test(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys, W = mys_proxmat,
+             B = 200, seed = 1)
 #> 
-#> ── Pre-Modeling Spatial Diagnostic Tests (fastsae) ─────────────────────────────
+#> ── Spatial Fay-Herriot Test (fastsae) ──────────────────────────────────────────
 #> 
-#> ── 1. Direct Response Variable (ESDA) ──
+#> ── 1. Likelihood ratio test of rho = 0 (FH vs Spatial FH, ML) ──
 #> 
-#> • Global Moran's I: -0.2773 (Expected: -0.0323, z-stat: -2.049)
-#> • p-value: "0.9798" [ns]
-#> ℹ Direct estimates show no significant spatial clustering.
+#> • Standard FH: sigma2_u = 2.1629, logLik = -65.01, AIC = 140.02
+#> • Spatial FH (SAR): sigma2_u = 0.8141, rho = -1, logLik = -63.06, AIC = 138.12
+#> • LR = 3.901 (df = 1), asymptotic p-value = 0.04825
+#> • Parametric bootstrap p-value = 0.02985 (200 replicates)
+#> • Delta AIC = -1.9, Delta BIC = -0.44 (Spatial FH minus FH)
 #> 
-#> ── 2. Regression Residuals (Controlling for Auxiliary Variables) ──
+#> ── 2. Impact on the estimates ──
 #> 
-#> • Residual Moran's I: -0.246 (z-stat: -1.778, p-value: "0.9623") [ns]
-#> • Anselin LM-Error Test: 3.616 (df = 1, p-value: "0.05724") [ns]
-#> • Anselin LM-Lag Test: 1.974 (df = 1, p-value: "0.16")
+#> • |EBLUP_SFH - EBLUP_FH| / sqrt(MSE_FH): median 0.233, max 0.559
+#> • Median MSE ratio (SFH / FH): 0.809
 #> 
-#> ── 3. Model Comparison (Standard FH vs Spatial FH) ──
+#> ── 3. Residual Moran's I (descriptive) ──
 #> 
-#> • Standard FH: sigma2_u = 2.1629, ML LogLik = -65.01, AIC = 140.02
-#> • Spatial FH (SAR): sigma2_u = 0.8141, rho = -1, ML LogLik = -63.06, AIC =
-#>   138.12
-#> • Likelihood Ratio: Chisq = 3.901 (df = 1, p-value = "0.04825") [*]
-#> • Information Delta: Delta AIC = -1.9, Delta BIC = -0.44
+#> • Standardised FH residuals: I = -0.2349 (expected -0.0323), p-value = 0.09139
 #> 
-#> ── 4. Final Recommendation ──
+#> ── Recommendation (alpha = 0.05) ──
 #> 
-#> Decision test: likelihood ratio test (FH vs Spatial FH) at alpha = 0.05.
-#> ✔ SPATIAL MODEL RECOMMENDED: Significant spatial spillover detected.
-#> ✔ The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model
-#>   in favour of the Spatial Fay-Herriot model.
-#> ℹ Recommended functions: `eblup_sfh()` (Frequentist) or `hb_area(..., spatial =
-#>   'bym2')` (Bayesian).
+#> ✔ Spatial model recommended.
+#> ✔ The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model:
+#>   the area effects are spatially correlated.
+#> ℹ Use `eblup_sfh()`, or `hb_area(spatial = 'sar')` / `'bym2'`; check the impact
+#>   above.
 ```
 
-Read the tests together, not one at a time. Here the likelihood ratio
-test is just significant, but the Moran’s I of the residuals is negative
-and not significant, and the spatial model puts the autocorrelation at
-the boundary:
+A significant test is not the whole answer. Here both p-values are below
+0.05, but the estimates move by a quarter of a standard error in the
+median domain, and the spatial model puts the autocorrelation at the
+boundary:
 
 ``` r
 
@@ -119,10 +119,10 @@ A SAR parameter of $`\rho = -1`$ is on the edge of its parameter space
 [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md)
 treats it), and it means negative, not positive, spatial dependence,
 which is not the “neighbours resemble each other” pattern that motivates
-a spatial model. On these data the evidence for a spatial effect is
-weak, and the decision below is to keep the standard model. On data with
-clear positive clustering the tests agree, and the spatial model is the
-choice.
+a spatial model. On these data the spatial effect is negative and
+changes the estimates little, and the decision below is to keep the
+standard model. On data with clear positive clustering the spatial model
+is the choice.
 
 ## 3. Select the covariates
 
@@ -143,7 +143,7 @@ sel$path
 #> 3 - x3 141.0402
 formula(sel$model)
 #> y ~ x2
-#> <environment: 0x590987825310>
+#> <environment: 0x654cee2fe258>
 ```
 
 Select with the model you intend to use. With a spatial model, a
@@ -166,42 +166,24 @@ compare them on the same domains:
 fit_fh <- eblup_fh(y ~ x2, vardir = ~vardir, data = mys, print_result = FALSE)
 fit_sfh <- eblup_sfh(y ~ x2, vardir = ~vardir, data = mys, W = mys_proxmat,
                      print_result = FALSE)
-compare_sae(fit_fh, fit_sfh, names = c("FH", "SFH"))
-#> 
-#> ── Small Area Estimation Model Concordance & Comparison ────────────────────────
-#> Model 1: FH
-#> Model 2: SFH
-#> Matched Domains: 42
-#> ────────────────────────────────────────────────────────────────────────────────
-#> 
-#> Agreement, Ranking & Efficiency Metrics:
-#>  Group       Metric                                      Value            
-#>  Domains     Matched Domains                             42               
-#>  Agreement   Mean Difference (SFH - FH)                  -0.0095          
-#>  Agreement   95% Limits of Agreement                     [-0.7415, 0.7225]
-#>  Agreement   Mean Absolute Difference (MAE)              0.2857           
-#>  Agreement   Root Mean Squared Difference (RMSD)         0.3691           
-#>  Agreement   Lin's Concordance Correlation (CCC)         0.9750           
-#>  Uncertainty Median |Difference| / RMSE of FH            0.213            
-#>  Uncertainty % of domains with |Difference| > RMSE of FH 0.0%             
-#>  Ranking     Spearman Rank Correlation (rho)             0.9610           
-#>  Ranking     Mean Absolute Rank Change                   2.50             
-#>  Ranking     Shared Top 4 (highest estimates)            4 / 4            
-#>  Ranking     Shared Bottom 4 (lowest estimates)          4 / 4            
-#>  Efficiency  Mean MSE Ratio (FH / SFH)                   1.3998           
-#>  Efficiency  Median MSE Ratio (FH / SFH)                 1.2767           
-#>  Efficiency  % of domains where SFH is more efficient    100.0%           
-#>  Efficiency  Mean RSE % (FH)                             25.13%           
-#>  Efficiency  Mean RSE % (SFH)                            21.12%
+autoplot(list(FH = fit_fh, SFH = fit_sfh), type = "scatter")
 ```
 
-[`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
-reports agreement (Bland-Altman limits, Lin’s concordance correlation),
-ranking, and efficiency. A model that is more efficient on paper is only
-better if it is also right: the MSE ratio is computed under each model’s
-own assumptions, so a smaller MSE does not by itself justify a model
-whose spatial parameter sits on the boundary. Here the two sets of
-estimates are very close, and the simpler model is kept.
+![](optimal-workflow_files/figure-html/fit-1.png)
+
+``` r
+
+autoplot(list(FH = fit_fh, SFH = fit_sfh), type = "mse")
+```
+
+![](optimal-workflow_files/figure-html/fit-2.png)
+
+The first plot shows how far the two sets of estimates agree, the second
+their MSEs. A model that is more efficient on paper is only better if it
+is also right: each MSE is computed under the model’s own assumptions,
+so a smaller MSE does not by itself justify a model whose spatial
+parameter sits on the boundary. Here the two sets of estimates are very
+close, and the simpler model is kept.
 
 When the response is a proportion, a count or a skewed positive
 quantity, or you want the uncertainty as a posterior, use
@@ -215,7 +197,7 @@ or [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
 article](https://ridsonap.is-a.dev/fastsae/articles/unit-level-bhf.md)).
 [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md)
 and
-[`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 work with those too. If the MSE matters more than the point estimates,
 [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md)
 and
@@ -287,27 +269,46 @@ sample shares, the benchmark reproduces a figure that is not the
 population mean. The ratio, difference, optimal and logit methods differ
 in how they spread the adjustment and in what happens to the MSE (see
 [`?benchmark_sae`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md));
-benchmarking also adds to the MSE of the adjusted estimates (the
-`mse_benchmarked` column of the result). If you want the constraint
-built into the fit, use `self_benchmark = TRUE` in the model function
-instead.
-
-## 7. Report
-
+benchmarking also changes the MSE of the adjusted estimates: the result
+has their `mse_benchmarked` and `rse_benchmarked`, which
+[`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
+and
 [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
-draws choropleth maps of the estimate, its RSE or its reliability tier
-from an `sf` object, and
-[`export_sae()`](https://ridsonap.is-a.dev/fastsae/reference/export_sae.md)
-writes the estimates, the reliability flags and the benchmarked values
-to a spreadsheet:
+use for a benchmarked result. If you want the constraint built into the
+fit, use `self_benchmark = TRUE` in the model function instead.
 
 ``` r
 
-out <- tempfile(fileext = ".xlsx")
-invisible(export_sae(fit_fh, file = out, benchmark = bm))
-#> ✔ Successfully exported SAE results to Excel: /tmp/Rtmp8YRR08/file57312db7f4f7.xlsx
-file.exists(out)
-#> [1] TRUE
+head(bm[, c("domain", "benchmarked", "mse", "mse_benchmarked", "rse_benchmarked")])
+#>   domain benchmarked       mse mse_benchmarked rse_benchmarked
+#> 1      1    7.786610 0.5517815       0.5167562        9.231971
+#> 2      2    6.932234 0.6693013       0.6569853       11.692425
+#> 3      3    5.348013 0.6962551       0.6855429       15.481922
+#> 4      4    4.344540 0.5487806       0.5317134       16.783980
+#> 5      5    6.510957 0.9185622       0.7734403       13.507301
+#> 6      6    4.197879 0.3481484       0.3448888       13.989739
+```
+
+## 7. Report
+
+[`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
+adds the reliability tier of each estimate by its RSE, here of the
+benchmarked estimates, and
+[`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
+draws choropleth maps of the estimate, its RSE or its reliability tier
+from an `sf` object. The tables are data frames, ready for
+[`write.csv()`](https://rdrr.io/r/utils/write.table.html) or a
+spreadsheet package:
+
+``` r
+
+flags_bm <- add_reliability_flags(bm)
+table(flags_bm$reliability)
+#> 
+#>               Reliable (RSE ≤ 25%) Use with caution (25% < RSE ≤ 50%) 
+#>                                 24                                 17 
+#>             Unreliable (RSE > 50%) 
+#>                                  1
 ```
 
 ``` r

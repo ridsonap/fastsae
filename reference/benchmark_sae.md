@@ -180,6 +180,20 @@ An object of class `c("fastsae_benchmark", "data.frame")` containing:
 
 - `rel_adjustment_pct`: Relative adjustment percentage (%).
 
+- `mse`, `mse_benchmarked`, `rse_benchmarked`: when the model reports an
+  MSE (or posterior SD), the MSE before benchmarking, the first-order
+  MSE of the benchmarked estimate and its RSE (%). Benchmarking moves
+  every estimate by \\a_d = k_d (T - \sum_j w_j \hat{\theta}\_j)\\ with
+  \\\sum_d w_d k_d = 1\\, so \\\mathrm{MSE}(\hat{\theta}\_d^{\text{BM}})
+  \approx \mathrm{MSE}\_d - 2 k_d (M w)\_d + a_d^2\\, with \\M\\ the MSE
+  matrix of the estimates (the full matrix from the model when
+  available, otherwise its diagonal); compare Rao and Molina (2015,
+  Section 6.3.2) and Datta et al. (2011).
+  [`add_reliability_flags`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
+  and
+  [`map_sae`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
+  use the benchmarked estimate and this MSE.
+
 - `target`: Corresponding group benchmark target \\T_g^\*\\.
 
 - `national_target`: Overarching national target (if two-stage
@@ -258,13 +272,13 @@ head(bm_ratio)
 #> 4      4      1 4.247072    5.417293   1.170221           27.55358 0.5556741
 #> 5      5      1 6.353632    8.104286   1.750653           27.55358 0.9308379
 #> 6      6      1 4.090117    5.217090   1.126974           27.55358 0.3497100
-#>   mse_benchmarked target
-#> 1        4.864393    6.5
-#> 2        4.073733    6.5
-#> 3        2.716974    6.5
-#> 4        1.879543    6.5
-#> 5        3.901316    6.5
-#> 6        1.592210    6.5
+#>   mse_benchmarked rse_benchmarked target
+#> 1        4.864393        22.76695    6.5
+#> 2        4.073733        23.34869    6.5
+#> 3        2.716974        24.62616    6.5
+#> 4        1.879543        25.30718    6.5
+#> 5        3.901316        24.37198    6.5
+#> 6        1.592210        24.18643    6.5
 #> 
 
 # 3. Two-Stage Hierarchical Calibration (e.g. Regency -> Province -> National)
@@ -299,13 +313,13 @@ print(bm_hier)
 #> 4      4 Prov_A  3073.056 4.247072    4.604096  0.3570232           8.406336
 #> 5      5 Prov_B 13400.228 6.353632    6.887740  0.5341077           8.406336
 #> 6      6 Prov_C  2004.006 4.090117    4.433946  0.3438290           8.406336
-#>         mse mse_benchmarked   target national_target
-#> 1 0.5602338       0.8152444 6.836868             6.2
-#> 2 0.6766501       0.9384430 6.326627             6.2
-#> 3 0.7048881       0.8315336 5.473390             6.2
-#> 4 0.5556741       0.6344741 6.836868             6.2
-#> 5 0.9308379       0.8167369 6.326627             6.2
-#> 6 0.3497100       0.4404218 5.473390             6.2
+#>         mse mse_benchmarked rse_benchmarked   target national_target
+#> 1 0.5602338       0.8152444        10.96661 6.836868             6.2
+#> 2 0.6766501       0.9384430        13.18585 6.326627             6.2
+#> 3 0.7048881       0.8315336        16.02994 5.473390             6.2
+#> 4 0.5556741       0.6344741        17.30066 6.836868             6.2
+#> 5 0.9308379       0.8167369        13.12092 6.326627             6.2
+#> 6 0.3497100       0.4404218        14.96732 5.473390             6.2
 #> ... and 36 more domains.
 #> 
 ```

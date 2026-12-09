@@ -304,30 +304,30 @@ fit_hb <- hb_twofold(
 
 fit_hb$random_effect_var
 #>  sigma2_v  sigma2_u 
-#> 1.2363507 0.1874079
+#> 1.2368827 0.1869415
 head(fit_hb$df_hb)
 #>   domain subarea        y       hb linear_pred   vardir        sd       mse
-#> 1    A01   A01-1 12.20118 12.39292    12.39292 1.663801 0.6265957 0.3926221
-#> 2    A01   A01-2 14.48113 14.48306    14.48306 1.105026 0.6021239 0.3625532
-#> 3    A01   A01-3 15.01471 14.56053    14.56053 1.301555 0.6147844 0.3779598
-#> 4    A01   A01-4 11.36094 12.20738    12.20738 1.406429 0.6220624 0.3869617
-#> 5    A02   A02-1 12.02304 12.65294    12.65294 1.986447 0.6497471 0.4221713
-#> 6    A02   A02-2       NA 10.39838    10.39838 1.268523 0.7103545 0.5046035
+#> 1    A01   A01-1 12.20118 12.39291    12.39291 1.663801 0.6266775 0.3927247
+#> 2    A01   A01-2 14.48113 14.48306    14.48306 1.105026 0.6021906 0.3626336
+#> 3    A01   A01-3 15.01471 14.56058    14.56058 1.301555 0.6148579 0.3780502
+#> 4    A01   A01-4 11.36094 12.20731    12.20731 1.406429 0.6221345 0.3870513
+#> 5    A02   A02-1 12.02304 12.65289    12.65289 1.986447 0.6498255 0.4222732
+#> 6    A02   A02-2       NA 10.39838    10.39838 1.268523 0.7104706 0.5047684
 #>        rse  ci_lower ci_upper random_effect_area random_effect_subarea
-#> 1 5.056077 11.151745 13.62586         -0.4211447         -2.072055e-02
-#> 2 4.157435 13.296876 15.66928         -0.4211447         -1.331609e-03
-#> 3 4.222265 13.363624 15.78850         -0.4211447          5.678262e-02
-#> 4 5.095788 10.954149 13.40847         -0.4211447         -9.909454e-02
-#> 5 5.135149 11.354300 13.91964         -0.8380961         -5.531192e-02
-#> 6 6.831394  8.993868 11.81435         -0.8380961         -2.536496e-11
+#> 1 5.056743 11.151589 13.62601         -0.4211373         -2.072799e-02
+#> 2 4.157896 13.296756 15.66941         -0.4211373         -1.332861e-03
+#> 3 4.222757 13.363527 15.78868         -0.4211373          5.682072e-02
+#> 4 5.096411 10.953962 13.40855         -0.4211373         -9.916925e-02
+#> 5 5.135788 11.354131 13.91977         -0.8380926         -5.534552e-02
+#> 6 6.832510  8.993673 11.81460         -0.8380926         -2.506173e-11
 head(fit_hb$df_area)
 #>   domain  hb_area   sd_area  mse_area rse_area ci_lower_area ci_upper_area
-#> 1    A01 13.42841 0.5161851 0.2664471 3.843978      12.41295      14.43824
-#> 2    A02 11.18142 0.5548681 0.3078786 4.962413      10.08444      12.26193
-#> 3    A03 14.08161 0.4637486 0.2150628 3.293294      13.17469      14.99395
-#> 4    A04 16.66040 0.5772713 0.3332422 3.464931      15.53876      17.80383
-#> 5    A05 13.24781 0.6584668 0.4335785 4.970381      11.94823      14.53393
-#> 6    A06 12.79907 0.5224603 0.2729648 4.082016      11.77400      13.82412
+#> 1    A01 13.42840 0.5161905 0.2664526 3.844021      12.41294      14.43824
+#> 2    A02 11.18137 0.5548771 0.3078886 4.962514      10.08439      12.26192
+#> 3    A03 14.08161 0.4637541 0.2150678 3.293330      13.17468      14.99396
+#> 4    A04 16.66042 0.5772648 0.3332347 3.464888      15.53877      17.80382
+#> 5    A05 13.24774 0.6584824 0.4335991 4.970526      11.94814      14.53390
+#> 6    A06 12.79909 0.5224744 0.2729795 4.082122      11.77398      13.82416
 #>   n_subareas
 #> 1          4
 #> 2          5
@@ -337,69 +337,29 @@ head(fit_hb$df_area)
 #> 6          3
 ```
 
-Dengan prior bawaan, rata-rata posteriornya sangat dekat dengan EBLUP
-(rata-rata selisih, batas kesesuaian, dan korelasi konkordansi Lin di
-bawah):
+Dengan prior bawaan, rata-rata posteriornya sangat dekat dengan EBLUP,
+dan varians posteriornya lebih kecil daripada MSE EBLUP:
 
 ``` r
 
-compare_sae(fit_tf, fit_hb, names = c("EBLUP dua tingkat", "HB dua tingkat"))
-#> 
-#> ── Small Area Estimation Model Concordance & Comparison ────────────────────────
-#> Model 1: EBLUP dua tingkat
-#> Model 2: HB dua tingkat
-#> Matched Domains: 131
-#> ────────────────────────────────────────────────────────────────────────────────
-#> 
-#> Agreement, Ranking & Efficiency Metrics:
-#>  Group       Metric                                                     
-#>  Domains     Matched Domains                                            
-#>  Agreement   Mean Difference (HB dua tingkat - EBLUP dua tingkat)       
-#>  Agreement   95% Limits of Agreement                                    
-#>  Agreement   Mean Absolute Difference (MAE)                             
-#>  Agreement   Root Mean Squared Difference (RMSD)                        
-#>  Agreement   Lin's Concordance Correlation (CCC)                        
-#>  Uncertainty Median |Difference| / RMSE of EBLUP dua tingkat            
-#>  Uncertainty % of domains with |Difference| > RMSE of EBLUP dua tingkat 
-#>  Ranking     Spearman Rank Correlation (rho)                            
-#>  Ranking     Mean Absolute Rank Change                                  
-#>  Ranking     Shared Top 13 (highest estimates)                          
-#>  Ranking     Shared Bottom 13 (lowest estimates)                        
-#>  Efficiency  Mean MSE Ratio (EBLUP dua tingkat / HB dua tingkat)        
-#>  Efficiency  Median MSE Ratio (EBLUP dua tingkat / HB dua tingkat)      
-#>  Efficiency  % of domains where HB dua tingkat reports lower uncertainty
-#>  Efficiency  Mean RSE % (EBLUP dua tingkat)                             
-#>  Efficiency  Mean RSE % (HB dua tingkat)                                
-#>  Value            
-#>  131              
-#>  -0.0004          
-#>  [-0.0206, 0.0199]
-#>  0.0075           
-#>  0.0103           
-#>  1.0000           
-#>  0.008            
-#>  0.0%             
-#>  0.9999           
-#>  0.18             
-#>  13 / 13          
-#>  13 / 13          
-#>  1.0443           
-#>  1.0529           
-#>  78.6%            
-#>  4.97%            
-#>  4.89%
-#> ℹ One model is Hierarchical Bayes: its posterior variance and the frequentist MSE of the other are not the same quantity, so a smaller value does not show a more accurate estimator.
+both <- merge(fit_tf$df_eblup, fit_hb$df_hb, by = c("domain", "subarea"))
+c(
+  rata_rata_selisih = mean(both$hb - both$eblup),
+  maks_selisih_absolut = max(abs(both$hb - both$eblup)),
+  median_rasio_varians = median(both$mse.y / both$mse.x) # varians posterior / MSE
+)
+#>    rata_rata_selisih maks_selisih_absolut median_rasio_varians 
+#>        -0.0003793144         0.0317910794         0.9498809070
 ```
 
-[`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
-melaporkan varians posterior yang lebih kecil daripada MSE EBLUP.
-Keduanya bukan besaran yang sama, dan di sini rata-rata posterior
-$`\sigma_u^2`$ juga lebih kecil daripada estimasi REML-nya (keduanya di
-bawah nilai sebenarnya, 0,5, yang memang sulit dipisahkan dari varians
-sampling yang berkisar 0,5 sampai 2). Jadi, ketidakpastian yang
-dilaporkan lebih kecil bukanlah bukti bahwa estimatornya lebih akurat.
-Dengan data simulasi, galat terhadap nilai sebenarnya yang menentukan;
-di sini keduanya praktis sama:
+Varians posterior lebih kecil daripada MSE EBLUP. Keduanya bukan besaran
+yang sama, dan di sini rata-rata posterior $`\sigma_u^2`$ juga lebih
+kecil daripada estimasi REML-nya (keduanya di bawah nilai sebenarnya,
+0,5, yang memang sulit dipisahkan dari varians sampling yang berkisar
+0,5 sampai 2). Jadi, ketidakpastian yang dilaporkan lebih kecil bukanlah
+bukti bahwa estimatornya lebih akurat. Dengan data simulasi, galat
+terhadap nilai sebenarnya yang menentukan; di sini keduanya praktis
+sama:
 
 ``` r
 
@@ -408,7 +368,7 @@ c(
   hb_two_fold = emp_mse(fit_hb$df_hb$hb, sampled | in_sampled_area)
 )
 #> eblup_two_fold    hb_two_fold 
-#>      0.5583827      0.5571438
+#>      0.5583827      0.5571181
 ```
 
 Untuk data cacahan atau proporsi, gunakan `family = "poisson"` dengan
@@ -511,37 +471,37 @@ fit_neff <- hb_twofold(
 #> ℹ Response `y` appears to be proportions; using `y * trials` as the number of cases (not rounded).
 head(fit_neff$df_hb[, c("domain", "subarea", "y", "hb", "sd", "ci_lower", "ci_upper")])
 #>   domain subarea          y         hb         sd   ci_lower  ci_upper
-#> 1      1       1 0.41836735 0.37409578 0.04307289 0.29454093 0.4627782
-#> 2      1       2 0.05128205 0.13067748 0.03276725 0.07144176 0.1984510
-#> 3      1       3 0.29310345 0.28807510 0.03513015 0.22249275 0.3603277
-#> 4      1       4 0.18181818 0.16933133 0.03333424 0.11034767 0.2415779
-#> 5      1       5 0.07692308 0.08946016 0.02336417 0.05011342 0.1413171
-#> 6      2       6 0.11009174 0.11499274 0.02219504 0.07582850 0.1629789
+#> 1      1       1 0.41836735 0.37409416 0.04307248 0.29454012 0.4627759
+#> 2      1       2 0.05128205 0.13067962 0.03276673 0.07144378 0.1984518
+#> 3      1       3 0.29310345 0.28807520 0.03512984 0.22249342 0.3603272
+#> 4      1       4 0.18181818 0.16933169 0.03333368 0.11034896 0.2415771
+#> 5      1       5 0.07692308 0.08946094 0.02336391 0.05011446 0.1413173
+#> 6      2       6 0.11009174 0.11499318 0.02219474 0.07582940 0.1629787
 head(fit_neff$df_area)
 #>   domain    hb_area    sd_area     mse_area  rse_area ci_lower_area
-#> 1      1 0.21368558 0.02102959 0.0004422435  9.841369    0.17544727
-#> 2      2 0.17879554 0.01825206 0.0003331379 10.208344    0.14510732
-#> 3      3 0.09158920 0.01079899 0.0001166182 11.790680    0.07157856
-#> 4      4 0.05061358 0.01078490 0.0001163140 21.308305    0.03198365
-#> 5      5 0.12943208 0.01795296 0.0003223089 13.870566    0.09692184
-#> 6      6 0.10547234 0.02022209 0.0004089329 19.172883    0.07000817
+#> 1      1 0.21368591 0.02102949 0.0004422395  9.841309    0.17544733
+#> 2      2 0.17879571 0.01825199 0.0003331352 10.208294    0.14510670
+#> 3      3 0.09158909 0.01079893 0.0001166168 11.790625    0.07157927
+#> 4      4 0.05061341 0.01078489 0.0001163138 21.308360    0.03198391
+#> 5      5 0.12943226 0.01795295 0.0003223084 13.870538    0.09692044
+#> 6      6 0.10547240 0.02022191 0.0004089256 19.172702    0.07000890
 #>   ci_upper_area n_subareas
-#> 1     0.2558174          5
-#> 2     0.2166334          6
-#> 3     0.1139550          7
-#> 4     0.0739079          5
-#> 5     0.1670636          5
-#> 6     0.1500293          6
+#> 1    0.25581519          5
+#> 2    0.21663508          6
+#> 3    0.11395543          7
+#> 4    0.07390512          5
+#> 5    0.16706160          5
+#> 6    0.15003097          6
 # kabupaten dengan estimasi langsung bernilai 0
 fit_neff$df_hb[svy$p_hat == 0, c("subarea", "hb", "ci_lower", "ci_upper")]
 #>    subarea         hb   ci_lower   ci_upper
-#> 24      24 0.08050302 0.03983323 0.13449898
-#> 32      32 0.05449988 0.02616713 0.09442640
-#> 37      37 0.07686641 0.03966493 0.12537177
-#> 61      61 0.04219250 0.02001866 0.07550133
-#> 62      62 0.03536573 0.01692710 0.06207828
-#> 63      63 0.02568156 0.01187202 0.04668588
-#> 65      65 0.03351591 0.01613081 0.05817586
+#> 24      24 0.08050385 0.03983440 0.13449872
+#> 32      32 0.05450045 0.02616784 0.09442635
+#> 37      37 0.07686710 0.03966592 0.12537153
+#> 61      61 0.04219250 0.02001896 0.07550044
+#> 62      62 0.03536590 0.01692740 0.06207800
+#> 63      63 0.02568164 0.01187223 0.04668553
+#> 65      65 0.03351618 0.01613113 0.05817584
 ```
 
 Kualitas model ini sepenuhnya bergantung pada efek desainnya. Efek

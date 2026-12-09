@@ -219,10 +219,6 @@ fit_jax2$divergences
     $`u = (I - \rho W)^{-1}\varepsilon`$, yaitu efek acak model
     Fay-Herriot spasial pada
     [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md).
-6.  **Model *Spatial Lag* (`spatial = "slm"`)**:
-    $`\eta = (I - \rho W)^{-1}(X\beta + \varepsilon)`$; kovariatnya ikut
-    tersaring, sehingga model ini bukan model
-    [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md).
 
 ### Model Temporal
 
@@ -328,36 +324,36 @@ fit_beta_st <- hb_area(
 summary(fit_beta_st)
 #> 
 #> Variance Components:
-#> sigma2_u: 0.074072 
-#> sigma2_t (temporal): 0.008529 
+#> sigma2_u: 0.07407 
+#> sigma2_t (temporal): 0.008528 
 #> 
 #> Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
 #> (Intercept) -2.2696e+00  1.5370e-02 -1.4766e+02  0.0000e+00 -2.2998e+00
-#> x            4.1691e-01  6.6161e-02  6.3015e+00  2.9474e-10  2.8685e-01
+#> x            4.1691e-01  6.6161e-02  6.3015e+00  2.9478e-10  2.8685e-01
 #>             ci_upper
 #> (Intercept)  -2.2395
 #> x             0.5465
 #> 
 #> Hyperparameters:
-#>                                  mean        sd 0.025quant  0.5quant 0.975quant
-#> Precision for ..domain_id..  15.25259  5.508511   7.224424  14.33816   28.60609
-#> Precision for ..time_id..   136.59176 57.253194  60.483930 125.04243  281.19481
+#>                                  mean        sd 0.025quant 0.5quant 0.975quant
+#> Precision for ..domain_id..  15.25304  5.508731    7.22479  14.3385   28.60731
+#> Precision for ..time_id..   136.60164 57.262520   60.48738 125.0489  281.23247
 #>                                  mode
-#> Precision for ..domain_id..  12.67082
-#> Precision for ..time_id..   104.92185
+#> Precision for ..domain_id..  12.67098
+#> Precision for ..time_id..   104.92313
 #> 
 #> Goodness of Fit:
 #>                                                   DIC 
-#>                                            -971.94508 
+#>                                            -971.94559 
 #>                                                    pD 
-#>                                              60.69160 
+#>                                              60.69141 
 #>                                                  WAIC 
-#>                                            -979.78120 
+#>                                            -979.78140 
 #>                                                 pWAIC 
-#>                                              42.46184 
+#>                                              42.46191 
 #> Marginal_LogLik.log marginal-likelihood (integration) 
-#>                                             432.98607 
+#>                                             432.98608 
 #> 
 #> HB Summary Statistics:
 #>        hb           linear_pred           sd                mse           
@@ -384,20 +380,20 @@ simpangan baku posterior, dan selang kredibel 95%:
 ``` r
 
 head(fit_beta_st$df_hb[, c("domain", "time", "y", "hb", "sd", "rse", "ci_lower", "ci_upper")])
-#>                domain time      y         hb          sd      rse   ci_lower
-#> 1 CASALECCHIO DI RENO 2014 0.0404 0.05102824 0.005596845 10.96813 0.04062432
-#> 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182495 0.006281350  7.67657 0.07003562
-#> 3               IMOLA 2014 0.1033 0.09310381 0.010890458 11.69711 0.07366716
-#> 4         PIANURA EST 2014 0.0633 0.06365559 0.006408108 10.06684 0.05185446
-#> 5       PIANURA OVEST 2014 0.0625 0.06937250 0.007927317 11.42718 0.05493783
-#> 6      PORRETTA TERME 2014 0.1276 0.09446580 0.014070654 14.89497 0.06968683
+#>                domain time      y         hb          sd       rse   ci_lower
+#> 1 CASALECCHIO DI RENO 2014 0.0404 0.05102823 0.005596873 10.968189 0.04062424
+#> 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182498 0.006281356  7.676576 0.07003561
+#> 3               IMOLA 2014 0.1033 0.09310380 0.010890486 11.697144 0.07366717
+#> 4         PIANURA EST 2014 0.0633 0.06365559 0.006408112 10.066849 0.05185443
+#> 5       PIANURA OVEST 2014 0.0625 0.06937248 0.007927319 11.427180 0.05493780
+#> 6      PORRETTA TERME 2014 0.1276 0.09446588 0.014070600 14.894902 0.06968701
 #>     ci_upper
-#> 1 0.06256395
-#> 2 0.09467500
-#> 3 0.11635695
+#> 1 0.06256396
+#> 2 0.09467502
+#> 3 0.11635706
 #> 4 0.07700998
-#> 5 0.08602893
-#> 6 0.12479135
+#> 5 0.08602892
+#> 6 0.12479143
 ```
 
 ------------------------------------------------------------------------
@@ -514,40 +510,40 @@ summary(fit_pois)
 #>                    beta   std.error      zvalue      pvalue    ci_lower
 #> (Intercept)  1.4161e-01  1.3846e-01  1.0228e+00  3.0643e-01 -1.3129e-01
 #> x1           3.8646e-01  5.0100e-02  7.7137e+00  1.2220e-14  2.8774e-01
-#> x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0481e-19 -3.6547e-01
+#> x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0479e-19 -3.6547e-01
 #>             ci_upper
 #> (Intercept)   0.4149
 #> x1            0.4853
 #> x2           -0.2327
 #> 
 #> Hyperparameters:
-#>                                   mean        sd  0.025quant   0.5quant
-#> Precision for ..domain_id.. 15.6289767 4.4993980 8.488654579 15.0603768
-#> Phi for ..domain_id..        0.1595208 0.1562611 0.007222057  0.1055193
+#>                                  mean        sd  0.025quant  0.5quant
+#> Precision for ..domain_id.. 15.629010 4.4994593 8.488612231 15.060396
+#> Phi for ..domain_id..        0.159528 0.1562811 0.007218866  0.105515
 #>                             0.975quant        mode
-#> Precision for ..domain_id.. 26.0449380 14.01275861
-#> Phi for ..domain_id..        0.5933788  0.01700595
+#> Precision for ..domain_id.. 26.0451313 14.01275081
+#> Phi for ..domain_id..        0.5934471  0.01699476
 #> 
 #> Goodness of Fit:
 #>                                                   DIC 
 #>                                             317.74616 
 #>                                                    pD 
-#>                                              31.88701 
+#>                                              31.88700 
 #>                                                  WAIC 
-#>                                             309.67484 
+#>                                             309.67485 
 #>                                                 pWAIC 
-#>                                              17.15906 
+#>                                              17.15907 
 #> Marginal_LogLik.log marginal-likelihood (integration) 
-#>                                            -185.87988 
+#>                                            -185.87986 
 #> 
 #> HB Summary Statistics:
 #>        hb          linear_pred            sd               mse           
 #>  Min.   :0.3061   Min.   :-1.1959   Min.   :0.02962   Min.   :0.0008776  
 #>  1st Qu.:0.7648   1st Qu.:-0.2791   1st Qu.:0.05813   1st Qu.:0.0033800  
 #>  Median :1.3850   Median : 0.3240   Median :0.07685   Median :0.0059062  
-#>  Mean   :1.5294   Mean   : 0.2381   Mean   :0.16304   Mean   :0.0690516  
+#>  Mean   :1.5294   Mean   : 0.2381   Mean   :0.16304   Mean   :0.0690515  
 #>  3rd Qu.:2.3016   3rd Qu.: 0.8023   3rd Qu.:0.12189   3rd Qu.:0.0148681  
-#>  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76549   Max.   :0.5859683  
+#>  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76549   Max.   :0.5859674  
 #>       rse        
 #>  Min.   : 2.791  
 #>  1st Qu.: 5.164  
@@ -602,15 +598,15 @@ rbind(
 )
 #>                 beta  ci_lower  ci_upper
 #> naive      0.5855003 0.4338812 0.7374279
-#> structural 0.7279868 0.5809960 0.8794982
+#> structural 0.7275830 0.5811956 0.8780618
 
 # Rata-rata simpangan baku posterior area menurut varians galat kovariatnya
 sds <- data.frame(var_x1 = d_me$var_x1, naive = fit_naive$df_hb$sd, structural = fit_me$df_hb$sd)
 aggregate(cbind(naive, structural) ~ var_x1, data = sds, FUN = mean)
 #>   var_x1     naive structural
-#> 1   0.05 0.8049357  0.6117720
-#> 2   0.50 0.7694047  0.6622327
-#> 3   4.00 0.7674868  0.7990621
+#> 1   0.05 0.8049360  0.6123148
+#> 2   0.50 0.7694050  0.6625383
+#> 3   4.00 0.7674869  0.7991026
 ```
 
 Selang koefisien dari model naif tidak mencakup nilai sebenarnya, dan
@@ -628,24 +624,13 @@ measured with error* pada
 
 ------------------------------------------------------------------------
 
-## Subindikator dari Indikator Induk: `hb_ratio()`
+## Proporsi dengan Banyaknya Percobaan Efektif
 
-Ada indikator yang merupakan bagian dari indikator lain: kemiskinan
-ekstrem di dalam kemiskinan, atau *stunting* berat di dalam *stunting*.
-Bila indikator induk $`P_d`$ sudah diestimasi (misalnya tingkat
-kemiskinan yang sudah dirilis secara resmi), memodelkan subindikator
-secara terpisah dapat menghasilkan estimasi yang melebihi induknya.
-[`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md)
-memodelkan pangsa $`s_d`$, yaitu bagian populasi induk yang memiliki
-karakteristik turunan tersebut, dengan model
-[`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-binomial yang banyaknya percobaan adalah kasus induk yang tersampel,
-lalu mengestimasi $`\theta_d = s_d P_d`$. Karena $`0 \le s_d \le 1`$,
-tidak ada estimasi yang melebihi induknya.
-
-Model binomial memerlukan banyaknya percobaan *efektif*,
-$`n_d / \mathrm{deff}_d`$, agar varians binomialnya sama dengan varians
-desain.
+Likelihood binomial memperlakukan proporsi langsung sebagai bagian
+sukses dari $`n_d`$ percobaan yang saling bebas. Pada desain sampling
+yang kompleks, varians binomial perlu sama dengan varians desain,
+sehingga banyaknya percobaan adalah ukuran sampel *efektif*
+$`n_d / \mathrm{deff}_d`$.
 [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md)
 menghitungnya dari proporsi langsung, varians desainnya, dan ukuran
 sampel. Efek desain untuk satu area saja tidak stabil, dan tidak
@@ -656,93 +641,58 @@ efek desain digabungkan di dalam kelompok (di sini provinsi):
 
 set.seed(1)
 D <- 60
-d_r <- data.frame(area = 1:D, prov = rep(1:6, each = 10), x = rnorm(D), pop = rpois(D, 5e4))
-d_r$p0 <- plogis(-2 + 0.3 * rnorm(D)) # tingkat indikator induk (kemiskinan) yang sudah dirilis
-d_r$p0_se <- 0.15 * d_r$p0 # beserta galat bakunya
-d_r$n_poor <- rpois(D, 40) # rumah tangga miskin yang tersampel
-s_true <- plogis(-1.5 + 0.5 * d_r$x + rnorm(D, 0, 0.3))
-d_r$s_dir <- rbinom(D, d_r$n_poor, s_true) / d_r$n_poor # pangsa langsung penduduk miskin ekstrem
-d_r$v_s <- 1.5 * d_r$s_dir * (1 - d_r$s_dir) / d_r$n_poor # varians desainnya (deff 1,5)
+d_b <- data.frame(area = 1:D, prov = rep(1:6, each = 10), x = rnorm(D), n = rpois(D, 40) + 5)
+p_true <- plogis(-1.5 + 0.5 * d_b$x + rnorm(D, 0, 0.3))
+d_b$p_dir <- rbinom(D, d_b$n, p_true) / d_b$n # proporsi langsung
+d_b$v_p <- 1.5 * d_b$p_dir * (1 - d_b$p_dir) / d_b$n # varians desainnya (deff 1,5)
 
-eff <- effective_trials(~s_dir, vardir = ~v_s, n = ~n_poor, group = ~prov, data = d_r)
+eff <- effective_trials(~p_dir, vardir = ~v_p, n = ~n, group = ~prov, data = d_b)
 head(eff)
 #>    n deff deff_source   trials
-#> 1 45  1.5       group 30.00000
-#> 2 32  1.5       group 21.33333
-#> 3 33  1.5       group 22.00000
-#> 4 33  1.5       group 22.00000
-#> 5 36  1.5       group 24.00000
-#> 6 42  1.5       group 28.00000
-d_r$n_eff <- eff$trials
+#> 1 60  1.5       group 40.00000
+#> 2 44  1.5       group 29.33333
+#> 3 49  1.5       group 32.66667
+#> 4 45  1.5       group 30.00000
+#> 5 40  1.5       group 26.66667
+#> 6 35  1.5       group 23.33333
+d_b$n_eff <- eff$trials
 ```
-
-`parent_se` menambahkan ketidakpastian indikator induk ke `sd`, `mse`,
-dan `rse` (`rse_cond` adalah RSE bersyarat pada indikator induk).
-Benchmarking pada skala logit dari $`s_d`$ membuat rata-rata berbobot
-penduduk sama dengan target (di sini tingkat nasional 2,5%) dan tetap
-menjaga estimasi di bawah induknya:
 
 ``` r
 
-fit_ratio <- hb_ratio(s_dir ~ x,
-  data = d_r, trials = "n_eff", parent = "p0", parent_se = "p0_se", domain = "area",
-  benchmark_target = 0.025, benchmark_weight = "pop", print_result = FALSE
+fit_bin <- hb_area(p_dir ~ x,
+  data = d_b, family = "binomial", trials = "n_eff", domain = "area", print_result = FALSE
 )
-head(fit_ratio$df_hb[, c("domain", "hb", "rse", "rse_cond", "ratio", "parent")])
-#>   domain         hb      rse  rse_cond     ratio     parent
-#> 1      1 0.01082260 19.87845 12.837782 0.1369327 0.07903595
-#> 2      2 0.02623410 18.05619 10.474313 0.2030471 0.12920204
-#> 3      3 0.01018307 20.10047 13.716342 0.1294855 0.07864257
-#> 4      4 0.04154266 18.28155 10.153248 0.3775099 0.11004389
-#> 5      5 0.02305273 17.98400  9.478677 0.2226433 0.10354109
-#> 6      6 0.01270608 20.53946 13.435461 0.1268785 0.10014374
-all(fit_ratio$df_hb$hb <= d_r$p0) # tidak pernah melebihi induknya
-#> [1] TRUE
-fit_ratio$benchmark$achieved # rata-rata berbobot setelah benchmarking
-#>   all 
-#> 0.025
+head(fit_bin$df_hb[, c("domain", "y", "hb", "rse")])
+#>   domain          y        hb      rse
+#> 1      1 0.10000000 0.1558293 17.72932
+#> 2      2 0.25000000 0.2143827 15.79276
+#> 3      3 0.08163265 0.1476851 18.77092
+#> 4      4 0.28888889 0.2883855 14.85356
+#> 5      5 0.22500000 0.2165179 15.70407
+#> 6      6 0.08571429 0.1511860 18.99081
 ```
 
-`fit_ratio$ratio_fit` adalah hasil
-[`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-untuk pangsa tersebut, yang dapat diperiksa dengan
-[`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md).
-`fit_ratio$draws` berisi tarikan posterior $`\theta_d`$ (area x
-tarikan). Dengan tarikan ini,
+Untuk indikator yang langka, estimasi yang mendekati 0 memiliki RSE
+besar meskipun galat absolutnya kecil, sehingga yang dipublikasikan
+dapat berupa kelas beserta peluangnya.
 [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
-memberikan kelas setiap estimasi beserta peluang posterior bahwa nilai
-sebenarnya berada di kelas itu. Untuk indikator yang langka, estimasi
-yang mendekati 0 memiliki RSE besar meskipun galat absolutnya kecil;
-dalam situasi ini, yang dipublikasikan dapat berupa kelas beserta
-peluangnya:
+memberikan kelas setiap estimasi beserta peluang bahwa nilai sebenarnya
+berada di kelas itu (dari aproksimasi normal, atau dari tarikan
+posterior yang diberikan lewat `draws`); di sini dengan kelas selebar
+0,1:
 
 ``` r
 
-flags <- add_reliability_flags(fit_ratio, classes = c(0.01, 0.02, 0.03), draws = fit_ratio$draws)
+flags <- add_reliability_flags(fit_bin, classes = c(0.1, 0.2, 0.3))
 head(flags[, c("domain", "hb", "rse", "est_class", "p_class")])
-#>   domain         hb      rse    est_class p_class
-#> 1      1 0.01082260 19.87845 0.01 - <0.02  0.6590
-#> 2      2 0.02623410 18.05619 0.02 - <0.03  0.7020
-#> 3      3 0.01018307 20.10047 0.01 - <0.02  0.5055
-#> 4      4 0.04154266 18.28155      >= 0.03  0.9450
-#> 5      5 0.02305273 17.98400 0.02 - <0.03  0.7135
-#> 6      6 0.01270608 20.53946 0.01 - <0.02  0.8420
-```
-
-Model pangsa juga dapat diestimasi dengan MCMC. Hasilnya lalu memuat
-diagnostik konvergensi model tersebut, dan grafik *trace*, peringkat,
-serta divergensi menampilkan rantainya, dengan `hb[j]` sebagai $`s_d`$
-untuk baris `j`:
-
-``` r
-
-fit_ratio_jax <- hb_ratio(s_dir ~ x,
-  data = d_r, trials = "n_eff", parent = "p0", domain = "area",
-  engine = jax_engine(chains = 4)
-)
-fit_ratio_jax$rhat_max
-fit_ratio_jax$ebfmi
-autoplot(fit_ratio_jax, type = "trace")
+#>   domain        hb      rse  est_class   p_class
+#> 1      1 0.1558293 17.72932 0.1 - <0.2 0.9234162
+#> 2      2 0.2143827 15.79276 0.2 - <0.3 0.6587892
+#> 3      3 0.1476851 18.77092 0.1 - <0.2 0.9277243
+#> 4      4 0.2883855 14.85356 0.2 - <0.3 0.5873202
+#> 5      5 0.2165179 15.70407 0.2 - <0.3 0.6794018
+#> 6      6 0.1511860 18.99081 0.1 - <0.2 0.9181379
 ```
 
 ------------------------------------------------------------------------

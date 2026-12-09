@@ -33,7 +33,7 @@ hb_area(
   time = NULL,
   family = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta",
     "zib"),
-  spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar", "slm"),
+  spatial = c("none", "bym2", "bym", "besag", "generic1", "leroux", "sar"),
   temporal = c("none", "rw1", "rw2", "ar1", "iid"),
   st_interaction = c("none", "domain-specific", "separable", "type1", "type2", "type3",
     "type4"),
@@ -51,9 +51,7 @@ hb_area(
   benchmark_target = NULL,
   benchmark_group = NULL,
   benchmark_method = c("posterior", "wfq"),
-  print_result = TRUE,
-  method = NULL,
-  ...
+  print_result = TRUE
 )
 ```
 
@@ -237,13 +235,6 @@ hb_area(
     combinable with the `"type3"`, `"type4"` and `"separable"`
     interactions, which are CAR fields.
 
-  - `"slm"`: Spatial lag model, \\\eta = (I - \rho W)^{-1}(X\beta +
-    \epsilon)\\ (INLA `"slm"`). Note that the covariates are spatially
-    filtered too, so this is *not* the Bayesian counterpart of
-    [`eblup_sfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md),
-    whose SAR structure applies to the random effect only: \\X\beta +
-    (I - \rho W)^{-1}\epsilon\\. Use `"sar"` for that model.
-
 - temporal:
 
   Character string specifying the temporal random effect structure:
@@ -320,8 +311,8 @@ hb_area(
   neighbourhood pattern `W > 0`, not the weights: give a neighbourhood
   graph (for example `create_weights(method = "queen")` or `"knn"`). A
   dense matrix such as distance-decay weights becomes a nearly complete
-  graph and gives a warning. `"sar"` and `"slm"` use the weights,
-  row-standardised (as
+  graph and gives a warning. `"sar"` uses the weights, row-standardised
+  (as
   [`eblup_sfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md)
   expects).
 
@@ -433,21 +424,6 @@ hb_area(
 
   Logical. If `TRUE` (default), prints a summary of results.
 
-- method:
-
-  Deprecated; use `engine`. `method = "laplace"` becomes
-  `engine = inla_engine(strategy = "laplace")`; the former lme4 GLMM
-  route for binomial and Poisson models has been removed.
-
-- ...:
-
-  Deprecated. `strategy`, `link`, `scale_model`, `prior_*`,
-  `benchmark_draws`, `benchmark_seed` and arguments of
-  [`INLA::inla()`](https://rdrr.io/pkg/INLA/man/inla.html) are now given
-  to
-  [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md);
-  passed here they are forwarded to it with a warning.
-
 ## Value
 
 An object of class `c("fastsae_hb_area", "fastsae_hb", "fastsae")`
@@ -547,14 +523,14 @@ containing:
 
 Both engines return the same structure, so `print`, `summary`,
 [`benchmark_sae`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md),
-[`compare_sae`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
+[`diagnose`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md)
 and the other methods work with either. Feature support:
 
 |  |  |  |
 |----|----|----|
 | **Feature** | **inla** | **jax** |
 | Families | all but `"extbeta"` and `"zib"` | all eight |
-| `spatial` | all | all but `"slm"` |
+| `spatial` | all | all |
 | `temporal` | all | all but `"rw2"` |
 | `st_interaction` | all | all |
 | Self-benchmarking | posterior, wfq | posterior; wfq (gaussian) |
@@ -644,9 +620,7 @@ coefficients (with INLA `control.fixed`, \\N(0, 1000)\\ by default;
 [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)).
 A variance of 0 marks a value without error. Rows of the same domain
 with the same observed value and variance share one true value (an
-estimate used in several periods); every other row has its own. Not
-available with `spatial = "slm"`, whose latent effect contains the
-covariates.
+estimate used in several periods); every other row has its own.
 
 In a simulation with 60 areas (10 without a direct estimate) and 100
 replicates per scenario (moderate and heavy errors, skewed true values,
@@ -825,14 +799,14 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> ✔ Convergence: Yes (INLA mode status 0)
 #> Model: HB-GAUSSIAN (Non-spatial)
 #> Engine: inla
-#> Random effect variance (sigma2_u): 2.880424 
+#> Random effect variance (sigma2_u): 2.880411 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.1102e+00  7.9794e-01  3.8978e+00  9.7083e-05  1.5557e+00
+#> (Intercept)  3.1102e+00  7.9793e-01  3.8978e+00  9.7077e-05  1.5557e+00
 #> x1          -1.9836e-03  1.0289e-02 -1.9279e-01  8.4712e-01 -2.2596e-02
-#> x2           5.5695e-02  6.3488e-02  8.7724e-01  3.8035e-01 -6.8341e-02
-#> x3           3.3459e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02
+#> x2           5.5695e-02  6.3488e-02  8.7725e-01  3.8035e-01 -6.8341e-02
+#> x3           3.3459e-02  5.9934e-02  5.5826e-01  5.7667e-01 -8.5902e-02
 #>             ci_upper
 #> (Intercept)   4.7053
 #> x1            0.0181
@@ -841,19 +815,19 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.608035    7.608035 0.7646559 0.5846987 10.05064 6.123792
-#> 2      2 7.599650 6.779533    6.779533 0.8360718 0.6990161 12.33229 5.161197
-#> 3      3 5.514137 5.183059    5.183059 0.8343360 0.6961166 16.09737 3.557405
-#> 4      4 3.869326 4.201225    4.201225 0.7385937 0.5455207 17.58044 2.744929
-#> 5      5 6.305063 6.322898    6.322898 0.9421049 0.8875616 14.89989 4.473098
-#> 6      6 3.926807 4.048399    4.048399 0.5872603 0.3448747 14.50599 2.894943
+#> 1      1 8.359527 7.608031    7.608031 0.7646560 0.5846989 10.05064 6.123787
+#> 2      2 7.599650 6.779529    6.779529 0.8360717 0.6990158 12.33230 5.161192
+#> 3      3 5.514137 5.183058    5.183058 0.8343357 0.6961160 16.09736 3.557404
+#> 4      4 3.869326 4.201227    4.201227 0.7385934 0.5455202 17.58042 2.744931
+#> 5      5 6.305063 6.322898    6.322898 0.9421041 0.8875601 14.89988 4.473099
+#> 6      6 3.926807 4.048399    4.048399 0.5872601 0.3448745 14.50598 2.894944
 #>   ci_upper random_effect    vardir
-#> 1 9.121606    2.93893531 0.6618838
-#> 2 8.439310    2.54244967 0.8374691
-#> 3 6.830948    0.96059493 0.8822257
-#> 4 5.642493   -1.31947691 0.6581716
-#> 5 8.172683   -0.03983691 1.2788021
-#> 6 5.198417   -0.82111025 0.3878004
+#> 1 9.121601    2.93893184 0.6618838
+#> 2 8.439304    2.54244640 0.8374691
+#> 3 6.830946    0.96059435 0.8822257
+#> 4 5.642493   -1.31947469 0.6581716
+#> 5 8.172682   -0.03983668 1.2788021
+#> 6 5.198417   -0.82110884 0.3878004
 #> ... and 36 more rows.
 #> 
 #> 
@@ -866,14 +840,14 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> Model: HB-GAUSSIAN (Non-spatial)
 #> Engine: inla
 #> Self-Benchmarking: Active (benchmarked posterior draws)
-#> Random effect variance (sigma2_u): 2.880418 
+#> Random effect variance (sigma2_u): 2.880426 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.1102e+00  7.9793e-01  3.8978e+00  9.7081e-05  1.5557e+00
+#> (Intercept)  3.1102e+00  7.9794e-01  3.8978e+00  9.7083e-05  1.5557e+00
 #> x1          -1.9836e-03  1.0289e-02 -1.9279e-01  8.4712e-01 -2.2596e-02
-#> x2           5.5695e-02  6.3488e-02  8.7725e-01  3.8035e-01 -6.8341e-02
-#> x3           3.3459e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02
+#> x2           5.5695e-02  6.3488e-02  8.7724e-01  3.8035e-01 -6.8341e-02
+#> x3           3.3458e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02
 #>             ci_upper
 #> (Intercept)   4.7053
 #> x1            0.0181
@@ -882,19 +856,19 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.548654    7.608033 0.8109571 0.6576514 10.74307 5.918140
-#> 2      2 7.599650 6.731246    6.779531 0.8616479 0.7424371 12.80072 5.021711
-#> 3      3 5.514137 5.136059    5.183058 0.8616252 0.7423981 16.77600 3.486791
-#> 4      4 3.869326 4.133532    4.201226 0.7680096 0.5898388 18.57998 2.654763
-#> 5      5 6.305063 6.333371    6.322898 0.9171622 0.8411865 14.48142 4.515320
-#> 6      6 3.926807 4.018540    4.048399 0.6818689 0.4649451 16.96808 2.718352
+#> 1      1 8.359527 7.548787    7.608037 0.8034446 0.6455232 10.64336 6.018337
+#> 2      2 7.599650 6.732297    6.779535 0.8627692 0.7443707 12.81538 5.031603
+#> 3      3 5.514137 5.137487    5.183060 0.8600118 0.7396202 16.73993 3.477494
+#> 4      4 3.869326 4.134064    4.201225 0.7689648 0.5913069 18.60070 2.686768
+#> 5      5 6.305063 6.331237    6.322898 0.9149186 0.8370760 14.45087 4.501676
+#> 6      6 3.926807 4.020229    4.048398 0.6781544 0.4598933 16.86855 2.745360
 #>   ci_upper random_effect    vardir hb_unbenchmarked
-#> 1 9.125841     2.9389331 0.6618838         7.608033
-#> 2 8.354871     2.5424476 0.8374691         6.779531
-#> 3 6.890400     0.9605944 0.8822257         5.183058
-#> 4 5.626299    -1.3194756 0.6581716         4.201226
-#> 5 8.100607    -0.0398368 1.2788021         6.322898
-#> 6 5.352782    -0.8211094 0.3878004         4.048399
+#> 1 9.123901    2.93893730 0.6618838         7.608037
+#> 2 8.469936    2.54245153 0.8374691         6.779535
+#> 3 6.892601    0.96059545 0.8822257         5.183060
+#> 4 5.634347   -1.31947800 0.6581716         4.201225
+#> 5 8.106954   -0.03983697 1.2788021         6.322898
+#> 6 5.352787   -0.82111095 0.3878004         4.048398
 #> ... and 36 more rows.
 #> 
 #> 
@@ -907,37 +881,37 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> ✔ Convergence: Yes (INLA mode status 0)
 #> Model: HB-GAUSSIAN (BYM2)
 #> Engine: inla
-#> Random effect variance (sigma2_u): 3.010317 
-#> Spatial autocorrelation (rho): 0.1575 
-#> Spatial mixing fraction (phi): 0.1575 
+#> Random effect variance (sigma2_u): 3.011093 
+#> Spatial autocorrelation (rho): 0.1574 
+#> Spatial mixing fraction (phi): 0.1574 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.08482793  0.79904332  3.86065168  0.00011309  1.52667155
-#> x1          -0.00112333  0.01042976 -0.10770429  0.91423027 -0.02194637
-#> x2           0.05042963  0.06429346  0.78436646  0.43282511 -0.07552479
-#> x3           0.03819523  0.06062728  0.63000072  0.52869411 -0.08230736
+#> (Intercept)  3.08435766  0.79817228  3.86427558  0.00011142  1.52787272
+#> x1          -0.00111554  0.01041884 -0.10706950  0.91473385 -0.02191420
+#> x2           0.05038608  0.06423572  0.78439340  0.43280931 -0.07545859
+#> x3           0.03823869  0.06057371  0.63127531  0.52786053 -0.08214621
 #>             ci_upper
-#> (Intercept)   4.6804
+#> (Intercept)   4.6781
 #> x1            0.0193
-#> x2            0.1781
-#> x3            0.1568
+#> x2            0.1780
+#> x3            0.1567
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.578832    7.578832 0.7695532 0.5922122 10.15398 6.083707
-#> 2      2 7.599650 6.777180    6.777180 0.8383366 0.7028082 12.36999 5.153273
-#> 3      3 5.514137 5.158486    5.158486 0.8351987 0.6975568 16.19077 3.531697
-#> 4      4 3.869326 4.201985    4.201985 0.7376034 0.5440588 17.55369 2.747654
-#> 5      5 6.305063 6.286990    6.286990 0.9469851 0.8967808 15.06261 4.428677
-#> 6      6 3.926807 4.070617    4.070617 0.5896564 0.3476946 14.48568 2.912485
+#> 1      1 8.359527 7.577646    7.577646 0.7692956 0.5918158 10.15217 6.082976
+#> 2      2 7.599650 6.775991    6.775991 0.8380177 0.7022736 12.36746 5.152631
+#> 3      3 5.514137 5.157694    5.157694 0.8350451 0.6973003 16.19028 3.531183
+#> 4      4 3.869326 4.202483    4.202483 0.7374615 0.5438495 17.54823 2.748465
+#> 5      5 6.305063 6.286805    6.286805 0.9467440 0.8963243 15.05922 4.428982
+#> 6      6 3.926807 4.070937    4.070937 0.5896206 0.3476525 14.48366 2.912887
 #>   ci_upper random_effect    vardir
-#> 1 9.100718     2.8884675 0.6618838
-#> 2 8.440272     2.5410170 0.8374691
-#> 3 6.808495     0.9886737 0.8822257
-#> 4 5.641335    -1.2748104 0.6581716
-#> 5 8.147132    -0.0668660 1.2788021
-#> 6 5.225313    -0.7508293 0.3878004
+#> 1 9.098972    2.88722071 0.6618838
+#> 2 8.438380    2.53999617 0.8374691
+#> 3 6.807370    0.98851858 0.8822257
+#> 4 5.641586   -1.27382799 0.6581716
+#> 5 8.146466   -0.06693644 1.2788021
+#> 6 5.225574   -0.74995786 0.3878004
 #> ... and 36 more rows.
 #> 
 

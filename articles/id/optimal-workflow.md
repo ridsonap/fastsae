@@ -14,10 +14,10 @@ bawah berasal dari pemanggilan fungsi yang sebenarnya.
 | 1 | Seberapa baik estimasi langsungnya? | [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md), [`gvf_smooth()`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md) |
 | 2 | Adakah struktur spasial yang perlu dimodelkan? | [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md), [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md) |
 | 3 | Kovariat mana yang dipakai? | [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md) |
-| 4 | Model mana yang dipilih? | [`eblup_fh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_fh.md), [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md), [`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md) |
+| 4 | Model mana yang dipilih? | [`eblup_fh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_fh.md), [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) |
 | 5 | Apakah modelnya memadai? | [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) |
 | 6 | Apakah estimasinya konsisten dengan total yang dipublikasikan? | [`benchmark_sae()`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md) |
-| 7 | Bagaimana hasilnya dilaporkan? | [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md), [`export_sae()`](https://ridsonap.is-a.dev/fastsae/reference/export_sae.md) |
+| 7 | Bagaimana hasilnya dilaporkan? | [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md), [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md) |
 
 ``` r
 
@@ -58,54 +58,55 @@ dijelaskan di
 ## 2. Adakah struktur spasial?
 
 [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md)
-menjalankan serangkaian uji sebelum model spasial apa pun diestimasi:
-Moran’s I pada estimasi langsung dan pada residual regresi, uji LM
-Anselin, serta uji rasio likelihood model Fay-Herriot Spasial terhadap
-model standar.
+memeriksa apakah efek area model Fay-Herriot berkorelasi secara spasial:
+fungsi ini mengestimasi model Fay-Herriot standar dan Fay-Herriot
+Spasial dengan ML, lalu menguji $`\rho = 0`$ dengan uji rasio
+likelihood, yang memperhitungkan varians sampling. Bila jumlah area
+sedikit, atau $`\hat\rho`$ berada di batas rentangnya, argumen `B`
+memberikan p-value bootstrap parametrik. Fungsi ini juga menunjukkan
+seberapa besar model spasial mengubah estimasi, dalam satuan galat baku
+estimasi model standar.
 [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md)
 membentuk `W` dari poligon atau koordinat; dalam contoh ini
 `mys_proxmat` sudah tersedia.
 
 ``` r
 
-spatial_test(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys, W = mys_proxmat)
+spatial_test(y ~ x1 + x2 + x3, vardir = ~vardir, data = mys, W = mys_proxmat,
+             B = 200, seed = 1)
 #> 
-#> ── Pre-Modeling Spatial Diagnostic Tests (fastsae) ─────────────────────────────
+#> ── Spatial Fay-Herriot Test (fastsae) ──────────────────────────────────────────
 #> 
-#> ── 1. Direct Response Variable (ESDA) ──
+#> ── 1. Likelihood ratio test of rho = 0 (FH vs Spatial FH, ML) ──
 #> 
-#> • Global Moran's I: -0.2773 (Expected: -0.0323, z-stat: -2.049)
-#> • p-value: "0.9798" [ns]
-#> ℹ Direct estimates show no significant spatial clustering.
+#> • Standard FH: sigma2_u = 2.1629, logLik = -65.01, AIC = 140.02
+#> • Spatial FH (SAR): sigma2_u = 0.8141, rho = -1, logLik = -63.06, AIC = 138.12
+#> • LR = 3.901 (df = 1), asymptotic p-value = 0.04825
+#> • Parametric bootstrap p-value = 0.02985 (200 replicates)
+#> • Delta AIC = -1.9, Delta BIC = -0.44 (Spatial FH minus FH)
 #> 
-#> ── 2. Regression Residuals (Controlling for Auxiliary Variables) ──
+#> ── 2. Impact on the estimates ──
 #> 
-#> • Residual Moran's I: -0.246 (z-stat: -1.778, p-value: "0.9623") [ns]
-#> • Anselin LM-Error Test: 3.616 (df = 1, p-value: "0.05724") [ns]
-#> • Anselin LM-Lag Test: 1.974 (df = 1, p-value: "0.16")
+#> • |EBLUP_SFH - EBLUP_FH| / sqrt(MSE_FH): median 0.233, max 0.559
+#> • Median MSE ratio (SFH / FH): 0.809
 #> 
-#> ── 3. Model Comparison (Standard FH vs Spatial FH) ──
+#> ── 3. Residual Moran's I (descriptive) ──
 #> 
-#> • Standard FH: sigma2_u = 2.1629, ML LogLik = -65.01, AIC = 140.02
-#> • Spatial FH (SAR): sigma2_u = 0.8141, rho = -1, ML LogLik = -63.06, AIC =
-#>   138.12
-#> • Likelihood Ratio: Chisq = 3.901 (df = 1, p-value = "0.04825") [*]
-#> • Information Delta: Delta AIC = -1.9, Delta BIC = -0.44
+#> • Standardised FH residuals: I = -0.2349 (expected -0.0323), p-value = 0.09139
 #> 
-#> ── 4. Final Recommendation ──
+#> ── Recommendation (alpha = 0.05) ──
 #> 
-#> Decision test: likelihood ratio test (FH vs Spatial FH) at alpha = 0.05.
-#> ✔ SPATIAL MODEL RECOMMENDED: Significant spatial spillover detected.
-#> ✔ The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model
-#>   in favour of the Spatial Fay-Herriot model.
-#> ℹ Recommended functions: `eblup_sfh()` (Frequentist) or `hb_area(..., spatial =
-#>   'bym2')` (Bayesian).
+#> ✔ Spatial model recommended.
+#> ✔ The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model:
+#>   the area effects are spatially correlated.
+#> ℹ Use `eblup_sfh()`, or `hb_area(spatial = 'sar')` / `'bym2'`; check the impact
+#>   above.
 ```
 
-Hasil uji-uji ini perlu dibaca bersama, bukan satu per satu. Di sini uji
-rasio likelihood signifikan secara tipis, tetapi Moran’s I residualnya
-negatif dan tidak signifikan, dan model spasial menempatkan
-autokorelasinya di batas ruang parameter:
+Uji yang signifikan belum menjawab seluruh pertanyaan. Di sini kedua
+p-value di bawah 0,05, tetapi estimasi pada domain median hanya bergeser
+seperempat galat baku, dan model spasial menempatkan autokorelasinya di
+batas ruang parameter:
 
 ``` r
 
@@ -120,10 +121,10 @@ Parameter SAR $`\rho = -1`$ berada di tepi ruang parameternya (cara
 menanganinya dijelaskan di berkas NEWS). Nilai ini menunjukkan
 ketergantungan spasial yang negatif, bukan positif, sehingga bukan pola
 “wilayah bertetangga cenderung mirip” yang menjadi alasan memakai model
-spasial. Pada data ini bukti adanya efek spasial lemah, dan keputusan di
-bawah adalah tetap memakai model standar. Pada data dengan pengelompokan
-positif yang jelas, semua uji akan sejalan, dan model spasial menjadi
-pilihan.
+spasial. Pada data ini efek spasialnya negatif dan hanya sedikit
+mengubah estimasi, sehingga keputusan di bawah adalah tetap memakai
+model standar. Pada data dengan pengelompokan positif yang jelas, model
+spasial menjadi pilihan.
 
 ## 3. Memilih kovariat
 
@@ -145,7 +146,7 @@ sel$path
 #> 3 - x3 141.0402
 formula(sel$model)
 #> y ~ x2
-#> <environment: 0x5e958105b6b0>
+#> <environment: 0x61b147a48768>
 ```
 
 Pilihlah kovariat dengan model yang memang akan dipakai. Pada model
@@ -169,43 +170,25 @@ spasial, lalu bandingkan keduanya pada domain yang sama:
 fit_fh <- eblup_fh(y ~ x2, vardir = ~vardir, data = mys, print_result = FALSE)
 fit_sfh <- eblup_sfh(y ~ x2, vardir = ~vardir, data = mys, W = mys_proxmat,
                      print_result = FALSE)
-compare_sae(fit_fh, fit_sfh, names = c("FH", "SFH"))
-#> 
-#> ── Small Area Estimation Model Concordance & Comparison ────────────────────────
-#> Model 1: FH
-#> Model 2: SFH
-#> Matched Domains: 42
-#> ────────────────────────────────────────────────────────────────────────────────
-#> 
-#> Agreement, Ranking & Efficiency Metrics:
-#>  Group       Metric                                      Value            
-#>  Domains     Matched Domains                             42               
-#>  Agreement   Mean Difference (SFH - FH)                  -0.0095          
-#>  Agreement   95% Limits of Agreement                     [-0.7415, 0.7225]
-#>  Agreement   Mean Absolute Difference (MAE)              0.2857           
-#>  Agreement   Root Mean Squared Difference (RMSD)         0.3691           
-#>  Agreement   Lin's Concordance Correlation (CCC)         0.9750           
-#>  Uncertainty Median |Difference| / RMSE of FH            0.213            
-#>  Uncertainty % of domains with |Difference| > RMSE of FH 0.0%             
-#>  Ranking     Spearman Rank Correlation (rho)             0.9610           
-#>  Ranking     Mean Absolute Rank Change                   2.50             
-#>  Ranking     Shared Top 4 (highest estimates)            4 / 4            
-#>  Ranking     Shared Bottom 4 (lowest estimates)          4 / 4            
-#>  Efficiency  Mean MSE Ratio (FH / SFH)                   1.3998           
-#>  Efficiency  Median MSE Ratio (FH / SFH)                 1.2767           
-#>  Efficiency  % of domains where SFH is more efficient    100.0%           
-#>  Efficiency  Mean RSE % (FH)                             25.13%           
-#>  Efficiency  Mean RSE % (SFH)                            21.12%
+autoplot(list(FH = fit_fh, SFH = fit_sfh), type = "scatter")
 ```
 
-[`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
-melaporkan kesesuaian (batas Bland-Altman, korelasi konkordansi Lin),
-peringkat, dan efisiensi. Model yang di atas kertas lebih efisien baru
-lebih baik bila modelnya juga benar: rasio MSE dihitung di bawah asumsi
-masing-masing model, sehingga MSE yang lebih kecil saja tidak cukup
-untuk membenarkan model yang parameter spasialnya berada di batas. Di
-sini kedua himpunan estimasi sangat berdekatan, sehingga model yang
-lebih sederhana dipertahankan.
+![](optimal-workflow_files/figure-html/fit-1.png)
+
+``` r
+
+autoplot(list(FH = fit_fh, SFH = fit_sfh), type = "mse")
+```
+
+![](optimal-workflow_files/figure-html/fit-2.png)
+
+Grafik pertama menunjukkan seberapa jauh kedua himpunan estimasi sesuai,
+grafik kedua MSE-nya. Model yang di atas kertas lebih efisien baru lebih
+baik bila modelnya juga benar: setiap MSE dihitung di bawah asumsi
+modelnya sendiri, sehingga MSE yang lebih kecil saja tidak cukup untuk
+membenarkan model yang parameter spasialnya berada di batas. Di sini
+kedua himpunan estimasi sangat berdekatan, sehingga model yang lebih
+sederhana dipertahankan.
 
 Bila responsnya berupa proporsi, cacahan, atau besaran positif yang
 menceng, atau bila ketidakpastian ingin dinyatakan sebagai posterior,
@@ -221,7 +204,7 @@ atau
 unit](https://ridsonap.is-a.dev/fastsae/articles/id/unit-level-bhf.md)).
 [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md)
 dan
-[`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 juga berlaku untuk model-model tersebut. Bila MSE lebih penting daripada
 estimasi titiknya,
 [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md)
@@ -299,27 +282,47 @@ menghasilkan kembali angka yang bukan rata-rata populasi. Metode rasio,
 selisih, optimal, dan logit berbeda dalam cara menyebarkan penyesuaian
 dan dalam dampaknya terhadap MSE (lihat
 [`?benchmark_sae`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md)).
-Benchmarking juga menambah MSE estimasi yang disesuaikan (kolom
-`mse_benchmarked` pada hasilnya). Bila kendala tersebut ingin langsung
+Benchmarking juga mengubah MSE estimasi yang disesuaikan: hasilnya
+memuat kolom `mse_benchmarked` dan `rse_benchmarked`, yang dipakai oleh
+[`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
+dan
+[`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
+untuk hasil benchmarking. Bila kendala tersebut ingin langsung
 dimasukkan ke dalam estimasi, gunakan `self_benchmark = TRUE` pada
 fungsi modelnya.
 
+``` r
+
+head(bm[, c("domain", "benchmarked", "mse", "mse_benchmarked", "rse_benchmarked")])
+#>   domain benchmarked       mse mse_benchmarked rse_benchmarked
+#> 1      1    7.786610 0.5517815       0.5167562        9.231971
+#> 2      2    6.932234 0.6693013       0.6569853       11.692425
+#> 3      3    5.348013 0.6962551       0.6855429       15.481922
+#> 4      4    4.344540 0.5487806       0.5317134       16.783980
+#> 5      5    6.510957 0.9185622       0.7734403       13.507301
+#> 6      6    4.197879 0.3481484       0.3448888       13.989739
+```
+
 ## 7. Pelaporan
 
+[`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
+menambahkan tingkat keandalan setiap estimasi berdasarkan RSE-nya, di
+sini untuk estimasi hasil benchmarking, sedangkan
 [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
 menggambar peta koroplet untuk estimasi, RSE, atau tingkat keandalannya
-dari sebuah objek `sf`, sedangkan
-[`export_sae()`](https://ridsonap.is-a.dev/fastsae/reference/export_sae.md)
-menulis estimasi, penanda keandalan, dan nilai hasil benchmarking ke
-lembar kerja:
+dari sebuah objek `sf`. Tabel-tabelnya berupa *data frame* yang siap
+ditulis dengan [`write.csv()`](https://rdrr.io/r/utils/write.table.html)
+atau package lembar kerja:
 
 ``` r
 
-out <- tempfile(fileext = ".xlsx")
-invisible(export_sae(fit_fh, file = out, benchmark = bm))
-#> ✔ Successfully exported SAE results to Excel: /tmp/RtmpKppjpX/file56f2780ba93a.xlsx
-file.exists(out)
-#> [1] TRUE
+flags_bm <- add_reliability_flags(bm)
+table(flags_bm$reliability)
+#> 
+#>               Reliable (RSE ≤ 25%) Use with caution (25% < RSE ≤ 50%) 
+#>                                 24                                 17 
+#>             Unreliable (RSE > 50%) 
+#>                                  1
 ```
 
 ``` r

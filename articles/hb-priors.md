@@ -48,7 +48,6 @@ likelihood](#priors-of-the-likelihood)), and
 |  | `"bym2"` | $`\sigma_u(\sqrt{1 - \phi}\, v_d + \sqrt{\phi}\, u^*_d)`$, $`u^*`$ a scaled ICAR | $`\sigma_u \sim`$ half-normal$`(s)`$; PC prior $`P(\phi < 0.5) = 0.5`$ |
 |  | `"leroux"` | precision $`\sigma_u^{-2}\{(1 - \lambda) I + \lambda R\}`$, $`R`$ the ICAR structure | $`\sigma_u \sim`$ half-normal$`(s)`$; $`\lambda \sim`$ Uniform$`(0, 1)`$ |
 |  | `"sar"` | $`u = (I - \rho W)^{-1} \varepsilon`$, $`\varepsilon_d \sim N(0, \sigma_u^2)`$ | $`\sigma_u \sim`$ half-normal$`(s)`$; $`\rho \sim`$ Uniform$`(-0.999, 0.999)`$ |
-|  | `"slm"` | $`\eta = (I - \rho W)^{-1}(X\beta + \varepsilon)`$ | $`\sigma_u \sim`$ half-normal$`(s)`$; $`\rho`$ uniform on the range allowed by the eigenvalues of `W` |
 | $`\gamma_t`$ | `temporal` | `"rw1"`, `"rw2"`, `"ar1"` or `"iid"` | $`\sigma_\gamma \sim`$ half-normal$`(s)`$; AR(1): $`N(0, 1/0.15)`$ on $`\log\{(1 + \rho)/(1 - \rho)\}`$ |
 | $`\delta_{dt}`$ | `st_interaction` | domain-specific trends, a separable field or Knorr-Held types I-IV | its SD half-normal$`(s)`$; AR(1) correlation as for $`\gamma_t`$ |
 

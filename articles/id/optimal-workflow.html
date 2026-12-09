@@ -162,7 +162,7 @@ fungsi yang sebenarnya.</p>
 <td align="left">Model mana yang dipilih?</td>
 <td align="left">
 <code><a href="../../reference/eblup_fh.html">eblup_fh()</a></code>, <code><a href="../../reference/eblup_sfh.html">eblup_sfh()</a></code>,
-<code><a href="../../reference/compare_sae.html">compare_sae()</a></code>
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
 </td>
 </tr>
 <tr class="odd">
@@ -182,7 +182,8 @@ dipublikasikan?</td>
 <td align="left">7</td>
 <td align="left">Bagaimana hasilnya dilaporkan?</td>
 <td align="left">
-<code><a href="../../reference/map_sae.html">map_sae()</a></code>, <code><a href="../../reference/export_sae.html">export_sae()</a></code>
+<code><a href="../../reference/add_reliability_flags.html">add_reliability_flags()</a></code>,
+<code><a href="../../reference/map_sae.html">map_sae()</a></code>
 </td>
 </tr>
 </tbody>
@@ -220,49 +221,53 @@ penghalusannya dijelaskan di <code><a href="../../reference/gvf_smooth.html">?gv
 <div class="section level2">
 <h2 id="adakah-struktur-spasial">2. Adakah struktur spasial?<a class="anchor" aria-label="anchor" href="#adakah-struktur-spasial"></a>
 </h2>
-<p><code><a href="../../reference/spatial_test.html">spatial_test()</a></code> menjalankan serangkaian uji sebelum model
-spasial apa pun diestimasi: Moran’s I pada estimasi langsung dan pada
-residual regresi, uji LM Anselin, serta uji rasio likelihood model
-Fay-Herriot Spasial terhadap model standar.
-<code><a href="../../reference/create_weights.html">create_weights()</a></code> membentuk <code>W</code> dari poligon atau
-koordinat; dalam contoh ini <code>mys_proxmat</code> sudah tersedia.</p>
+<p><code><a href="../../reference/spatial_test.html">spatial_test()</a></code> memeriksa apakah efek area model
+Fay-Herriot berkorelasi secara spasial: fungsi ini mengestimasi model
+Fay-Herriot standar dan Fay-Herriot Spasial dengan ML, lalu menguji
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math>
+dengan uji rasio likelihood, yang memperhitungkan varians sampling. Bila
+jumlah area sedikit, atau
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ρ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\rho</annotation></semantics></math>
+berada di batas rentangnya, argumen <code>B</code> memberikan p-value
+bootstrap parametrik. Fungsi ini juga menunjukkan seberapa besar model
+spasial mengubah estimasi, dalam satuan galat baku estimasi model
+standar. <code><a href="../../reference/create_weights.html">create_weights()</a></code> membentuk <code>W</code> dari
+poligon atau koordinat; dalam contoh ini <code>mys_proxmat</code> sudah
+tersedia.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../../reference/spatial_test.html">spatial_test</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>, W <span class="op">=</span> <span class="va">mys_proxmat</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../../reference/spatial_test.html">spatial_test</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>, W <span class="op">=</span> <span class="va">mys_proxmat</span>,</span>
+<span>             B <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Pre-Modeling Spatial Diagnostic Tests (fastsae)</span> <span style="color: #00BBBB;">─────────────────────────────</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Spatial Fay-Herriot Test (fastsae)</span> <span style="color: #00BBBB;">──────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">1. Direct Response Variable (ESDA)</span> ──</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">1. Likelihood ratio test of rho = 0 (FH vs Spatial FH, ML)</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Global Moran's I: <span style="color: #0000BB;">-0.2773</span> (Expected: <span style="color: #0000BB;">-0.0323</span>, z-stat: <span style="color: #0000BB;">-2.049</span>)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> p-value: <span style="color: #0000BB;">"0.9798"</span> [ns]</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Direct estimates show no significant spatial clustering.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Standard FH: sigma2_u = <span style="color: #0000BB;">2.1629</span>, logLik = <span style="color: #0000BB;">-65.01</span>, AIC = <span style="color: #0000BB;">140.02</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Spatial FH (SAR): sigma2_u = <span style="color: #0000BB;">0.8141</span>, rho = <span style="color: #0000BB;">-1</span>, logLik = <span style="color: #0000BB;">-63.06</span>, AIC = <span style="color: #0000BB;">138.12</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> LR = <span style="color: #0000BB;">3.901</span> (df = 1), asymptotic p-value = 0.04825</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Parametric bootstrap p-value = 0.02985 (200 replicates)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Delta AIC = <span style="color: #0000BB;">-1.9</span>, Delta BIC = <span style="color: #0000BB;">-0.44</span> (Spatial FH minus FH)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">2. Regression Residuals (Controlling for Auxiliary Variables)</span> ──</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">2. Impact on the estimates</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Residual Moran's I: <span style="color: #0000BB;">-0.246</span> (z-stat: <span style="color: #0000BB;">-1.778</span>, p-value: <span style="color: #0000BB;">"0.9623"</span>) [ns]</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Anselin LM-Error Test: <span style="color: #0000BB;">3.616</span> (df = 1, p-value: <span style="color: #0000BB;">"0.05724"</span>) [ns]</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Anselin LM-Lag Test: <span style="color: #0000BB;">1.974</span> (df = 1, p-value: <span style="color: #0000BB;">"0.16"</span>)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> |EBLUP_SFH - EBLUP_FH| / sqrt(MSE_FH): median <span style="color: #0000BB;">0.233</span>, max <span style="color: #0000BB;">0.559</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Median MSE ratio (SFH / FH): <span style="color: #0000BB;">0.809</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">3. Model Comparison (Standard FH vs Spatial FH)</span> ──</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">3. Residual Moran's I (descriptive)</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Standard FH: sigma2_u = <span style="color: #0000BB;">2.1629</span>, ML LogLik = <span style="color: #0000BB;">-65.01</span>, AIC = <span style="color: #0000BB;">140.02</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Spatial FH (SAR): sigma2_u = <span style="color: #0000BB;">0.8141</span>, rho = <span style="color: #0000BB;">-1</span>, ML LogLik = <span style="color: #0000BB;">-63.06</span>, AIC =</span></span>
-<span><span class="co">#&gt;   <span style="color: #0000BB;">138.12</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Likelihood Ratio: Chisq = <span style="color: #0000BB;">3.901</span> (df = 1, p-value = <span style="color: #0000BB;">"0.04825"</span>) [*]</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Information Delta: Delta AIC = <span style="color: #0000BB;">-1.9</span>, Delta BIC = <span style="color: #0000BB;">-0.44</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Standardised FH residuals: I = <span style="color: #0000BB;">-0.2349</span> (expected <span style="color: #0000BB;">-0.0323</span>), p-value = 0.09139</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">4. Final Recommendation</span> ──</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Recommendation (alpha = 0.05)</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Decision test: likelihood ratio test (FH vs Spatial FH) at alpha = 0.05.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> SPATIAL MODEL RECOMMENDED: Significant spatial spillover detected.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model</span></span>
-<span><span class="co">#&gt;   in favour of the Spatial Fay-Herriot model.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Recommended functions: `eblup_sfh()` (Frequentist) or `hb_area(..., spatial =</span></span>
-<span><span class="co">#&gt;   'bym2')` (Bayesian).</span></span></code></pre></div>
-<p>Hasil uji-uji ini perlu dibaca bersama, bukan satu per satu. Di sini
-uji rasio likelihood signifikan secara tipis, tetapi Moran’s I
-residualnya negatif dan tidak signifikan, dan model spasial menempatkan
-autokorelasinya di batas ruang parameter:</p>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Spatial model recommended.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model:</span></span>
+<span><span class="co">#&gt;   the area effects are spatially correlated.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Use `eblup_sfh()`, or `hb_area(spatial = 'sar')` / `'bym2'`; check the impact</span></span>
+<span><span class="co">#&gt;   above.</span></span></code></pre></div>
+<p>Uji yang signifikan belum menjawab seluruh pertanyaan. Di sini kedua
+p-value di bawah 0,05, tetapi estimasi pada domain median hanya bergeser
+seperempat galat baku, dan model spasial menempatkan autokorelasinya di
+batas ruang parameter:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_sfh_full</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/eblup_sfh.html">eblup_sfh</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>,</span>
 <span>                          W <span class="op">=</span> <span class="va">mys_proxmat</span>, print_result <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -274,10 +279,10 @@ berada di tepi ruang parameternya (cara <code><a href="../../reference/eblup_sfh
 menanganinya dijelaskan di berkas NEWS). Nilai ini menunjukkan
 ketergantungan spasial yang negatif, bukan positif, sehingga bukan pola
 “wilayah bertetangga cenderung mirip” yang menjadi alasan memakai model
-spasial. Pada data ini bukti adanya efek spasial lemah, dan keputusan di
-bawah adalah tetap memakai model standar. Pada data dengan pengelompokan
-positif yang jelas, semua uji akan sejalan, dan model spasial menjadi
-pilihan.</p>
+spasial. Pada data ini efek spasialnya negatif dan hanya sedikit
+mengubah estimasi, sehingga keputusan di bawah adalah tetap memakai
+model standar. Pada data dengan pengelompokan positif yang jelas, model
+spasial menjadi pilihan.</p>
 </div>
 <div class="section level2">
 <h2 id="memilih-kovariat">3. Memilih kovariat<a class="anchor" aria-label="anchor" href="#memilih-kovariat"></a>
@@ -297,7 +302,7 @@ metode yang dipakai pada model awal.</p>
 <span><span class="co">#&gt; 3 - x3 141.0402</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">sel</span><span class="op">$</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="co">#&gt; y ~ x2</span></span>
-<span><span class="co">#&gt; &lt;environment: 0x5e958105b6b0&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; &lt;environment: 0x61b147a48768&gt;</span></span></code></pre></div>
 <p>Pilihlah kovariat dengan model yang memang akan dipakai. Pada model
 spasial, kovariat yang mulus secara spasial dan efek acak spasial
 menjelaskan variasi yang sama, sehingga kovariat yang dipertahankan oleh
@@ -317,54 +322,32 @@ spasial, lalu bandingkan keduanya pada domain yang sama:</p>
 <code class="sourceCode R"><span><span class="va">fit_fh</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/eblup_fh.html">eblup_fh</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>, print_result <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">fit_sfh</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/eblup_sfh.html">eblup_sfh</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>, W <span class="op">=</span> <span class="va">mys_proxmat</span>,</span>
 <span>                     print_result <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../../reference/compare_sae.html">compare_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, <span class="va">fit_sfh</span>, names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FH"</span>, <span class="st">"SFH"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Small Area Estimation Model Concordance &amp; Comparison</span> <span style="color: #00BBBB;">────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Model 1</span>: FH</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Model 2</span>: SFH</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Matched Domains</span>: 42</span></span>
-<span><span class="co">#&gt; ────────────────────────────────────────────────────────────────────────────────</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Agreement, Ranking &amp; Efficiency Metrics:</span></span>
-<span><span class="co">#&gt;  Group       Metric                                      Value            </span></span>
-<span><span class="co">#&gt;  Domains     Matched Domains                             42               </span></span>
-<span><span class="co">#&gt;  Agreement   Mean Difference (SFH - FH)                  -0.0095          </span></span>
-<span><span class="co">#&gt;  Agreement   95% Limits of Agreement                     [-0.7415, 0.7225]</span></span>
-<span><span class="co">#&gt;  Agreement   Mean Absolute Difference (MAE)              0.2857           </span></span>
-<span><span class="co">#&gt;  Agreement   Root Mean Squared Difference (RMSD)         0.3691           </span></span>
-<span><span class="co">#&gt;  Agreement   Lin's Concordance Correlation (CCC)         0.9750           </span></span>
-<span><span class="co">#&gt;  Uncertainty Median |Difference| / RMSE of FH            0.213            </span></span>
-<span><span class="co">#&gt;  Uncertainty % of domains with |Difference| &gt; RMSE of FH 0.0%             </span></span>
-<span><span class="co">#&gt;  Ranking     Spearman Rank Correlation (rho)             0.9610           </span></span>
-<span><span class="co">#&gt;  Ranking     Mean Absolute Rank Change                   2.50             </span></span>
-<span><span class="co">#&gt;  Ranking     Shared Top 4 (highest estimates)            4 / 4            </span></span>
-<span><span class="co">#&gt;  Ranking     Shared Bottom 4 (lowest estimates)          4 / 4            </span></span>
-<span><span class="co">#&gt;  Efficiency  Mean MSE Ratio (FH / SFH)                   1.3998           </span></span>
-<span><span class="co">#&gt;  Efficiency  Median MSE Ratio (FH / SFH)                 1.2767           </span></span>
-<span><span class="co">#&gt;  Efficiency  % of domains where SFH is more efficient    100.0%           </span></span>
-<span><span class="co">#&gt;  Efficiency  Mean RSE % (FH)                             25.13%           </span></span>
-<span><span class="co">#&gt;  Efficiency  Mean RSE % (SFH)                            21.12%</span></span></code></pre></div>
-<p><code><a href="../../reference/compare_sae.html">compare_sae()</a></code> melaporkan kesesuaian (batas Bland-Altman,
-korelasi konkordansi Lin), peringkat, dan efisiensi. Model yang di atas
-kertas lebih efisien baru lebih baik bila modelnya juga benar: rasio MSE
-dihitung di bawah asumsi masing-masing model, sehingga MSE yang lebih
-kecil saja tidak cukup untuk membenarkan model yang parameter spasialnya
-berada di batas. Di sini kedua himpunan estimasi sangat berdekatan,
-sehingga model yang lebih sederhana dipertahankan.</p>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>FH <span class="op">=</span> <span class="va">fit_fh</span>, SFH <span class="op">=</span> <span class="va">fit_sfh</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"scatter"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="optimal-workflow_files/figure-html/fit-1.png" class="r-plt" alt="" width="672"></p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>FH <span class="op">=</span> <span class="va">fit_fh</span>, SFH <span class="op">=</span> <span class="va">fit_sfh</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"mse"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="optimal-workflow_files/figure-html/fit-2.png" class="r-plt" alt="" width="672"></p>
+<p>Grafik pertama menunjukkan seberapa jauh kedua himpunan estimasi
+sesuai, grafik kedua MSE-nya. Model yang di atas kertas lebih efisien
+baru lebih baik bila modelnya juga benar: setiap MSE dihitung di bawah
+asumsi modelnya sendiri, sehingga MSE yang lebih kecil saja tidak cukup
+untuk membenarkan model yang parameter spasialnya berada di batas. Di
+sini kedua himpunan estimasi sangat berdekatan, sehingga model yang
+lebih sederhana dipertahankan.</p>
 <p>Bila responsnya berupa proporsi, cacahan, atau besaran positif yang
 menceng, atau bila ketidakpastian ingin dinyatakan sebagai posterior,
 gunakan <code><a href="../../reference/hb_area.html">hb_area()</a></code> (lihat <a href="hb-area-inla.html">artikel Bayesian</a>). Untuk data tingkat unit,
 gunakan <code><a href="../../reference/eblup_bhf.html">eblup_bhf()</a></code> atau <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> (lihat <a href="unit-level-bhf.html">artikel tingkat unit</a>).
-<code><a href="../../reference/step_sae.html">step_sae()</a></code> dan <code><a href="../../reference/compare_sae.html">compare_sae()</a></code> juga berlaku
-untuk model-model tersebut. Bila MSE lebih penting daripada estimasi
-titiknya, <code><a href="../../reference/eblup_sfh.html">eblup_sfh()</a></code> dan <code><a href="../../reference/eblup_stfh.html">eblup_stfh()</a></code> juga
-menyediakan MSE bootstrap parametrik (<code>mse_type = "pbmse"</code>)
-yang dijalankan secara paralel.</p>
+<code><a href="../../reference/step_sae.html">step_sae()</a></code> dan <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> juga berlaku untuk
+model-model tersebut. Bila MSE lebih penting daripada estimasi titiknya,
+<code><a href="../../reference/eblup_sfh.html">eblup_sfh()</a></code> dan <code><a href="../../reference/eblup_stfh.html">eblup_stfh()</a></code> juga menyediakan
+MSE bootstrap parametrik (<code>mse_type = "pbmse"</code>) yang
+dijalankan secara paralel.</p>
 </div>
 <div class="section level2">
 <h2 id="memeriksa-model">5. Memeriksa model<a class="anchor" aria-label="anchor" href="#memeriksa-model"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">diag_fh</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/diagnose.html">diagnose</a></span><span class="op">(</span><span class="va">fit_fh</span>, W <span class="op">=</span> <span class="va">mys_proxmat</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">mys</span><span class="op">$</span><span class="va">y</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">mys</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">diag_fh</span><span class="op">$</span><span class="va">precision</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean_direct_rse"</span>, <span class="st">"mean_sae_rse"</span>, <span class="st">"prop_reliable"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $mean_direct_rse</span></span>
@@ -382,7 +365,7 @@ estimasi langsung, uji kecocokan model (<em>goodness of fit</em>) dari
 Brown dkk. (2001), regresi kalibrasi deskriptif, dan autokorelasi
 spasial residual. Cara membaca setiap bagiannya dijelaskan di <a href="model-diagnostics.html">artikel diagnostik</a>. Grafiknya cukup
 dibuat dengan satu pemanggilan:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">diag_fh</span>, type <span class="op">=</span> <span class="st">"calibration"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="optimal-workflow_files/figure-html/diag_plot-1.png" class="r-plt" alt="" width="672"></p>
 <p>Ada dua hal yang perlu diperhatikan. Pertama, kemiringan kalibrasi
@@ -401,7 +384,7 @@ sudah diestimasi. Targetnya harus berasal dari luar model, misalnya
 estimasi langsung tingkat nasional dari survei yang sama. Dalam contoh
 ini, rata-rata terbobot sampel dari estimasi langsung dipakai sebagai
 penggantinya:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">national</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/weighted.mean.html" class="external-link">weighted.mean</a></span><span class="op">(</span><span class="va">mys</span><span class="op">$</span><span class="va">y</span>, <span class="va">mys</span><span class="op">$</span><span class="va">weight</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">bm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/benchmark_sae.html">benchmark_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, target <span class="op">=</span> <span class="va">national</span>, weight <span class="op">=</span> <span class="va">mys</span><span class="op">$</span><span class="va">weight</span>, method <span class="op">=</span> <span class="st">"ratio"</span><span class="op">)</span></span>
 <span></span>
@@ -416,25 +399,41 @@ dipakai hanya agar contohnya dapat dijalankan. Dengan proporsi sampel,
 benchmarking menghasilkan kembali angka yang bukan rata-rata populasi.
 Metode rasio, selisih, optimal, dan logit berbeda dalam cara menyebarkan
 penyesuaian dan dalam dampaknya terhadap MSE (lihat
-<code><a href="../../reference/benchmark_sae.html">?benchmark_sae</a></code>). Benchmarking juga menambah MSE estimasi
-yang disesuaikan (kolom <code>mse_benchmarked</code> pada hasilnya).
-Bila kendala tersebut ingin langsung dimasukkan ke dalam estimasi,
-gunakan <code>self_benchmark = TRUE</code> pada fungsi modelnya.</p>
+<code><a href="../../reference/benchmark_sae.html">?benchmark_sae</a></code>). Benchmarking juga mengubah MSE estimasi
+yang disesuaikan: hasilnya memuat kolom <code>mse_benchmarked</code> dan
+<code>rse_benchmarked</code>, yang dipakai oleh
+<code><a href="../../reference/add_reliability_flags.html">add_reliability_flags()</a></code> dan <code><a href="../../reference/map_sae.html">map_sae()</a></code> untuk
+hasil benchmarking. Bila kendala tersebut ingin langsung dimasukkan ke
+dalam estimasi, gunakan <code>self_benchmark = TRUE</code> pada fungsi
+modelnya.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">bm</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"benchmarked"</span>, <span class="st">"mse"</span>, <span class="st">"mse_benchmarked"</span>, <span class="st">"rse_benchmarked"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   domain benchmarked       mse mse_benchmarked rse_benchmarked</span></span>
+<span><span class="co">#&gt; 1      1    7.786610 0.5517815       0.5167562        9.231971</span></span>
+<span><span class="co">#&gt; 2      2    6.932234 0.6693013       0.6569853       11.692425</span></span>
+<span><span class="co">#&gt; 3      3    5.348013 0.6962551       0.6855429       15.481922</span></span>
+<span><span class="co">#&gt; 4      4    4.344540 0.5487806       0.5317134       16.783980</span></span>
+<span><span class="co">#&gt; 5      5    6.510957 0.9185622       0.7734403       13.507301</span></span>
+<span><span class="co">#&gt; 6      6    4.197879 0.3481484       0.3448888       13.989739</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="pelaporan">7. Pelaporan<a class="anchor" aria-label="anchor" href="#pelaporan"></a>
 </h2>
-<p><code><a href="../../reference/map_sae.html">map_sae()</a></code> menggambar peta koroplet untuk estimasi, RSE,
-atau tingkat keandalannya dari sebuah objek <code>sf</code>, sedangkan
-<code><a href="../../reference/export_sae.html">export_sae()</a></code> menulis estimasi, penanda keandalan, dan nilai
-hasil benchmarking ke lembar kerja:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".xlsx"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../../reference/export_sae.html">export_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, file <span class="op">=</span> <span class="va">out</span>, benchmark <span class="op">=</span> <span class="va">bm</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Successfully exported SAE results to Excel: <span style="color: #0000BB;">/tmp/RtmpKppjpX/file56f2780ba93a.xlsx</span></span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p><code><a href="../../reference/add_reliability_flags.html">add_reliability_flags()</a></code> menambahkan tingkat keandalan
+setiap estimasi berdasarkan RSE-nya, di sini untuk estimasi hasil
+benchmarking, sedangkan <code><a href="../../reference/map_sae.html">map_sae()</a></code> menggambar peta koroplet
+untuk estimasi, RSE, atau tingkat keandalannya dari sebuah objek
+<code>sf</code>. Tabel-tabelnya berupa <em>data frame</em> yang siap
+ditulis dengan <code><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv()</a></code> atau package lembar kerja:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">flags_bm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../../reference/add_reliability_flags.html">add_reliability_flags</a></span><span class="op">(</span><span class="va">bm</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">flags_bm</span><span class="op">$</span><span class="va">reliability</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;               Reliable (RSE ≤ 25%) Use with caution (25% &lt; RSE ≤ 50%) </span></span>
+<span><span class="co">#&gt;                                 24                                 17 </span></span>
+<span><span class="co">#&gt;             Unreliable (RSE &gt; 50%) </span></span>
+<span><span class="co">#&gt;                                  1</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># memerlukan poligon: objek sf dengan satu baris per domain dan kunci untuk mencocokkan `domain`</span></span>
 <span><span class="fu"><a href="../../reference/map_sae.html">map_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, sf_geom <span class="op">=</span> <span class="va">polygons</span>, key <span class="op">=</span> <span class="st">"area_id"</span>, type <span class="op">=</span> <span class="st">"estimate"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../../reference/map_sae.html">map_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, sf_geom <span class="op">=</span> <span class="va">polygons</span>, key <span class="op">=</span> <span class="st">"area_id"</span>, type <span class="op">=</span> <span class="st">"reliability"</span><span class="op">)</span></span></code></pre></div>

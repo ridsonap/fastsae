@@ -32,7 +32,10 @@ add_reliability_flags(
 
 - object:
 
-  A `fastsae` model object or a data frame containing an RSE column.
+  A `fastsae` model object, a
+  [`benchmark_sae`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md)
+  result (whose benchmarked estimates, `mse_benchmarked` and
+  `rse_benchmarked` are used), or a data frame containing an RSE column.
 
 - rse_col:
 

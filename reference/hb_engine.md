@@ -2,10 +2,8 @@
 
 Constructors for the `engine` argument of
 [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md),
-[`hb_unit`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md),
-[`hb_twofold`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md)
-and
-[`hb_ratio`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md).
+[`hb_unit`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md) and
+[`hb_twofold`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md).
 Each collects the settings of one estimation engine, so that the model
 functions themselves only describe the model. Passing the string
 `"inla"` or `"jax"` is the same as passing `inla_engine()` or
@@ -96,7 +94,8 @@ print(x, ...)
 
 - prior_rho:
 
-  Prior for the spatial correlation of `spatial = "generic1"` or `"slm"`
+  Prior for the spatial correlation of `spatial = "generic1"` (Leroux)
+  or `"sar"`
   ([`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
   only); `NULL` uses the INLA default.
 
@@ -279,16 +278,12 @@ reticulate. It needs Python with `jax` and `numpyro`; see
 [`setup_numpyro_env`](https://ridsonap.is-a.dev/fastsae/reference/setup_numpyro_env.md)
 (`check_only = TRUE` checks it). The fixed effects get a normal or a
 regularized horseshoe prior (Piironen and Vehtari 2017); see `priors`
-for the other priors. `spatial = "slm"` and `temporal = "rw2"` are not
-available. `jax_engine()` is available for
+for the other priors. `temporal = "rw2"` is not available.
+`jax_engine()` is available for
 [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md),
-[`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md),
-[`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md)
+[`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
 and
-[`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md)
-(the
-[`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-model of its sub-proportion).
+[`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md).
 
 ## MCMC convergence
 
@@ -340,8 +335,7 @@ Journal of Statistics*, 11(2), 5018–5051.
 
 [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md),
 [`hb_unit`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md),
-[`hb_twofold`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md),
-[`hb_ratio`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md)
+[`hb_twofold`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md)
 
 ## Examples
 

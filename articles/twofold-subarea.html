@@ -438,30 +438,30 @@ aggregates come from posterior draws
 <span></span>
 <span><span class="va">fit_hb</span><span class="op">$</span><span class="va">random_effect_var</span></span>
 <span><span class="co">#&gt;  sigma2_v  sigma2_u </span></span>
-<span><span class="co">#&gt; 1.2363507 0.1874079</span></span>
+<span><span class="co">#&gt; 1.2368827 0.1869415</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_hb</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain subarea        y       hb linear_pred   vardir        sd       mse</span></span>
-<span><span class="co">#&gt; 1    A01   A01-1 12.20118 12.39292    12.39292 1.663801 0.6265957 0.3926221</span></span>
-<span><span class="co">#&gt; 2    A01   A01-2 14.48113 14.48306    14.48306 1.105026 0.6021239 0.3625532</span></span>
-<span><span class="co">#&gt; 3    A01   A01-3 15.01471 14.56053    14.56053 1.301555 0.6147844 0.3779598</span></span>
-<span><span class="co">#&gt; 4    A01   A01-4 11.36094 12.20738    12.20738 1.406429 0.6220624 0.3869617</span></span>
-<span><span class="co">#&gt; 5    A02   A02-1 12.02304 12.65294    12.65294 1.986447 0.6497471 0.4221713</span></span>
-<span><span class="co">#&gt; 6    A02   A02-2       NA 10.39838    10.39838 1.268523 0.7103545 0.5046035</span></span>
+<span><span class="co">#&gt; 1    A01   A01-1 12.20118 12.39291    12.39291 1.663801 0.6266775 0.3927247</span></span>
+<span><span class="co">#&gt; 2    A01   A01-2 14.48113 14.48306    14.48306 1.105026 0.6021906 0.3626336</span></span>
+<span><span class="co">#&gt; 3    A01   A01-3 15.01471 14.56058    14.56058 1.301555 0.6148579 0.3780502</span></span>
+<span><span class="co">#&gt; 4    A01   A01-4 11.36094 12.20731    12.20731 1.406429 0.6221345 0.3870513</span></span>
+<span><span class="co">#&gt; 5    A02   A02-1 12.02304 12.65289    12.65289 1.986447 0.6498255 0.4222732</span></span>
+<span><span class="co">#&gt; 6    A02   A02-2       NA 10.39838    10.39838 1.268523 0.7104706 0.5047684</span></span>
 <span><span class="co">#&gt;        rse  ci_lower ci_upper random_effect_area random_effect_subarea</span></span>
-<span><span class="co">#&gt; 1 5.056077 11.151745 13.62586         -0.4211447         -2.072055e-02</span></span>
-<span><span class="co">#&gt; 2 4.157435 13.296876 15.66928         -0.4211447         -1.331609e-03</span></span>
-<span><span class="co">#&gt; 3 4.222265 13.363624 15.78850         -0.4211447          5.678262e-02</span></span>
-<span><span class="co">#&gt; 4 5.095788 10.954149 13.40847         -0.4211447         -9.909454e-02</span></span>
-<span><span class="co">#&gt; 5 5.135149 11.354300 13.91964         -0.8380961         -5.531192e-02</span></span>
-<span><span class="co">#&gt; 6 6.831394  8.993868 11.81435         -0.8380961         -2.536496e-11</span></span>
+<span><span class="co">#&gt; 1 5.056743 11.151589 13.62601         -0.4211373         -2.072799e-02</span></span>
+<span><span class="co">#&gt; 2 4.157896 13.296756 15.66941         -0.4211373         -1.332861e-03</span></span>
+<span><span class="co">#&gt; 3 4.222757 13.363527 15.78868         -0.4211373          5.682072e-02</span></span>
+<span><span class="co">#&gt; 4 5.096411 10.953962 13.40855         -0.4211373         -9.916925e-02</span></span>
+<span><span class="co">#&gt; 5 5.135788 11.354131 13.91977         -0.8380926         -5.534552e-02</span></span>
+<span><span class="co">#&gt; 6 6.832510  8.993673 11.81460         -0.8380926         -2.506173e-11</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_area</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain  hb_area   sd_area  mse_area rse_area ci_lower_area ci_upper_area</span></span>
-<span><span class="co">#&gt; 1    A01 13.42841 0.5161851 0.2664471 3.843978      12.41295      14.43824</span></span>
-<span><span class="co">#&gt; 2    A02 11.18142 0.5548681 0.3078786 4.962413      10.08444      12.26193</span></span>
-<span><span class="co">#&gt; 3    A03 14.08161 0.4637486 0.2150628 3.293294      13.17469      14.99395</span></span>
-<span><span class="co">#&gt; 4    A04 16.66040 0.5772713 0.3332422 3.464931      15.53876      17.80383</span></span>
-<span><span class="co">#&gt; 5    A05 13.24781 0.6584668 0.4335785 4.970381      11.94823      14.53393</span></span>
-<span><span class="co">#&gt; 6    A06 12.79907 0.5224603 0.2729648 4.082016      11.77400      13.82412</span></span>
+<span><span class="co">#&gt; 1    A01 13.42840 0.5161905 0.2664526 3.844021      12.41294      14.43824</span></span>
+<span><span class="co">#&gt; 2    A02 11.18137 0.5548771 0.3078886 4.962514      10.08439      12.26192</span></span>
+<span><span class="co">#&gt; 3    A03 14.08161 0.4637541 0.2150678 3.293330      13.17468      14.99396</span></span>
+<span><span class="co">#&gt; 4    A04 16.66042 0.5772648 0.3332347 3.464888      15.53877      17.80382</span></span>
+<span><span class="co">#&gt; 5    A05 13.24774 0.6584824 0.4335991 4.970526      11.94814      14.53390</span></span>
+<span><span class="co">#&gt; 6    A06 12.79909 0.5224744 0.2729795 4.082122      11.77398      13.82416</span></span>
 <span><span class="co">#&gt;   n_subareas</span></span>
 <span><span class="co">#&gt; 1          4</span></span>
 <span><span class="co">#&gt; 2          5</span></span>
@@ -470,58 +470,18 @@ aggregates come from posterior draws
 <span><span class="co">#&gt; 5          4</span></span>
 <span><span class="co">#&gt; 6          3</span></span></code></pre></div>
 <p>With the default priors the posterior means are very close to the
-EBLUP (mean difference, limits of agreement and Lin’s concordance
-correlation below):</p>
+EBLUP, and the posterior variances are smaller than the EBLUP MSEs:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/compare_sae.html">compare_sae</a></span><span class="op">(</span><span class="va">fit_tf</span>, <span class="va">fit_hb</span>, names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"EBLUP two-fold"</span>, <span class="st">"HB two-fold"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Small Area Estimation Model Concordance &amp; Comparison</span> <span style="color: #00BBBB;">────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Model 1</span>: EBLUP two-fold</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Model 2</span>: HB two-fold</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Matched Domains</span>: 131</span></span>
-<span><span class="co">#&gt; ────────────────────────────────────────────────────────────────────────────────</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Agreement, Ranking &amp; Efficiency Metrics:</span></span>
-<span><span class="co">#&gt;  Group       Metric                                                  </span></span>
-<span><span class="co">#&gt;  Domains     Matched Domains                                         </span></span>
-<span><span class="co">#&gt;  Agreement   Mean Difference (HB two-fold - EBLUP two-fold)          </span></span>
-<span><span class="co">#&gt;  Agreement   95% Limits of Agreement                                 </span></span>
-<span><span class="co">#&gt;  Agreement   Mean Absolute Difference (MAE)                          </span></span>
-<span><span class="co">#&gt;  Agreement   Root Mean Squared Difference (RMSD)                     </span></span>
-<span><span class="co">#&gt;  Agreement   Lin's Concordance Correlation (CCC)                     </span></span>
-<span><span class="co">#&gt;  Uncertainty Median |Difference| / RMSE of EBLUP two-fold            </span></span>
-<span><span class="co">#&gt;  Uncertainty % of domains with |Difference| &gt; RMSE of EBLUP two-fold </span></span>
-<span><span class="co">#&gt;  Ranking     Spearman Rank Correlation (rho)                         </span></span>
-<span><span class="co">#&gt;  Ranking     Mean Absolute Rank Change                               </span></span>
-<span><span class="co">#&gt;  Ranking     Shared Top 13 (highest estimates)                       </span></span>
-<span><span class="co">#&gt;  Ranking     Shared Bottom 13 (lowest estimates)                     </span></span>
-<span><span class="co">#&gt;  Efficiency  Mean MSE Ratio (EBLUP two-fold / HB two-fold)           </span></span>
-<span><span class="co">#&gt;  Efficiency  Median MSE Ratio (EBLUP two-fold / HB two-fold)         </span></span>
-<span><span class="co">#&gt;  Efficiency  % of domains where HB two-fold reports lower uncertainty</span></span>
-<span><span class="co">#&gt;  Efficiency  Mean RSE % (EBLUP two-fold)                             </span></span>
-<span><span class="co">#&gt;  Efficiency  Mean RSE % (HB two-fold)                                </span></span>
-<span><span class="co">#&gt;  Value            </span></span>
-<span><span class="co">#&gt;  131              </span></span>
-<span><span class="co">#&gt;  -0.0004          </span></span>
-<span><span class="co">#&gt;  [-0.0206, 0.0199]</span></span>
-<span><span class="co">#&gt;  0.0075           </span></span>
-<span><span class="co">#&gt;  0.0103           </span></span>
-<span><span class="co">#&gt;  1.0000           </span></span>
-<span><span class="co">#&gt;  0.008            </span></span>
-<span><span class="co">#&gt;  0.0%             </span></span>
-<span><span class="co">#&gt;  0.9999           </span></span>
-<span><span class="co">#&gt;  0.18             </span></span>
-<span><span class="co">#&gt;  13 / 13          </span></span>
-<span><span class="co">#&gt;  13 / 13          </span></span>
-<span><span class="co">#&gt;  1.0443           </span></span>
-<span><span class="co">#&gt;  1.0529           </span></span>
-<span><span class="co">#&gt;  78.6%            </span></span>
-<span><span class="co">#&gt;  4.97%            </span></span>
-<span><span class="co">#&gt;  4.89%</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> One model is Hierarchical Bayes: its posterior variance and the frequentist MSE of the other are not the same quantity, so a smaller value does not show a more accurate estimator.</span></span></code></pre></div>
-<p><code><a href="../reference/compare_sae.html">compare_sae()</a></code> reports smaller posterior variances than
-EBLUP MSEs. The two are not the same quantity, and here the posterior
-mean of
+<code class="sourceCode R"><span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">fit_tf</span><span class="op">$</span><span class="va">df_eblup</span>, <span class="va">fit_hb</span><span class="op">$</span><span class="va">df_hb</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"subarea"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  mean_difference <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">hb</span> <span class="op">-</span> <span class="va">both</span><span class="op">$</span><span class="va">eblup</span><span class="op">)</span>,</span>
+<span>  max_abs_difference <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">hb</span> <span class="op">-</span> <span class="va">both</span><span class="op">$</span><span class="va">eblup</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  median_variance_ratio <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">mse.y</span> <span class="op">/</span> <span class="va">both</span><span class="op">$</span><span class="va">mse.x</span><span class="op">)</span> <span class="co"># posterior variance / MSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;       mean_difference    max_abs_difference median_variance_ratio </span></span>
+<span><span class="co">#&gt;         -0.0003793144          0.0317910794          0.9498809070</span></span></code></pre></div>
+<p>The posterior variances are smaller than the EBLUP MSEs. The two are
+not the same quantity, and here the posterior mean of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_u^2</annotation></semantics></math>
 is also smaller than the REML estimate (both are below the true value
 0.5, which is hard to separate from sampling variances of 0.5 to 2). A
@@ -534,7 +494,7 @@ settles it; here the two are practically equal:</p>
 <span>  hb_two_fold <span class="op">=</span> <span class="fu">emp_mse</span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">hb</span>, <span class="va">sampled</span> <span class="op">|</span> <span class="va">in_sampled_area</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; eblup_two_fold    hb_two_fold </span></span>
-<span><span class="co">#&gt;      0.5583827      0.5571438</span></span></code></pre></div>
+<span><span class="co">#&gt;      0.5583827      0.5571181</span></span></code></pre></div>
 <p>For counts or proportions, use <code>family = "poisson"</code> with
 <code>exposure</code> or <code>family = "binomial"</code> with
 <code>trials</code>; with <code>spatial = "bym2"</code> and a
@@ -632,37 +592,37 @@ sampling zero and enters the model as such.</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Response `y` appears to be proportions; using `y * trials` as the number of cases (not rounded).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"subarea"</span>, <span class="st">"y"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain subarea          y         hb         sd   ci_lower  ci_upper</span></span>
-<span><span class="co">#&gt; 1      1       1 0.41836735 0.37409284 0.04307219 0.29453942 0.4627741</span></span>
-<span><span class="co">#&gt; 2      1       2 0.05128205 0.13068086 0.03276632 0.07144498 0.1984518</span></span>
-<span><span class="co">#&gt; 3      1       3 0.29310345 0.28807518 0.03512959 0.22249383 0.3603266</span></span>
-<span><span class="co">#&gt; 4      1       4 0.18181818 0.16933162 0.03333318 0.11034965 0.2415759</span></span>
-<span><span class="co">#&gt; 5      1       5 0.07692308 0.08946114 0.02336362 0.05011499 0.1413168</span></span>
-<span><span class="co">#&gt; 6      2       6 0.11009174 0.11499327 0.02219448 0.07582988 0.1629782</span></span>
+<span><span class="co">#&gt; 1      1       1 0.41836735 0.37409394 0.04307245 0.29453998 0.4627756</span></span>
+<span><span class="co">#&gt; 2      1       2 0.05128205 0.13067966 0.03276661 0.07144386 0.1984515</span></span>
+<span><span class="co">#&gt; 3      1       3 0.29310345 0.28807515 0.03512980 0.22249345 0.3603270</span></span>
+<span><span class="co">#&gt; 4      1       4 0.18181818 0.16933156 0.03333358 0.11034901 0.2415768</span></span>
+<span><span class="co">#&gt; 5      1       5 0.07692308 0.08946084 0.02336381 0.05011448 0.1413170</span></span>
+<span><span class="co">#&gt; 6      2       6 0.11009174 0.11499311 0.02219468 0.07582943 0.1629785</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_area</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain    hb_area    sd_area     mse_area  rse_area ci_lower_area</span></span>
-<span><span class="co">#&gt; 1      1 0.21368590 0.02102935 0.0004422335  9.841243    0.17544740</span></span>
-<span><span class="co">#&gt; 2      2 0.17879563 0.01825189 0.0003331315 10.208242    0.14510601</span></span>
-<span><span class="co">#&gt; 3      3 0.09158901 0.01079886 0.0001166154 11.790563    0.07157985</span></span>
-<span><span class="co">#&gt; 4      4 0.05061363 0.01078481 0.0001163121 21.308113    0.03198476</span></span>
-<span><span class="co">#&gt; 5      5 0.12943227 0.01795289 0.0003223062 13.870490    0.09691934</span></span>
-<span><span class="co">#&gt; 6      6 0.10547237 0.02022169 0.0004089169 19.172503    0.07000968</span></span>
+<span><span class="co">#&gt; 1      1 0.21368582 0.02102939 0.0004422353  9.841267    0.17544740</span></span>
+<span><span class="co">#&gt; 2      2 0.17879563 0.01825194 0.0003331333 10.208270    0.14510649</span></span>
+<span><span class="co">#&gt; 3      3 0.09158908 0.01079889 0.0001166160 11.790588    0.07157974</span></span>
+<span><span class="co">#&gt; 4      4 0.05061356 0.01078483 0.0001163127 21.308193    0.03198456</span></span>
+<span><span class="co">#&gt; 5      5 0.12943221 0.01795290 0.0003223068 13.870507    0.09691976</span></span>
+<span><span class="co">#&gt; 6      6 0.10547237 0.02022179 0.0004089207 19.172591    0.07000941</span></span>
 <span><span class="co">#&gt;   ci_upper_area n_subareas</span></span>
-<span><span class="co">#&gt; 1    0.25581275          5</span></span>
-<span><span class="co">#&gt; 2    0.21663618          6</span></span>
-<span><span class="co">#&gt; 3    0.11395576          7</span></span>
-<span><span class="co">#&gt; 4    0.07390298          5</span></span>
-<span><span class="co">#&gt; 5    0.16705957          5</span></span>
-<span><span class="co">#&gt; 6    0.15003289          6</span></span>
+<span><span class="co">#&gt; 1    0.25581334          5</span></span>
+<span><span class="co">#&gt; 2    0.21663559          6</span></span>
+<span><span class="co">#&gt; 3    0.11395561          7</span></span>
+<span><span class="co">#&gt; 4    0.07390364          5</span></span>
+<span><span class="co">#&gt; 5    0.16706005          5</span></span>
+<span><span class="co">#&gt; 6    0.15003300          6</span></span>
 <span><span class="co"># the districts with a direct estimate of 0</span></span>
 <span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span><span class="va">svy</span><span class="op">$</span><span class="va">p_hat</span> <span class="op">==</span> <span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"subarea"</span>, <span class="st">"hb"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    subarea         hb   ci_lower   ci_upper</span></span>
-<span><span class="co">#&gt; 24      24 0.08050424 0.03983515 0.13449807</span></span>
-<span><span class="co">#&gt; 32      32 0.05450071 0.02616829 0.09442596</span></span>
-<span><span class="co">#&gt; 37      37 0.07686766 0.03966670 0.12537132</span></span>
-<span><span class="co">#&gt; 61      61 0.04219278 0.02001938 0.07550013</span></span>
-<span><span class="co">#&gt; 62      62 0.03536624 0.01692778 0.06207801</span></span>
-<span><span class="co">#&gt; 63      63 0.02568183 0.01187249 0.04668542</span></span>
-<span><span class="co">#&gt; 65      65 0.03351658 0.01613150 0.05817602</span></span></code></pre></div>
+<span><span class="co">#&gt; 24      24 0.08050383 0.03983447 0.13449850</span></span>
+<span><span class="co">#&gt; 32      32 0.05450043 0.02616788 0.09442619</span></span>
+<span><span class="co">#&gt; 37      37 0.07686720 0.03966604 0.12537149</span></span>
+<span><span class="co">#&gt; 61      61 0.04219263 0.02001907 0.07550048</span></span>
+<span><span class="co">#&gt; 62      62 0.03536602 0.01692750 0.06207806</span></span>
+<span><span class="co">#&gt; 63      63 0.02568172 0.01187229 0.04668555</span></span>
+<span><span class="co">#&gt; 65      65 0.03351631 0.01613122 0.05817594</span></span></code></pre></div>
 <p>The model is only as good as the design effects: they are not
 estimated by the model, so effective sample sizes that are too large
 give intervals that are too narrow. Design effects of small areas are

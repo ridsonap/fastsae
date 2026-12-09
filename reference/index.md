@@ -17,14 +17,10 @@ High-performance C++ implementation of Fay-Herriot models
 ## Bayesian Area-Level Models (INLA)
 
 Hierarchical Bayesian SAE with INLA (or MCMC with NumPyro / JAX) across
-6 distributions with spatial and spatio-temporal effects, and
-sub-indicators of a parent indicator
+6 distributions with spatial and spatio-temporal effects
 
 - [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
   : Hierarchical Bayes for Area-Level Small Area Estimation
-- [`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md)
-  : Hierarchical Bayes Ratio Model for a Sub-Proportion of a Parent
-  Indicator
 
 ## Estimation Engines
 
@@ -70,7 +66,7 @@ sampling variances
 - [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md)
   : Create Spatial Proximity and Weights Matrix
 - [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md)
-  : Pre-Modeling Spatial Diagnostic and Autocorrelation Tests
+  : Does a Fay-Herriot Model Need a Spatial Random Effect?
 - [`gvf_smooth()`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md)
   : Generalized Variance Function (GVF) Smoothing for Sampling Variances
 - [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md)
@@ -114,21 +110,13 @@ Difference, Optimal, and Logit methods (Rao & Molina, 2015)
 
 ## Model Comparison & Spatial Mapping
 
-Unified spatial choropleth mapping (‘satu pintu’), model concordance
-evaluation, and official publication exports
+Choropleth maps, covariate selection, and reliability flags for
+publication
 
 - [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
   : Unified Spatial Choropleth Mapping for Small Area Estimates
-- [`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
-  [`print(`*`<fastsae_comparison>`*`)`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
-  [`summary(`*`<fastsae_comparison>`*`)`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
-  [`plot(`*`<fastsae_comparison>`*`)`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
-  [`autoplot(`*`<fastsae_comparison>`*`)`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md)
-  : Compare Two Small Area Estimation Models
 - [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md)
   : Stepwise Selection of the Covariates of a Small Area Model
-- [`export_sae()`](https://ridsonap.is-a.dev/fastsae/reference/export_sae.md)
-  : Export Small Area Estimation Results to Excel or CSV
 - [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
   : Add Official Statistical Reliability Flags
 - [`plot(`*`<fastsae>`*`)`](https://ridsonap.is-a.dev/fastsae/reference/plot.fastsae.md)

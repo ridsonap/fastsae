@@ -262,6 +262,15 @@ hierarchical benchmarking. Default is <code>FALSE</code>.</p></dd>
 <li><p><code>benchmarked</code>: Calibrated estimate satisfying the benchmark constraint (\(\hat{\theta}_d^{\text{BM}}\)).</p></li>
 <li><p><code>adjustment</code>: Absolute adjustment (\(\hat{\theta}_d^{\text{BM}} - \hat{\theta}_d\)).</p></li>
 <li><p><code>rel_adjustment_pct</code>: Relative adjustment percentage (%).</p></li>
+<li><p><code>mse</code>, <code>mse_benchmarked</code>, <code>rse_benchmarked</code>: when the model
+    reports an MSE (or posterior SD), the MSE before benchmarking, the first-order MSE of
+    the benchmarked estimate and its RSE (%). Benchmarking moves every estimate by
+    \(a_d = k_d (T - \sum_j w_j \hat{\theta}_j)\) with \(\sum_d w_d k_d = 1\), so
+    \(\mathrm{MSE}(\hat{\theta}_d^{\text{BM}}) \approx \mathrm{MSE}_d - 2 k_d (M w)_d + a_d^2\),
+    with \(M\) the MSE matrix of the estimates (the full matrix from the model when
+    available, otherwise its diagonal); compare Rao and Molina (2015, Section 6.3.2) and
+    Datta et al. (2011). <code><a href="add_reliability_flags.html">add_reliability_flags</a></code> and <code><a href="map_sae.html">map_sae</a></code>
+    use the benchmarked estimate and this MSE.</p></li>
 <li><p><code>target</code>: Corresponding group benchmark target \(T_g^*\).</p></li>
 <li><p><code>national_target</code>: Overarching national target (if two-stage hierarchical).</p></li>
 </ul></div>
@@ -334,13 +343,13 @@ hierarchical benchmarking. Default is <code>FALSE</code>.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4      4      1 4.247072    5.417293   1.170221           27.55358 0.5556741</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5      5      1 6.353632    8.104286   1.750653           27.55358 0.9308379</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6      6      1 4.090117    5.217090   1.126974           27.55358 0.3497100</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   mse_benchmarked target</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        4.864393    6.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2        4.073733    6.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        2.716974    6.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4        1.879543    6.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5        3.901316    6.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6        1.592210    6.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   mse_benchmarked rse_benchmarked target</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        4.864393        22.76695    6.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2        4.073733        23.34869    6.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        2.716974        24.62616    6.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4        1.879543        25.30718    6.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5        3.901316        24.37198    6.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6        1.592210        24.18643    6.5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># 3. Two-Stage Hierarchical Calibration (e.g. Regency -&gt; Province -&gt; National)</span></span></span>
@@ -375,13 +384,13 @@ hierarchical benchmarking. Default is <code>FALSE</code>.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4      4 Prov_A  3073.056 4.247072    4.604096  0.3570232           8.406336</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5      5 Prov_B 13400.228 6.353632    6.887740  0.5341077           8.406336</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 Prov_C  2004.006 4.090117    4.433946  0.3438290           8.406336</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         mse mse_benchmarked   target national_target</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.5602338       0.8152444 6.836868             6.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.6766501       0.9384430 6.326627             6.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.7048881       0.8315336 5.473390             6.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.5556741       0.6344741 6.836868             6.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.9308379       0.8167369 6.326627             6.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.3497100       0.4404218 5.473390             6.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         mse mse_benchmarked rse_benchmarked   target national_target</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.5602338       0.8152444        10.96661 6.836868             6.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.6766501       0.9384430        13.18585 6.326627             6.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.7048881       0.8315336        16.02994 5.473390             6.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.5556741       0.6344741        17.30066 6.836868             6.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.9308379       0.8167369        13.12092 6.326627             6.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.3497100       0.4404218        14.96732 5.473390             6.2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ... and 36 more domains.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>

@@ -329,13 +329,12 @@ domain beserta ketidakpastiannya:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit_fh</span>, type <span class="op">=</span> <span class="st">"ribbon"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="getting-started_files/figure-html/plot_ribbon-1.png" class="r-plt" alt="" width="672"></p>
-<p><code>type = "rse"</code> menggambar galat baku relatif, sedangkan
-<code>type = "map"</code> meneruskan hasil estimasi ke
-<code><a href="../../reference/map_sae.html">map_sae()</a></code> untuk membuat peta koroplet (memerlukan objek
-<code>sf</code>). Jika yang diberikan berupa <em>list</em> bernama
-berisi beberapa hasil estimasi, grafik <code>"comparison"</code>,
-<code>"mse"</code>, <code>"scatter"</code>, dan <code>"map"</code> akan
-membandingkan model-model tersebut (lihat <a href="spatial-temporal.html">spatial-temporal.html</a>).</p>
+<p><code>type = "rse"</code> menggambar galat baku relatif. Jika yang
+diberikan berupa <em>list</em> bernama berisi beberapa hasil estimasi,
+grafik <code>"comparison"</code>, <code>"mse"</code>, dan
+<code>"scatter"</code> akan membandingkan model-model tersebut (lihat <a href="spatial-temporal.html">spatial-temporal.html</a>). Peta koroplet
+dibuat dengan <code><a href="../../reference/map_sae.html">map_sae()</a></code> (memerlukan objek
+<code>sf</code>).</p>
 </div>
 </div>
 <div class="section level3">
@@ -408,9 +407,8 @@ AR(1)).</li>
 <strong>SAE Bayesian tingkat area dengan INLA
 (<code>hb_area</code>)</strong>: <a href="hb-area-inla.html">hb-area-inla.html</a> (keluarga non-Gaussian:
 Beta, Poisson, Binomial Negatif, Gamma, Binomial; interaksi
-spatio-temporal; pemeriksaan konvergensi MCMC; serta
-<code><a href="../../reference/hb_ratio.html">hb_ratio()</a></code> untuk subindikator dari sebuah indikator
-induk).</li>
+spatio-temporal; pemeriksaan konvergensi MCMC; serta model binomial
+dengan banyaknya percobaan efektif).</li>
 <li>
 <strong>Diagnostik Model dan Analisis Residual
 (<code>diagnose</code>)</strong>: <a href="model-diagnostics.html">model-diagnostics.html</a> (uji kalibrasi,

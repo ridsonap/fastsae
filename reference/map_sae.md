@@ -1,33 +1,22 @@
 # Unified Spatial Choropleth Mapping for Small Area Estimates
 
-Provides a comprehensive, single-gateway spatial choropleth mapping
-interface for Small Area Estimation models fitted with fastsae (e.g.
-`eblup_fh`, `eblup_sfh`, `eblup_stfh`, `eblup_bhf`, `hb_area`, and
-`benchmark_sae`).
+Choropleth maps of the estimates of one model fitted with fastsae (e.g.
+`eblup_fh`, `eblup_sfh`, `eblup_stfh`, `eblup_bhf`, `hb_area`), of the
+result of
+[`benchmark_sae`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md)
+(the benchmarked estimates and the RSE from their MSE), or of a data
+frame of domain estimates:
 
-Intelligently handles:
-
-- **Single Model Visualizations**: Point estimates (`"estimate"`),
-  Relative Standard Error (`"rse"`), and 3-color official statistics
-  reliability classification (`"reliability"`: green for reliable, amber
+- point estimates (`"estimate"`), relative standard errors (`"rse"`) and
+  the reliability classes (`"reliability"`: green for reliable, amber
   for use with caution, red for unreliable; cut-offs from `thresholds`,
   see
-  [`add_reliability_flags`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)).
+  [`add_reliability_flags`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md));
 
-- **Direct vs Model Comparisons**: Side-by-side facet maps contrasting
-  erratic direct survey estimates against smoothed small area model
-  estimates (`"comparison"`).
+- direct and model estimates side by side (`"comparison"`).
 
-- **Two-Model Comparisons**: Side-by-side maps or spatial difference
-  maps (`"difference"`) contrasting two competing models (e.g. Classical
-  FH vs Spatial FH, or FastSAE vs Stan).
-
-- **Benchmarked Calibrations**: Visualizing pre- vs post-benchmarked
-  calibrations.
-
-- **Smart Key Matching**: Automatically detects the common domain
-  identifier between the model and `sf_geom`, with optional manual
-  override via `key`.
+The domain identifier shared by the model and `sf_geom` is detected
+automatically, or set with `key`.
 
 ## Usage
 
@@ -37,40 +26,13 @@ map_sae(object, ...)
 # S3 method for class 'fastsae'
 map_sae(
   object,
-  model2 = NULL,
   sf_geom = NULL,
   key = NULL,
-  type = c("estimate", "rse", "reliability", "comparison", "difference"),
+  type = c("estimate", "rse", "reliability", "comparison"),
   indicator = NULL,
   palette = NULL,
   thresholds = c(25, 50),
   facet_scales = "fixed",
-  title = NULL,
-  subtitle = NULL,
-  ...
-)
-
-# S3 method for class 'fastsae_benchmark'
-map_sae(
-  object,
-  sf_geom = NULL,
-  key = NULL,
-  type = c("comparison", "estimate", "difference"),
-  indicator = NULL,
-  palette = NULL,
-  title = NULL,
-  subtitle = NULL,
-  ...
-)
-
-# S3 method for class 'list'
-map_sae(
-  object,
-  sf_geom = NULL,
-  key = NULL,
-  type = c("comparison", "difference"),
-  indicator = NULL,
-  palette = NULL,
   title = NULL,
   subtitle = NULL,
   ...
@@ -95,18 +57,13 @@ map_sae(
 
 - object:
 
-  A fitted `fastsae` model object, a `fastsae_benchmark` object, a named
-  list of `fastsae` objects, or a data frame containing domain
-  estimates.
+  A fitted `fastsae` model object, a
+  [`benchmark_sae`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md)
+  result, or a data frame containing domain estimates.
 
 - ...:
 
   Additional arguments passed to `ggplot2` layers.
-
-- model2:
-
-  Optional second `fastsae` model object for direct model-to-model
-  comparison.
 
 - sf_geom:
 
@@ -143,12 +100,8 @@ map_sae(
     (by default RSE \\\le 25\\\\ reliable, 25–50% use with caution, \\\>
     50\\\\ unreliable).
 
-  - `"comparison"`: Side-by-side facet choropleth map (Direct vs Model,
-    or Model 1 vs Model 2).
-
-  - `"difference"`: Spatial difference map (\\\hat{\theta}^{(2)} -
-    \hat{\theta}^{(1)}\\ or \\\hat{\theta}^{\text{Model}} -
-    \hat{\theta}^{\text{Direct}}\\) with divergent color palette.
+  - `"comparison"`: Side-by-side facet choropleth map of the direct and
+    model estimates.
 
 - indicator:
 
@@ -158,8 +111,7 @@ map_sae(
 
   Character string specifying a color palette. Default is automatically
   selected based on `type`: `"viridis"` for estimates, `"magma"` for
-  RSE, official traffic-light colors for reliability, and `"RdBu"` /
-  `"PuOr"` for differences.
+  RSE, official traffic-light colors for reliability.
 
 - thresholds:
 

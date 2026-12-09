@@ -411,14 +411,6 @@ domain</td>
 <td align="left">Gaussian, Binomial, Poisson</td>
 <td align="left">✓ BYM2/Besag</td>
 </tr>
-<tr class="even">
-<td align="left"><strong>Subindikator dari indikator induk</strong></td>
-<td align="left"><code><a href="../../reference/hb_ratio.html">hb_ratio()</a></code></td>
-<td align="left">Pangsa binomial dari indikator induk, tidak pernah
-melebihinya</td>
-<td align="left">Melalui <code><a href="../../reference/hb_area.html">hb_area()</a></code>
-</td>
-</tr>
 </tbody>
 </table>
 <p>Model Bayesian diestimasi dengan <code>engine = inla_engine()</code>
@@ -450,8 +442,9 @@ bawaan</a>.</p>
 <td align="left">Sebelum estimasi</td>
 <td align="left">
 <code><a href="../../reference/create_weights.html">create_weights()</a></code> (matriks pembobot
-spasial), <code><a href="../../reference/spatial_test.html">spatial_test()</a></code> (Moran’s I, uji LM),
-<code><a href="../../reference/gvf_smooth.html">gvf_smooth()</a></code> (penghalusan varians sampling),
+spasial), <code><a href="../../reference/spatial_test.html">spatial_test()</a></code> (apakah model Fay-Herriot
+memerlukan efek spasial: uji rasio likelihood dan dampaknya pada
+estimasi), <code><a href="../../reference/gvf_smooth.html">gvf_smooth()</a></code> (penghalusan varians sampling),
 <code><a href="../../reference/effective_trials.html">effective_trials()</a></code> (ukuran sampel efektif untuk model
 binomial), <code><a href="../../reference/step_sae.html">step_sae()</a></code> (pemilihan kovariat)</td>
 </tr>
@@ -460,22 +453,21 @@ binomial), <code><a href="../../reference/step_sae.html">step_sae()</a></code> (
 <td align="left">
 <code><a href="../../reference/diagnose.html">diagnose()</a></code> (peningkatan presisi, kecocokan
 model, kalibrasi, autokorelasi spasial residual, PIT dan CPO),
-<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>, <code><a href="../../reference/compare_sae.html">compare_sae()</a></code> (kesesuaian antara
-dua model)</td>
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> (juga untuk beberapa model sekaligus)</td>
 </tr>
 <tr class="odd">
 <td align="left">Benchmarking</td>
 <td align="left">
 <code><a href="../../reference/benchmark_sae.html">benchmark_sae()</a></code> setelah estimasi (rasio,
-selisih, optimal, logit), atau <code>self_benchmark = TRUE</code> di
-dalam fungsi model</td>
+selisih, optimal, logit; beserta MSE estimasi hasil benchmarking), atau
+<code>self_benchmark = TRUE</code> di dalam fungsi model</td>
 </tr>
 <tr class="even">
 <td align="left">Pelaporan</td>
 <td align="left">
 <code><a href="../../reference/add_reliability_flags.html">add_reliability_flags()</a></code> (tingkat keandalan
 RSE, atau kelas beserta peluangnya), <code><a href="../../reference/map_sae.html">map_sae()</a></code> (peta
-koroplet), <code><a href="../../reference/export_sae.html">export_sae()</a></code> (lembar kerja)</td>
+koroplet)</td>
 </tr>
 <tr class="odd">
 <td align="left">Simulasi</td>
@@ -651,7 +643,8 @@ spasial, <em>kriging</em> spasial, dan data panel spatio-temporal.</li>
 <a href="hb-area-inla.html"><strong>Model Bayesian Tingkat Area
 (INLA)</strong></a>: SAE Bayesian hierarkis untuk 6 distribusi serta
 efek spasial dan temporal, pemeriksaan konvergensi MCMC, kovariat dengan
-galat pengukuran, dan <code><a href="../../reference/hb_ratio.html">hb_ratio()</a></code>.</li>
+galat pengukuran, dan model binomial dengan banyaknya percobaan
+efektif.</li>
 <li>
 <a href="hb-priors.html"><strong>Prior Bawaan Model HB</strong></a>:
 prior yang dipakai secara bawaan dan alasan pemilihannya.</li>

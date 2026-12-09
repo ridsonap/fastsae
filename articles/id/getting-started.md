@@ -216,14 +216,13 @@ autoplot(fit_fh, type = "ribbon")
 
 ![](getting-started_files/figure-html/plot_ribbon-1.png)
 
-`type = "rse"` menggambar galat baku relatif, sedangkan `type = "map"`
-meneruskan hasil estimasi ke
-[`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
-untuk membuat peta koroplet (memerlukan objek `sf`). Jika yang diberikan
-berupa *list* bernama berisi beberapa hasil estimasi, grafik
-`"comparison"`, `"mse"`, `"scatter"`, dan `"map"` akan membandingkan
-model-model tersebut (lihat
+`type = "rse"` menggambar galat baku relatif. Jika yang diberikan berupa
+*list* bernama berisi beberapa hasil estimasi, grafik `"comparison"`,
+`"mse"`, dan `"scatter"` akan membandingkan model-model tersebut (lihat
 [spatial-temporal.html](https://ridsonap.is-a.dev/fastsae/articles/id/spatial-temporal.md)).
+Peta koroplet dibuat dengan
+[`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
+(memerlukan objek `sf`).
 
 ### 5. Model Fay-Herriot Logaritmik (`transform = "log"`)
 
@@ -296,9 +295,7 @@ Kemampuan pemodelan lanjutan di **fastsae**:
   [hb-area-inla.html](https://ridsonap.is-a.dev/fastsae/articles/id/hb-area-inla.md)
   (keluarga non-Gaussian: Beta, Poisson, Binomial Negatif, Gamma,
   Binomial; interaksi spatio-temporal; pemeriksaan konvergensi MCMC;
-  serta
-  [`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md)
-  untuk subindikator dari sebuah indikator induk).
+  serta model binomial dengan banyaknya percobaan efektif).
 - **Diagnostik Model dan Analisis Residual (`diagnose`)**:
   [model-diagnostics.html](https://ridsonap.is-a.dev/fastsae/articles/id/model-diagnostics.md)
   (uji kalibrasi, penurunan RSE, dan Moran’s I).

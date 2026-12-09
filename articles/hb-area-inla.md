@@ -208,10 +208,6 @@ fit_jax2$divergences
     $`u = (I - \rho W)^{-1}\varepsilon`$, the random effect of the
     spatial Fay-Herriot model of
     [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md).
-6.  **Spatial Lag Model (`spatial = "slm"`)**:
-    $`\eta = (I - \rho W)^{-1}(X\beta + \varepsilon)`$; the covariates
-    are filtered too, so this is not the model of
-    [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md).
 
 ### Temporal Models
 
@@ -315,34 +311,34 @@ fit_beta_st <- hb_area(
 summary(fit_beta_st)
 #> 
 #> Variance Components:
-#> sigma2_u: 0.074072 
+#> sigma2_u: 0.074071 
 #> sigma2_t (temporal): 0.008529 
 #> 
 #> Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
 #> (Intercept) -2.2696e+00  1.5370e-02 -1.4766e+02  0.0000e+00 -2.2998e+00
-#> x            4.1691e-01  6.6161e-02  6.3015e+00  2.9475e-10  2.8685e-01
+#> x            4.1691e-01  6.6161e-02  6.3015e+00  2.9476e-10  2.8685e-01
 #>             ci_upper
 #> (Intercept)  -2.2395
 #> x             0.5465
 #> 
 #> Hyperparameters:
 #>                                  mean        sd 0.025quant  0.5quant 0.975quant
-#> Precision for ..domain_id..  15.25255  5.508613   7.224322  14.33807   28.60638
-#> Precision for ..time_id..   136.59309 57.255805  60.482982 125.04293  281.20354
-#>                                  mode
-#> Precision for ..domain_id..  12.67066
-#> Precision for ..time_id..   104.92118
+#> Precision for ..domain_id..  15.25263  5.508507   7.224553  14.33818   28.60621
+#> Precision for ..time_id..   136.59566 57.257068  60.484657 125.04505  281.20987
+#>                                 mode
+#> Precision for ..domain_id..  12.6708
+#> Precision for ..time_id..   104.9225
 #> 
 #> Goodness of Fit:
 #>                                                   DIC 
-#>                                            -971.94522 
+#>                                            -971.94535 
 #>                                                    pD 
-#>                                              60.69161 
+#>                                              60.69146 
 #>                                                  WAIC 
-#>                                            -979.78137 
+#>                                            -979.78134 
 #>                                                 pWAIC 
-#>                                              42.46182 
+#>                                              42.46183 
 #> Marginal_LogLik.log marginal-likelihood (integration) 
 #>                                             432.98608 
 #> 
@@ -372,19 +368,19 @@ standard errors, and 95% Credible Intervals:
 
 head(fit_beta_st$df_hb[, c("domain", "time", "y", "hb", "sd", "rse", "ci_lower", "ci_upper")])
 #>                domain time      y         hb          sd       rse   ci_lower
-#> 1 CASALECCHIO DI RENO 2014 0.0404 0.05102815 0.005596828 10.968119 0.04062426
-#> 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182494 0.006281325  7.676541 0.07003566
-#> 3               IMOLA 2014 0.1033 0.09310373 0.010890492 11.697159 0.07366703
-#> 4         PIANURA EST 2014 0.0633 0.06365557 0.006408105 10.066841 0.05185444
-#> 5       PIANURA OVEST 2014 0.0625 0.06937248 0.007927325 11.427190 0.05493780
-#> 6      PORRETTA TERME 2014 0.1276 0.09446608 0.014070652 14.894925 0.06968709
+#> 1 CASALECCHIO DI RENO 2014 0.0404 0.05102816 0.005596831 10.968122 0.04062426
+#> 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182496 0.006281322  7.676536 0.07003567
+#> 3               IMOLA 2014 0.1033 0.09310370 0.010890486 11.697158 0.07366703
+#> 4         PIANURA EST 2014 0.0633 0.06365558 0.006408100 10.066831 0.05185445
+#> 5       PIANURA OVEST 2014 0.0625 0.06937248 0.007927319 11.427181 0.05493780
+#> 6      PORRETTA TERME 2014 0.1276 0.09446608 0.014070613 14.894885 0.06968716
 #>     ci_upper
-#> 1 0.06256382
+#> 1 0.06256383
 #> 2 0.09467495
-#> 3 0.11635695
-#> 4 0.07700996
-#> 5 0.08602893
-#> 6 0.12479161
+#> 3 0.11635693
+#> 4 0.07700995
+#> 5 0.08602892
+#> 6 0.12479156
 ```
 
 ------------------------------------------------------------------------
@@ -500,7 +496,7 @@ summary(fit_pois)
 #>                    beta   std.error      zvalue      pvalue    ci_lower
 #> (Intercept)  1.4161e-01  1.3846e-01  1.0228e+00  3.0643e-01 -1.3129e-01
 #> x1           3.8646e-01  5.0100e-02  7.7137e+00  1.2220e-14  2.8774e-01
-#> x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0477e-19 -3.6547e-01
+#> x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0479e-19 -3.6547e-01
 #>             ci_upper
 #> (Intercept)   0.4149
 #> x1            0.4853
@@ -508,11 +504,11 @@ summary(fit_pois)
 #> 
 #> Hyperparameters:
 #>                                   mean        sd  0.025quant   0.5quant
-#> Precision for ..domain_id.. 15.6289963 4.4994381 8.488613369 15.0603905
-#> Phi for ..domain_id..        0.1595254 0.1562746 0.007219846  0.1055161
+#> Precision for ..domain_id.. 15.6289919 4.4994320 8.488622534 15.0603857
+#> Phi for ..domain_id..        0.1595241 0.1562711 0.007220396  0.1055168
 #>                             0.975quant        mode
-#> Precision for ..domain_id.. 26.0450507 14.01276365
-#> Phi for ..domain_id..        0.5934248  0.01699821
+#> Precision for ..domain_id..  26.045037 14.01275665
+#> Phi for ..domain_id..         0.593413  0.01700014
 #> 
 #> Goodness of Fit:
 #>                                                   DIC 
@@ -531,9 +527,9 @@ summary(fit_pois)
 #>  Min.   :0.3061   Min.   :-1.1959   Min.   :0.02962   Min.   :0.0008776  
 #>  1st Qu.:0.7648   1st Qu.:-0.2791   1st Qu.:0.05813   1st Qu.:0.0033800  
 #>  Median :1.3850   Median : 0.3240   Median :0.07685   Median :0.0059062  
-#>  Mean   :1.5294   Mean   : 0.2381   Mean   :0.16304   Mean   :0.0690515  
+#>  Mean   :1.5294   Mean   : 0.2381   Mean   :0.16304   Mean   :0.0690516  
 #>  3rd Qu.:2.3016   3rd Qu.: 0.8023   3rd Qu.:0.12189   3rd Qu.:0.0148681  
-#>  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76548   Max.   :0.5859673  
+#>  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76549   Max.   :0.5859678  
 #>       rse        
 #>  Min.   : 2.791  
 #>  1st Qu.: 5.164  
@@ -586,16 +582,16 @@ rbind(
   structural = fit_me$estcoef["x1", c("beta", "ci_lower", "ci_upper")]
 )
 #>                 beta  ci_lower  ci_upper
-#> naive      0.5855003 0.4338812 0.7374280
-#> structural 0.7276856 0.5812988 0.8782509
+#> naive      0.5855003 0.4338812 0.7374279
+#> structural 0.7285038 0.5815222 0.8805235
 
 # Mean posterior SD of the areas by the error variance of their covariate
 sds <- data.frame(var_x1 = d_me$var_x1, naive = fit_naive$df_hb$sd, structural = fit_me$df_hb$sd)
 aggregate(cbind(naive, structural) ~ var_x1, data = sds, FUN = mean)
 #>   var_x1     naive structural
-#> 1   0.05 0.8049359  0.6125269
-#> 2   0.50 0.7694049  0.6626737
-#> 3   4.00 0.7674870  0.7991490
+#> 1   0.05 0.8049358  0.6126741
+#> 2   0.50 0.7694048  0.6628038
+#> 3   4.00 0.7674869  0.7992411
 ```
 
 The naive interval for the coefficient misses its true value, and the
@@ -612,24 +608,12 @@ measured with error* of
 
 ------------------------------------------------------------------------
 
-## A Sub-Indicator of a Parent Indicator: `hb_ratio()`
+## Proportions with Effective Trials
 
-Some indicators are a subset of another one: extreme poverty within
-poverty, severe stunting within stunting. When the parent $`P_d`$ is
-already estimated (for instance an officially released poverty rate),
-modelling the sub-indicator on its own can give estimates above their
-parent.
-[`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md)
-models the share $`s_d`$ of the parent population with the
-sub-characteristic instead, with a binomial
-[`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-model whose trials are the sampled parent cases, and estimates
-$`\theta_d = s_d P_d`$. Since $`0 \le s_d \le 1`$, no estimate exceeds
-its parent.
-
-The binomial model needs the *effective* number of trials,
-$`n_d / \mathrm{deff}_d`$, so that the binomial variance matches the
-design variance.
+The binomial likelihood treats a direct proportion as the share of
+successes in $`n_d`$ independent trials. Under a complex design the
+binomial variance should match the design variance, so the trials are
+the *effective* sample sizes $`n_d / \mathrm{deff}_d`$.
 [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md)
 computes them from the direct proportions, their design variances and
 the sample sizes. Single-area design effects are noisy, and undefined
@@ -640,90 +624,57 @@ are pooled within groups (here provinces):
 
 set.seed(1)
 D <- 60
-d_r <- data.frame(area = 1:D, prov = rep(1:6, each = 10), x = rnorm(D), pop = rpois(D, 5e4))
-d_r$p0 <- plogis(-2 + 0.3 * rnorm(D)) # released parent (poverty) rates
-d_r$p0_se <- 0.15 * d_r$p0 # and their standard errors
-d_r$n_poor <- rpois(D, 40) # sampled poor households
-s_true <- plogis(-1.5 + 0.5 * d_r$x + rnorm(D, 0, 0.3))
-d_r$s_dir <- rbinom(D, d_r$n_poor, s_true) / d_r$n_poor # direct share of the extreme poor
-d_r$v_s <- 1.5 * d_r$s_dir * (1 - d_r$s_dir) / d_r$n_poor # its design variance (deff 1.5)
+d_b <- data.frame(area = 1:D, prov = rep(1:6, each = 10), x = rnorm(D), n = rpois(D, 40) + 5)
+p_true <- plogis(-1.5 + 0.5 * d_b$x + rnorm(D, 0, 0.3))
+d_b$p_dir <- rbinom(D, d_b$n, p_true) / d_b$n # direct proportion
+d_b$v_p <- 1.5 * d_b$p_dir * (1 - d_b$p_dir) / d_b$n # its design variance (deff 1.5)
 
-eff <- effective_trials(~s_dir, vardir = ~v_s, n = ~n_poor, group = ~prov, data = d_r)
+eff <- effective_trials(~p_dir, vardir = ~v_p, n = ~n, group = ~prov, data = d_b)
 head(eff)
 #>    n deff deff_source   trials
-#> 1 45  1.5       group 30.00000
-#> 2 32  1.5       group 21.33333
-#> 3 33  1.5       group 22.00000
-#> 4 33  1.5       group 22.00000
-#> 5 36  1.5       group 24.00000
-#> 6 42  1.5       group 28.00000
-d_r$n_eff <- eff$trials
+#> 1 60  1.5       group 40.00000
+#> 2 44  1.5       group 29.33333
+#> 3 49  1.5       group 32.66667
+#> 4 45  1.5       group 30.00000
+#> 5 40  1.5       group 26.66667
+#> 6 35  1.5       group 23.33333
+d_b$n_eff <- eff$trials
 ```
-
-`parent_se` adds the uncertainty of the parent to `sd`, `mse` and `rse`
-(`rse_cond` is the RSE given the parent). The benchmark on the logit
-scale of $`s_d`$ makes the population-weighted mean equal a target (here
-a national rate of 2.5%) and keeps the estimates below their parents:
 
 ``` r
 
-fit_ratio <- hb_ratio(s_dir ~ x,
-  data = d_r, trials = "n_eff", parent = "p0", parent_se = "p0_se", domain = "area",
-  benchmark_target = 0.025, benchmark_weight = "pop", print_result = FALSE
+fit_bin <- hb_area(p_dir ~ x,
+  data = d_b, family = "binomial", trials = "n_eff", domain = "area", print_result = FALSE
 )
-head(fit_ratio$df_hb[, c("domain", "hb", "rse", "rse_cond", "ratio", "parent")])
-#>   domain         hb      rse  rse_cond     ratio     parent
-#> 1      1 0.01082258 19.87859 12.837969 0.1369323 0.07903595
-#> 2      2 0.02623406 18.05631 10.474501 0.2030468 0.12920204
-#> 3      3 0.01018307 20.10069 13.716598 0.1294855 0.07864257
-#> 4      4 0.04154274 18.28160 10.153334 0.3775107 0.11004389
-#> 5      5 0.02305274 17.98413  9.478867 0.2226434 0.10354109
-#> 6      6 0.01270607 20.53958 13.435655 0.1268783 0.10014374
-all(fit_ratio$df_hb$hb <= d_r$p0) # never above the parent
-#> [1] TRUE
-fit_ratio$benchmark$achieved # the weighted mean after benchmarking
-#>   all 
-#> 0.025
+head(fit_bin$df_hb[, c("domain", "y", "hb", "rse")])
+#>   domain          y        hb      rse
+#> 1      1 0.10000000 0.1558294 17.72927
+#> 2      2 0.25000000 0.2143827 15.79272
+#> 3      3 0.08163265 0.1476851 18.77087
+#> 4      4 0.28888889 0.2883855 14.85353
+#> 5      5 0.22500000 0.2165179 15.70403
+#> 6      6 0.08571429 0.1511860 18.99075
 ```
 
-`fit_ratio$ratio_fit` is the
-[`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-fit of the share, for
-[`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md).
-`fit_ratio$draws` holds the posterior draws of $`\theta_d`$ (areas x
-draws). With them,
+For a rare indicator, estimates near 0 have a large RSE even when their
+absolute error is small, and a class with its probability can be
+published instead.
 [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
-gives the class of each estimate and the posterior probability that the
-true value lies in it. For a rare indicator, estimates near 0 have a
-large RSE even when their absolute error is small, and a class with its
-probability can be published instead:
+gives the class of each estimate and the probability that the true value
+lies in it (from a normal approximation, or from posterior draws passed
+in `draws`); here with classes of width 0.1:
 
 ``` r
 
-flags <- add_reliability_flags(fit_ratio, classes = c(0.01, 0.02, 0.03), draws = fit_ratio$draws)
+flags <- add_reliability_flags(fit_bin, classes = c(0.1, 0.2, 0.3))
 head(flags[, c("domain", "hb", "rse", "est_class", "p_class")])
-#>   domain         hb      rse    est_class p_class
-#> 1      1 0.01082258 19.87859 0.01 - <0.02  0.6590
-#> 2      2 0.02623406 18.05631 0.02 - <0.03  0.7020
-#> 3      3 0.01018307 20.10069 0.01 - <0.02  0.5055
-#> 4      4 0.04154274 18.28160      >= 0.03  0.9450
-#> 5      5 0.02305274 17.98413 0.02 - <0.03  0.7135
-#> 6      6 0.01270607 20.53958 0.01 - <0.02  0.8420
-```
-
-The share model can also be fitted by MCMC. The fit then carries the
-convergence diagnostics of that model, and the trace, rank and
-divergence plots show its chains, where `hb[j]` is $`s_d`$ of row `j`:
-
-``` r
-
-fit_ratio_jax <- hb_ratio(s_dir ~ x,
-  data = d_r, trials = "n_eff", parent = "p0", domain = "area",
-  engine = jax_engine(chains = 4)
-)
-fit_ratio_jax$rhat_max
-fit_ratio_jax$ebfmi
-autoplot(fit_ratio_jax, type = "trace")
+#>   domain        hb      rse  est_class   p_class
+#> 1      1 0.1558294 17.72927 0.1 - <0.2 0.9234167
+#> 2      2 0.2143827 15.79272 0.2 - <0.3 0.6587894
+#> 3      3 0.1476851 18.77087 0.1 - <0.2 0.9277250
+#> 4      4 0.2883855 14.85353 0.2 - <0.3 0.5873206
+#> 5      5 0.2165179 15.70403 0.2 - <0.3 0.6794023
+#> 6      6 0.1511860 18.99075 0.1 - <0.2 0.9181387
 ```
 
 ------------------------------------------------------------------------

@@ -11,13 +11,13 @@ ggplot2.
 # S3 method for class 'fastsae'
 autoplot(
   object,
-  type = c("comparison", "ribbon", "mse", "estimates", "scatter", "rse", "map", "trace",
-    "rank", "divergence"),
+  type = c("comparison", "ribbon", "mse", "estimates", "scatter", "rse", "trace", "rank",
+    "divergence"),
   ...
 )
 
 # S3 method for class 'list'
-autoplot(object, type = c("comparison", "mse", "scatter", "map"), ...)
+autoplot(object, type = c("comparison", "mse", "scatter"), ...)
 ```
 
 ## Arguments
@@ -31,13 +31,14 @@ autoplot(object, type = c("comparison", "mse", "scatter", "map"), ...)
   Type of plot to create.
 
   - For a single `fastsae` object: `"comparison"`, `"ribbon"`, `"mse"`,
-    `"estimates"`, `"scatter"`, `"rse"`, or `"map"`; for a fit with
+    `"estimates"`, `"scatter"` or `"rse"`; for a fit with
     [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
     also `"trace"`, `"rank"` and `"divergence"`, the MCMC convergence
     plots (see Details).
 
-  - For a list of `fastsae` objects: `"comparison"`, `"mse"`,
-    `"scatter"`, or `"map"`.
+  - For a list of `fastsae` objects: `"comparison"`, `"mse"` or
+    `"scatter"`. Maps are drawn by
+    [`map_sae`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md).
 
 - ...:
 

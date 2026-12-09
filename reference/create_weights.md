@@ -3,20 +3,27 @@
 Constructs spatial proximity, contiguity, and weight matrices
 (\\\mathbf{W}\\) from spatial data (`sf` polygon or point objects,
 coordinate matrices, or neighbor lists). Supports Queen and Rook
-contiguity, \\k\\-nearest neighbors (\\k\\-NN), distance bands, and
-inverse distance weighting (IDW), with automatic fallback handling for
-isolated islands and disconnected domains.
+contiguity, \\k\\-nearest neighbors (\\k\\-NN) and distance bands, with
+automatic fallback handling for isolated islands and disconnected
+domains. The two styles are the inputs of the spatial models:
+row-standardised weights for the SAR models
+([`eblup_sfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md),
+[`eblup_stfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_stfh.md),
+`hb_area(spatial = "sar")`) and the binary neighbourhood graph of the
+CAR models of
+[`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
+(`"besag"`, `"bym2"`, `"leroux"`), which use only the pattern `W > 0`.
 
 ## Usage
 
 ``` r
 create_weights(
   data,
-  method = c("queen", "rook", "knn", "distance", "idw"),
-  style = c("W", "B", "C", "U", "minmax"),
+  method = c("queen", "rook", "knn", "distance"),
+  style = c("W", "B"),
   k = 4,
   d_max = NULL,
-  alpha = 1,
+  longlat = NULL,
   island_fallback = TRUE,
   k_fallback = 1,
   domain = NULL
@@ -28,8 +35,8 @@ create_weights(
 - data:
 
   An `sf` polygon or point object, a numeric matrix or data frame of 2D
-  coordinates (with columns `x`/`y` or longitude/latitude), or an
-  `spdep` `nb` or `listw` object.
+  coordinates (with columns `x`/`y` or `lon`/`lat`), or an `spdep` `nb`
+  or `listw` object.
 
 - method:
 
@@ -45,25 +52,14 @@ create_weights(
   - `"distance"`: Distance band where domains within `d_max` are
     neighbors.
 
-  - `"idw"`: Inverse distance weighting \\w\_{ij} = 1 /
-    d\_{ij}^\alpha\\.
-
 - style:
 
   Character string specifying the normalization style:
 
-  - `"W"`: Row-standardized (row sums equal 1, default for SAR/SFH
-    models).
+  - `"W"`: Row-standardized (row sums equal 1), as the SAR models
+    expect.
 
-  - `"B"`: Binary adjacency (0/1 values, standard for INLA BYM2/Besag
-    models).
-
-  - `"C"`: Globally standardized.
-
-  - `"U"`: Equal weighting (\\1 / m\\).
-
-  - `"minmax"`: Min-max spectral normalization (divided by largest
-    eigenvalue).
+  - `"B"`: Binary adjacency (0/1 values), the graph of the CAR models.
 
 - k:
 
@@ -72,13 +68,21 @@ create_weights(
 
 - d_max:
 
-  Numeric. Distance threshold when `method = "distance"`. If `NULL`, it
-  is automatically set to the minimum distance ensuring no disconnected
-  domains.
+  Numeric. Distance threshold when `method = "distance"`, in the units
+  of the coordinates (kilometres for longitude/latitude, see `longlat`).
+  If `NULL`, it is automatically set to the minimum distance ensuring no
+  disconnected domains.
 
-- alpha:
+- longlat:
 
-  Numeric. Distance decay power for `method = "idw"` (default is 1).
+  Logical or `NULL`. For coordinates given as a matrix or data frame:
+  `TRUE` reads the two columns as longitude and latitude in degrees and
+  uses great-circle distances in kilometres (as
+  `spdep::knearneigh(longlat = TRUE)`); `FALSE` uses planar Euclidean
+  distances. `NULL` (default) is `TRUE` when the columns are named
+  `lon`/`long`/`longitude` and `lat`/`latitude`, whatever their order.
+  For `sf` input the distances follow its coordinate reference system
+  (great-circle for geographic coordinates).
 
 - island_fallback:
 

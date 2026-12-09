@@ -133,7 +133,6 @@ Poisson responses, with an optional spatial area effect
 | **Area-level HB** | [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md) | Gaussian, Beta, Binomial, Poisson, NB, Gamma | ✓ Full support |
 | **Unit-level HB** | [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md) | Gaussian, Binomial, Poisson | ✓ BYM2/Besag |
 | **Two-Fold HB** | [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md) | Gaussian, Binomial, Poisson | ✓ BYM2/Besag |
-| **Sub-indicator of a parent indicator** | [`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md) | Binomial share of the parent, never above it | Through [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md) |
 
 The Bayesian models are fitted with `engine = inla_engine()` (default).
 All four can also be fitted by MCMC in Python (NumPyro on JAX, CPU or
@@ -150,10 +149,10 @@ article](https://ridsonap.is-a.dev/fastsae/articles/hb-priors.md).
 
 | Step | Functions |
 |:---|:---|
-| Before fitting | [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md) (spatial weights), [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md) (Moran’s I, LM tests), [`gvf_smooth()`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md) (smoothing of sampling variances), [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md) (effective sample sizes for binomial models), [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md) (covariate selection) |
-| Checking a fit | [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md) (precision gain, goodness of fit, calibration, residual spatial autocorrelation, PIT and CPO), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html), [`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md) (agreement between two models) |
-| Benchmarking | [`benchmark_sae()`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md) after the fit (ratio, difference, optimal, logit), or `self_benchmark = TRUE` inside the model functions |
-| Reporting | [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md) (RSE tiers, or classes with their probability), [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md) (choropleth maps), [`export_sae()`](https://ridsonap.is-a.dev/fastsae/reference/export_sae.md) (spreadsheets) |
+| Before fitting | [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md) (spatial weights), [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md) (does a Fay-Herriot model need a spatial effect: likelihood ratio test and impact on the estimates), [`gvf_smooth()`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md) (smoothing of sampling variances), [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md) (effective sample sizes for binomial models), [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md) (covariate selection) |
+| Checking a fit | [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md) (precision gain, goodness of fit, calibration, residual spatial autocorrelation, PIT and CPO), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) (also of several models together) |
+| Benchmarking | [`benchmark_sae()`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md) after the fit (ratio, difference, optimal, logit; with the MSE of the benchmarked estimates), or `self_benchmark = TRUE` inside the model functions |
+| Reporting | [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md) (RSE tiers, or classes with their probability), [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md) (choropleth maps) |
 | Simulation | [`sim_area_data()`](https://ridsonap.is-a.dev/fastsae/reference/sim_area_data.md), [`sim_series_data()`](https://ridsonap.is-a.dev/fastsae/reference/sim_series_data.md) |
 
 ------------------------------------------------------------------------
@@ -246,7 +245,7 @@ Explore detailed guides, worked examples, and performance analyses:
   (INLA)**](https://ridsonap.is-a.dev/fastsae/articles/hb-area-inla.md):
   Hierarchical Bayesian SAE with 6 distributions and spatial-temporal
   effects, MCMC convergence checks, covariates measured with error, and
-  [`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md).
+  binomial models with effective trials.
 - [**Default Priors of the HB
   Models**](https://ridsonap.is-a.dev/fastsae/articles/hb-priors.md):
   The default priors of both engines and the simulations behind them.

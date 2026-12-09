@@ -154,7 +154,7 @@ and widely applicable information criterion in singular learning theory.
 
 ## See also
 
-[`compare_sae`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md),
+[`diagnose`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md),
 [`spatial_test`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md)
 
 ## Examples
@@ -193,5 +193,5 @@ sel
 #>  - x3 141.0402
 sel$model$formula
 #> y ~ x2
-#> <environment: 0x59c991f9e310>
+#> <environment: 0x635abe3f0a08>
 ```

@@ -1,26 +1,19 @@
-# Pre-Modeling Spatial Diagnostic and Autocorrelation Tests
+# Does a Fay-Herriot Model Need a Spatial Random Effect?
 
-Evaluates whether spatial autocorrelation is present in direct domain
-estimates and regression residuals, conducts Lagrange Multiplier (LM)
-tests (Anselin, 1988), and performs comparative model fit tests between
-the standard Fay-Herriot
-([`eblup_fh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_fh.md))
-and Spatial Fay-Herriot
-([`eblup_sfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md))
-models. Provides an explicit, automated recommendation on whether a
-spatial model is statistically necessary.
+Tests whether the area random effect of the Fay-Herriot model is
+spatially correlated, that is whether
+[`eblup_sfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md)
+(SAR random effect, Petrucci and Salvati, 2006; Pratesi and Salvati,
+2008) should replace
+[`eblup_fh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_fh.md),
+and reports how much the estimates would change. The decision is the
+likelihood ratio test of \\\rho = 0\\ between the two models fitted by
+ML, which accounts for the sampling variances.
 
 ## Usage
 
 ``` r
-spatial_test(
-  formula,
-  vardir = NULL,
-  data,
-  W = NULL,
-  alpha = 0.05,
-  alternative = c("greater", "two.sided", "less")
-)
+spatial_test(formula, vardir, data, W = NULL, alpha = 0.05, B = 0, seed = NULL)
 ```
 
 ## Arguments
@@ -31,57 +24,70 @@ spatial_test(
 
 - vardir:
 
-  Optional vector, column name, or formula referencing sampling
-  variances of the direct estimator. Required for full model comparison
-  (Standard FH vs Spatial FH).
+  Sampling variances of the direct estimator: a vector, column name or
+  one-sided formula, or a
+  [`gvf_smooth`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md)
+  result.
 
 - data:
 
   A `data.frame` or `sf` polygon object containing the variables in
-  `formula`.
+  `formula`. Domains without a direct estimate (missing response) are
+  allowed.
 
 - W:
 
-  Proximity or spatial adjacency matrix. If `NULL` and `data` is an `sf`
-  polygon object, it is automatically constructed via
+  Spatial weight matrix, row-standardised as
+  [`eblup_sfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md)
+  expects. If `NULL` and `data` is an `sf` polygon object, the Queen
+  contiguity weights of
   [`create_weights`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md).
 
 - alpha:
 
-  Significance level for hypothesis tests (default is 0.05).
+  Significance level of the test (default 0.05).
 
-- alternative:
+- B:
 
-  Alternative hypothesis for Moran's I (`"greater"`, `"two.sided"`,
-  `"less"`).
+  Number of parametric bootstrap replicates for the p-value of the
+  likelihood ratio test. `0` (default) uses the asymptotic \\\chi^2_1\\
+  distribution.
+
+- seed:
+
+  Optional random seed for the bootstrap.
 
 ## Value
 
 An object of class `c("fastsae_spatial_test", "list")` containing:
 
-- response_test:
+- lrt:
 
-  Global Moran's I test results on direct response variable \\y\\.
-
-- residual_test:
-
-  Moran's I, Anselin LM-Error, and Anselin LM-Lag test results on
-  regression residuals.
+  The likelihood ratio test: `statistic`, `df`, the asymptotic
+  `p_value`, and with `B > 0` the bootstrap `p_value_boot` and the
+  number of replicates used `B`.
 
 - model_comparison:
 
-  ML log-likelihoods, AIC, BIC, and the likelihood ratio test (LRT) of
-  \\\rho = 0\\ comparing standard vs spatial FH, both fitted by ML (if
-  `vardir` provided).
+  ML log-likelihoods, AIC and BIC of both models, their differences (SFH
+  minus FH), \\\hat\rho\\ and both \\\hat\sigma^2_u\\.
+
+- impact:
+
+  How much the spatial model changes the estimates: `table`, one row per
+  domain with both EBLUPs, their MSEs and `change_se` \\=
+  \|\hat\theta^{SFH}\_d - \hat\theta^{FH}\_d\| /
+  \sqrt{\mathrm{mse}^{FH}\_d}\\, and its `median` and `max`, and the
+  median ratio of the MSEs `mse_ratio`.
+
+- residual_moran:
+
+  Moran's I of the standardised FH residuals (descriptive).
 
 - spatial_recommended:
 
-  Logical recommendation, from a single test at level `alpha` (see
-  Details).
-
-- decision_test:
-
-  The test behind `spatial_recommended`: `"lrt"` or `"lm_error"`.
+  Logical: the test rejects \\\rho = 0\\ at level `alpha` (with the
+  bootstrap p-value when `B > 0`).
 
 - reason:
 
@@ -89,33 +95,50 @@ An object of class `c("fastsae_spatial_test", "list")` containing:
 
 ## Details
 
-Moran's \\I\\ uses the randomisation variance of Cliff and Ord (1981);
-the LM-error and LM-lag statistics follow Anselin (1988). These tests
-assume homoscedastic OLS errors, whereas direct estimates have
-domain-specific sampling variances, so they are descriptive. The
-recommendation therefore rests on one test, so that its false positive
-rate is `alpha`: with `vardir`, the likelihood ratio test of \\\rho =
-0\\ between
-[`eblup_fh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_fh.md)
-and
-[`eblup_sfh`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md)
-fitted by ML (which accounts for the sampling variances); without it,
-the LM-error test.
+The FH model is the SFH model with \\\rho = 0\\, an interior point of
+\\(-1, 1)\\, so the likelihood ratio of the two ML fits is
+asymptotically \\\chi^2_1\\. ML is used rather than REML because both
+models have the same fixed effects and the ML log-likelihoods form the
+likelihood ratio. With few areas, or when \\\hat\rho\\ is at the bound
+of its range, the asymptotic distribution is unreliable; `B > 0` then
+gives a parametric bootstrap p-value: the response is simulated `B`
+times from the fitted FH model (\\y^\*\_d = x_d'\hat\beta + u^\*\_d +
+e^\*\_d\\, \\u^\*\_d \sim N(0, \hat\sigma^2_u)\\, \\e^\*\_d \sim N(0,
+\psi_d)\\), both models are refitted and the p-value is \\(1 + \\\\LR^\*
+\ge LR\\) / (1 + B)\\.
+
+A significant test says that the area effects are spatially correlated;
+whether this matters for the estimates is shown by `impact`: when the
+EBLUPs of the two models differ by a small fraction of their standard
+errors, the standard model gives practically the same estimates. Domains
+without a direct estimate gain most from a spatial model, because their
+prediction borrows from the neighbours.
+
+The residual Moran's I is computed on the marginal FH residuals
+standardised by their variance, \\(y_d - x_d'\hat\beta) /
+\sqrt{\hat\sigma^2_u + \psi_d}\\, which are approximately independent
+with equal variance when \\\rho = 0\\, with the randomisation variance
+of Cliff and Ord (1981). It is descriptive; the decision rests on the
+likelihood ratio test alone. Moran's I and Lagrange multiplier tests on
+the direct estimates or on OLS residuals assume equal variances and
+ignore the sampling variances, so they are not used. For hierarchical
+Bayes models
+([`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md))
+compare the fits with and without a spatial effect by their LCPO or WAIC
+([`step_sae`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md),
+[`diagnose`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md)).
 
 ## References
 
-1.  Anselin, L. (1988). *Spatial Econometrics: Methods and Models*.
-    Kluwer Academic Publishers.
-
-2.  Cliff, A. D., & Ord, J. K. (1981). *Spatial Processes: Models &
+1.  Cliff, A. D., & Ord, J. K. (1981). *Spatial Processes: Models &
     Applications*. Pion London.
 
-3.  Petrucci, A., & Salvati, N. (2006). Small area estimation for
+2.  Petrucci, A., & Salvati, N. (2006). Small area estimation for
     spatial correlation in watershed erosion assessment. *Journal of
     Agricultural, Biological, and Environmental Statistics*, 11(2),
     169-182.
 
-4.  Pratesi, M., & Salvati, N. (2008). Small area estimation: the EBLUP
+3.  Pratesi, M., & Salvati, N. (2008). Small area estimation: the EBLUP
     estimator based on spatially correlated random area effects.
     *Statistical Methods & Applications*, 17(1), 113-141.
 
@@ -126,43 +149,70 @@ library(fastsae)
 data(mys)
 data(mys_proxmat)
 
-# Run spatial diagnostics on simulated survey data
 st <- spatial_test(
   formula = y ~ x1 + x2,
   vardir = "vardir",
   data = mys,
   W = mys_proxmat
 )
-print(st)
+st
 #> 
-#> ── Pre-Modeling Spatial Diagnostic Tests (fastsae) ─────────────────────────────
+#> ── Spatial Fay-Herriot Test (fastsae) ──────────────────────────────────────────
 #> 
-#> ── 1. Direct Response Variable (ESDA) ──
+#> ── 1. Likelihood ratio test of rho = 0 (FH vs Spatial FH, ML) ──
 #> 
-#> • Global Moran's I: -0.2773 (Expected: -0.0323, z-stat: -2.049)
-#> • p-value: "0.9798" [ns]
-#> ℹ Direct estimates show no significant spatial clustering.
+#> • Standard FH: sigma2_u = 2.2353, logLik = -65.22, AIC = 138.44
+#> • Spatial FH (SAR): sigma2_u = 0.8462, rho = -1, logLik = -63.12, AIC = 136.23
+#> • LR = 4.2 (df = 1), asymptotic p-value = 0.04042
+#> • Delta AIC = -2.2, Delta BIC = -0.73 (Spatial FH minus FH)
 #> 
-#> ── 2. Regression Residuals (Controlling for Auxiliary Variables) ──
+#> ── 2. Impact on the estimates ──
 #> 
-#> • Residual Moran's I: -0.2577 (z-stat: -1.875, p-value: "0.9696") [ns]
-#> • Anselin LM-Error Test: 3.967 (df = 1, p-value: "0.0464") [*]
-#> • Anselin LM-Lag Test: 2.055 (df = 1, p-value: "0.1517")
+#> • |EBLUP_SFH - EBLUP_FH| / sqrt(MSE_FH): median 0.231, max 0.562
+#> • Median MSE ratio (SFH / FH): 0.784
 #> 
-#> ── 3. Model Comparison (Standard FH vs Spatial FH) ──
+#> ── 3. Residual Moran's I (descriptive) ──
 #> 
-#> • Standard FH: sigma2_u = 2.2353, ML LogLik = -65.22, AIC = 138.44
-#> • Spatial FH (SAR): sigma2_u = 0.8462, rho = -1, ML LogLik = -63.12, AIC =
-#>   136.23
-#> • Likelihood Ratio: Chisq = 4.2 (df = 1, p-value = "0.04042") [*]
-#> • Information Delta: Delta AIC = -2.2, Delta BIC = -0.73
+#> • Standardised FH residuals: I = -0.2604 (expected -0.0323), p-value = 0.05742
 #> 
-#> ── 4. Final Recommendation ──
+#> ── Recommendation (alpha = 0.05) ──
 #> 
-#> Decision test: likelihood ratio test (FH vs Spatial FH) at alpha = 0.05.
-#> ✔ SPATIAL MODEL RECOMMENDED: Significant spatial spillover detected.
-#> ✔ The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model
-#>   in favour of the Spatial Fay-Herriot model.
-#> ℹ Recommended functions: `eblup_sfh()` (Frequentist) or `hb_area(..., spatial =
-#>   'bym2')` (Bayesian).
+#> ✔ Spatial model recommended.
+#> ✔ The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model:
+#>   the area effects are spatially correlated. The estimate of rho is at the
+#>   bound of its range, where the chi-squared approximation is unreliable: use B
+#>   > 0.
+#> ℹ Use `eblup_sfh()`, or `hb_area(spatial = 'sar')` / `'bym2'`; check the impact
+#>   above.
+# \donttest{
+# bootstrap p-value (few areas, rho at the bound)
+spatial_test(y ~ x1 + x2, vardir = "vardir", data = mys, W = mys_proxmat, B = 200, seed = 1)
+#> 
+#> ── Spatial Fay-Herriot Test (fastsae) ──────────────────────────────────────────
+#> 
+#> ── 1. Likelihood ratio test of rho = 0 (FH vs Spatial FH, ML) ──
+#> 
+#> • Standard FH: sigma2_u = 2.2353, logLik = -65.22, AIC = 138.44
+#> • Spatial FH (SAR): sigma2_u = 0.8462, rho = -1, logLik = -63.12, AIC = 136.23
+#> • LR = 4.2 (df = 1), asymptotic p-value = 0.04042
+#> • Parametric bootstrap p-value = 0.02985 (200 replicates)
+#> • Delta AIC = -2.2, Delta BIC = -0.73 (Spatial FH minus FH)
+#> 
+#> ── 2. Impact on the estimates ──
+#> 
+#> • |EBLUP_SFH - EBLUP_FH| / sqrt(MSE_FH): median 0.231, max 0.562
+#> • Median MSE ratio (SFH / FH): 0.784
+#> 
+#> ── 3. Residual Moran's I (descriptive) ──
+#> 
+#> • Standardised FH residuals: I = -0.2604 (expected -0.0323), p-value = 0.05742
+#> 
+#> ── Recommendation (alpha = 0.05) ──
+#> 
+#> ✔ Spatial model recommended.
+#> ✔ The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model:
+#>   the area effects are spatially correlated.
+#> ℹ Use `eblup_sfh()`, or `hb_area(spatial = 'sar')` / `'bym2'`; check the impact
+#>   above.
+# }
 ```

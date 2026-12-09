@@ -314,13 +314,6 @@
 <td align="left">Gaussian, Binomial, Poisson</td>
 <td align="left">✓ BYM2/Besag</td>
 </tr>
-<tr>
-<td align="left"><strong>Sub-indicator of a parent indicator</strong></td>
-<td align="left"><code><a href="reference/hb_ratio.html">hb_ratio()</a></code></td>
-<td align="left">Binomial share of the parent, never above it</td>
-<td align="left">Through <code><a href="reference/hb_area.html">hb_area()</a></code>
-</td>
-</tr>
 </tbody>
 </table>
 <p>The Bayesian models are fitted with <code>engine = inla_engine()</code> (default). All four can also be fitted by MCMC in Python (NumPyro on JAX, CPU or GPU) with <code>engine = jax_engine()</code>; those fits report R-hat, effective sample sizes, divergences and E-BFMI. <code><a href="reference/hb_area.html">hb_area()</a></code> also accepts covariates measured with error (<code>var_x</code>). The default priors are the same for both engines and are documented in the <a href="articles/hb-priors.html">priors article</a>.</p>
@@ -343,22 +336,22 @@
 <tr>
 <td align="left">Before fitting</td>
 <td align="left">
-<code><a href="reference/create_weights.html">create_weights()</a></code> (spatial weights), <code><a href="reference/spatial_test.html">spatial_test()</a></code> (Moran’s I, LM tests), <code><a href="reference/gvf_smooth.html">gvf_smooth()</a></code> (smoothing of sampling variances), <code><a href="reference/effective_trials.html">effective_trials()</a></code> (effective sample sizes for binomial models), <code><a href="reference/step_sae.html">step_sae()</a></code> (covariate selection)</td>
+<code><a href="reference/create_weights.html">create_weights()</a></code> (spatial weights), <code><a href="reference/spatial_test.html">spatial_test()</a></code> (does a Fay-Herriot model need a spatial effect: likelihood ratio test and impact on the estimates), <code><a href="reference/gvf_smooth.html">gvf_smooth()</a></code> (smoothing of sampling variances), <code><a href="reference/effective_trials.html">effective_trials()</a></code> (effective sample sizes for binomial models), <code><a href="reference/step_sae.html">step_sae()</a></code> (covariate selection)</td>
 </tr>
 <tr>
 <td align="left">Checking a fit</td>
 <td align="left">
-<code><a href="reference/diagnose.html">diagnose()</a></code> (precision gain, goodness of fit, calibration, residual spatial autocorrelation, PIT and CPO), <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>, <code><a href="reference/compare_sae.html">compare_sae()</a></code> (agreement between two models)</td>
+<code><a href="reference/diagnose.html">diagnose()</a></code> (precision gain, goodness of fit, calibration, residual spatial autocorrelation, PIT and CPO), <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> (also of several models together)</td>
 </tr>
 <tr>
 <td align="left">Benchmarking</td>
 <td align="left">
-<code><a href="reference/benchmark_sae.html">benchmark_sae()</a></code> after the fit (ratio, difference, optimal, logit), or <code>self_benchmark = TRUE</code> inside the model functions</td>
+<code><a href="reference/benchmark_sae.html">benchmark_sae()</a></code> after the fit (ratio, difference, optimal, logit; with the MSE of the benchmarked estimates), or <code>self_benchmark = TRUE</code> inside the model functions</td>
 </tr>
 <tr>
 <td align="left">Reporting</td>
 <td align="left">
-<code><a href="reference/add_reliability_flags.html">add_reliability_flags()</a></code> (RSE tiers, or classes with their probability), <code><a href="reference/map_sae.html">map_sae()</a></code> (choropleth maps), <code><a href="reference/export_sae.html">export_sae()</a></code> (spreadsheets)</td>
+<code><a href="reference/add_reliability_flags.html">add_reliability_flags()</a></code> (RSE tiers, or classes with their probability), <code><a href="reference/map_sae.html">map_sae()</a></code> (choropleth maps)</td>
 </tr>
 <tr>
 <td align="left">Simulation</td>
@@ -493,7 +486,7 @@
 <li>
 <a href="articles/spatial-temporal.html"><strong>Spatial &amp; Spatio-Temporal Models (EBLUP)</strong></a>: Working with spatial weights matrices, spatial kriging, and spatio-temporal panels.</li>
 <li>
-<a href="articles/hb-area-inla.html"><strong>Bayesian Area-Level Models (INLA)</strong></a>: Hierarchical Bayesian SAE with 6 distributions and spatial-temporal effects, MCMC convergence checks, covariates measured with error, and <code><a href="reference/hb_ratio.html">hb_ratio()</a></code>.</li>
+<a href="articles/hb-area-inla.html"><strong>Bayesian Area-Level Models (INLA)</strong></a>: Hierarchical Bayesian SAE with 6 distributions and spatial-temporal effects, MCMC convergence checks, covariates measured with error, and binomial models with effective trials.</li>
 <li>
 <a href="articles/hb-priors.html"><strong>Default Priors of the HB Models</strong></a>: The default priors of both engines and the simulations behind them.</li>
 <li>

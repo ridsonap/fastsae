@@ -160,7 +160,7 @@ without a sample), so every output below comes from a real call.</p>
 <td align="left">Which model?</td>
 <td align="left">
 <code><a href="../reference/eblup_fh.html">eblup_fh()</a></code>, <code><a href="../reference/eblup_sfh.html">eblup_sfh()</a></code>,
-<code><a href="../reference/compare_sae.html">compare_sae()</a></code>
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
 </td>
 </tr>
 <tr class="odd">
@@ -179,7 +179,8 @@ without a sample), so every output below comes from a real call.</p>
 <td align="left">7</td>
 <td align="left">How are the results reported?</td>
 <td align="left">
-<code><a href="../reference/map_sae.html">map_sae()</a></code>, <code><a href="../reference/export_sae.html">export_sae()</a></code>
+<code><a href="../reference/add_reliability_flags.html">add_reliability_flags()</a></code>,
+<code><a href="../reference/map_sae.html">map_sae()</a></code>
 </td>
 </tr>
 </tbody>
@@ -215,49 +216,52 @@ here; see <code><a href="../reference/gvf_smooth.html">?gvf_smooth</a></code> fo
 <div class="section level2">
 <h2 id="is-there-spatial-structure">2. Is there spatial structure?<a class="anchor" aria-label="anchor" href="#is-there-spatial-structure"></a>
 </h2>
-<p><code><a href="../reference/spatial_test.html">spatial_test()</a></code> runs the tests before any spatial model
-is fitted: Moran’s I on the direct estimates and on the regression
-residuals, the Anselin LM tests, and a likelihood ratio test of the
-Spatial Fay-Herriot model against the standard one.
+<p><code><a href="../reference/spatial_test.html">spatial_test()</a></code> asks whether the area effects of the
+Fay-Herriot model are spatially correlated: it fits the standard and the
+Spatial Fay-Herriot model by ML and tests
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math>
+with the likelihood ratio, which accounts for the sampling variances.
+With few areas, or with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ρ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\rho</annotation></semantics></math>
+at the bound of its range, <code>B</code> gives a parametric bootstrap
+p-value. It also shows how much the spatial model would change the
+estimates, in standard errors of the standard ones.
 <code><a href="../reference/create_weights.html">create_weights()</a></code> builds <code>W</code> from polygons or
 coordinates; <code>mys_proxmat</code> is ready-made here.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/spatial_test.html">spatial_test</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>, W <span class="op">=</span> <span class="va">mys_proxmat</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/spatial_test.html">spatial_test</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>, W <span class="op">=</span> <span class="va">mys_proxmat</span>,</span>
+<span>             B <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Pre-Modeling Spatial Diagnostic Tests (fastsae)</span> <span style="color: #00BBBB;">─────────────────────────────</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Spatial Fay-Herriot Test (fastsae)</span> <span style="color: #00BBBB;">──────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">1. Direct Response Variable (ESDA)</span> ──</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">1. Likelihood ratio test of rho = 0 (FH vs Spatial FH, ML)</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Global Moran's I: <span style="color: #0000BB;">-0.2773</span> (Expected: <span style="color: #0000BB;">-0.0323</span>, z-stat: <span style="color: #0000BB;">-2.049</span>)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> p-value: <span style="color: #0000BB;">"0.9798"</span> [ns]</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Direct estimates show no significant spatial clustering.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Standard FH: sigma2_u = <span style="color: #0000BB;">2.1629</span>, logLik = <span style="color: #0000BB;">-65.01</span>, AIC = <span style="color: #0000BB;">140.02</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Spatial FH (SAR): sigma2_u = <span style="color: #0000BB;">0.8141</span>, rho = <span style="color: #0000BB;">-1</span>, logLik = <span style="color: #0000BB;">-63.06</span>, AIC = <span style="color: #0000BB;">138.12</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> LR = <span style="color: #0000BB;">3.901</span> (df = 1), asymptotic p-value = 0.04825</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Parametric bootstrap p-value = 0.02985 (200 replicates)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Delta AIC = <span style="color: #0000BB;">-1.9</span>, Delta BIC = <span style="color: #0000BB;">-0.44</span> (Spatial FH minus FH)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">2. Regression Residuals (Controlling for Auxiliary Variables)</span> ──</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">2. Impact on the estimates</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Residual Moran's I: <span style="color: #0000BB;">-0.246</span> (z-stat: <span style="color: #0000BB;">-1.778</span>, p-value: <span style="color: #0000BB;">"0.9623"</span>) [ns]</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Anselin LM-Error Test: <span style="color: #0000BB;">3.616</span> (df = 1, p-value: <span style="color: #0000BB;">"0.05724"</span>) [ns]</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Anselin LM-Lag Test: <span style="color: #0000BB;">1.974</span> (df = 1, p-value: <span style="color: #0000BB;">"0.16"</span>)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> |EBLUP_SFH - EBLUP_FH| / sqrt(MSE_FH): median <span style="color: #0000BB;">0.233</span>, max <span style="color: #0000BB;">0.559</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Median MSE ratio (SFH / FH): <span style="color: #0000BB;">0.809</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">3. Model Comparison (Standard FH vs Spatial FH)</span> ──</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">3. Residual Moran's I (descriptive)</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Standard FH: sigma2_u = <span style="color: #0000BB;">2.1629</span>, ML LogLik = <span style="color: #0000BB;">-65.01</span>, AIC = <span style="color: #0000BB;">140.02</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Spatial FH (SAR): sigma2_u = <span style="color: #0000BB;">0.8141</span>, rho = <span style="color: #0000BB;">-1</span>, ML LogLik = <span style="color: #0000BB;">-63.06</span>, AIC =</span></span>
-<span><span class="co">#&gt;   <span style="color: #0000BB;">138.12</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Likelihood Ratio: Chisq = <span style="color: #0000BB;">3.901</span> (df = 1, p-value = <span style="color: #0000BB;">"0.04825"</span>) [*]</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Information Delta: Delta AIC = <span style="color: #0000BB;">-1.9</span>, Delta BIC = <span style="color: #0000BB;">-0.44</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Standardised FH residuals: I = <span style="color: #0000BB;">-0.2349</span> (expected <span style="color: #0000BB;">-0.0323</span>), p-value = 0.09139</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── <span style="font-weight: bold;">4. Final Recommendation</span> ──</span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Recommendation (alpha = 0.05)</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Decision test: likelihood ratio test (FH vs Spatial FH) at alpha = 0.05.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> SPATIAL MODEL RECOMMENDED: Significant spatial spillover detected.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model</span></span>
-<span><span class="co">#&gt;   in favour of the Spatial Fay-Herriot model.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Recommended functions: `eblup_sfh()` (Frequentist) or `hb_area(..., spatial =</span></span>
-<span><span class="co">#&gt;   'bym2')` (Bayesian).</span></span></code></pre></div>
-<p>Read the tests together, not one at a time. Here the likelihood ratio
-test is just significant, but the Moran’s I of the residuals is negative
-and not significant, and the spatial model puts the autocorrelation at
-the boundary:</p>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Spatial model recommended.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> The likelihood ratio test of rho = 0 rejects the standard Fay-Herriot model:</span></span>
+<span><span class="co">#&gt;   the area effects are spatially correlated.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Use `eblup_sfh()`, or `hb_area(spatial = 'sar')` / `'bym2'`; check the impact</span></span>
+<span><span class="co">#&gt;   above.</span></span></code></pre></div>
+<p>A significant test is not the whole answer. Here both p-values are
+below 0.05, but the estimates move by a quarter of a standard error in
+the median domain, and the spatial model puts the autocorrelation at the
+boundary:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_sfh_full</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eblup_sfh.html">eblup_sfh</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>,</span>
 <span>                          W <span class="op">=</span> <span class="va">mys_proxmat</span>, print_result <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -268,10 +272,10 @@ the boundary:</p>
 is on the edge of its parameter space (see the NEWS file for how
 <code><a href="../reference/eblup_sfh.html">eblup_sfh()</a></code> treats it), and it means negative, not
 positive, spatial dependence, which is not the “neighbours resemble each
-other” pattern that motivates a spatial model. On these data the
-evidence for a spatial effect is weak, and the decision below is to keep
-the standard model. On data with clear positive clustering the tests
-agree, and the spatial model is the choice.</p>
+other” pattern that motivates a spatial model. On these data the spatial
+effect is negative and changes the estimates little, and the decision
+below is to keep the standard model. On data with clear positive
+clustering the spatial model is the choice.</p>
 </div>
 <div class="section level2">
 <h2 id="select-the-covariates">3. Select the covariates<a class="anchor" aria-label="anchor" href="#select-the-covariates"></a>
@@ -290,7 +294,7 @@ selected model is then refitted with the method of the original.</p>
 <span><span class="co">#&gt; 3 - x3 141.0402</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">sel</span><span class="op">$</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="co">#&gt; y ~ x2</span></span>
-<span><span class="co">#&gt; &lt;environment: 0x590987825310&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; &lt;environment: 0x654cee2fe258&gt;</span></span></code></pre></div>
 <p>Select with the model you intend to use. With a spatial model, a
 spatially smooth covariate and the spatial random effect explain the
 same variation, so the covariates kept by a non-spatial search can be
@@ -309,46 +313,23 @@ and compare them on the same domains:</p>
 <code class="sourceCode R"><span><span class="va">fit_fh</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eblup_fh.html">eblup_fh</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>, print_result <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">fit_sfh</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eblup_sfh.html">eblup_sfh</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span>, vardir <span class="op">=</span> <span class="op">~</span><span class="va">vardir</span>, data <span class="op">=</span> <span class="va">mys</span>, W <span class="op">=</span> <span class="va">mys_proxmat</span>,</span>
 <span>                     print_result <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/compare_sae.html">compare_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, <span class="va">fit_sfh</span>, names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FH"</span>, <span class="st">"SFH"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Small Area Estimation Model Concordance &amp; Comparison</span> <span style="color: #00BBBB;">────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Model 1</span>: FH</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Model 2</span>: SFH</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Matched Domains</span>: 42</span></span>
-<span><span class="co">#&gt; ────────────────────────────────────────────────────────────────────────────────</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Agreement, Ranking &amp; Efficiency Metrics:</span></span>
-<span><span class="co">#&gt;  Group       Metric                                      Value            </span></span>
-<span><span class="co">#&gt;  Domains     Matched Domains                             42               </span></span>
-<span><span class="co">#&gt;  Agreement   Mean Difference (SFH - FH)                  -0.0095          </span></span>
-<span><span class="co">#&gt;  Agreement   95% Limits of Agreement                     [-0.7415, 0.7225]</span></span>
-<span><span class="co">#&gt;  Agreement   Mean Absolute Difference (MAE)              0.2857           </span></span>
-<span><span class="co">#&gt;  Agreement   Root Mean Squared Difference (RMSD)         0.3691           </span></span>
-<span><span class="co">#&gt;  Agreement   Lin's Concordance Correlation (CCC)         0.9750           </span></span>
-<span><span class="co">#&gt;  Uncertainty Median |Difference| / RMSE of FH            0.213            </span></span>
-<span><span class="co">#&gt;  Uncertainty % of domains with |Difference| &gt; RMSE of FH 0.0%             </span></span>
-<span><span class="co">#&gt;  Ranking     Spearman Rank Correlation (rho)             0.9610           </span></span>
-<span><span class="co">#&gt;  Ranking     Mean Absolute Rank Change                   2.50             </span></span>
-<span><span class="co">#&gt;  Ranking     Shared Top 4 (highest estimates)            4 / 4            </span></span>
-<span><span class="co">#&gt;  Ranking     Shared Bottom 4 (lowest estimates)          4 / 4            </span></span>
-<span><span class="co">#&gt;  Efficiency  Mean MSE Ratio (FH / SFH)                   1.3998           </span></span>
-<span><span class="co">#&gt;  Efficiency  Median MSE Ratio (FH / SFH)                 1.2767           </span></span>
-<span><span class="co">#&gt;  Efficiency  % of domains where SFH is more efficient    100.0%           </span></span>
-<span><span class="co">#&gt;  Efficiency  Mean RSE % (FH)                             25.13%           </span></span>
-<span><span class="co">#&gt;  Efficiency  Mean RSE % (SFH)                            21.12%</span></span></code></pre></div>
-<p><code><a href="../reference/compare_sae.html">compare_sae()</a></code> reports agreement (Bland-Altman limits,
-Lin’s concordance correlation), ranking, and efficiency. A model that is
-more efficient on paper is only better if it is also right: the MSE
-ratio is computed under each model’s own assumptions, so a smaller MSE
-does not by itself justify a model whose spatial parameter sits on the
-boundary. Here the two sets of estimates are very close, and the simpler
-model is kept.</p>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>FH <span class="op">=</span> <span class="va">fit_fh</span>, SFH <span class="op">=</span> <span class="va">fit_sfh</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"scatter"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="optimal-workflow_files/figure-html/fit-1.png" class="r-plt" alt="" width="672"></p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>FH <span class="op">=</span> <span class="va">fit_fh</span>, SFH <span class="op">=</span> <span class="va">fit_sfh</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"mse"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="optimal-workflow_files/figure-html/fit-2.png" class="r-plt" alt="" width="672"></p>
+<p>The first plot shows how far the two sets of estimates agree, the
+second their MSEs. A model that is more efficient on paper is only
+better if it is also right: each MSE is computed under the model’s own
+assumptions, so a smaller MSE does not by itself justify a model whose
+spatial parameter sits on the boundary. Here the two sets of estimates
+are very close, and the simpler model is kept.</p>
 <p>When the response is a proportion, a count or a skewed positive
 quantity, or you want the uncertainty as a posterior, use
 <code><a href="../reference/hb_area.html">hb_area()</a></code> instead (see the <a href="hb-area-inla.html">Bayesian article</a>); with unit-level data,
 <code><a href="../reference/eblup_bhf.html">eblup_bhf()</a></code> or <code><a href="../reference/hb_unit.html">hb_unit()</a></code> (see the <a href="unit-level-bhf.html">unit-level article</a>).
-<code><a href="../reference/step_sae.html">step_sae()</a></code> and <code><a href="../reference/compare_sae.html">compare_sae()</a></code> work with those
-too. If the MSE matters more than the point estimates,
+<code><a href="../reference/step_sae.html">step_sae()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> work with those too.
+If the MSE matters more than the point estimates,
 <code><a href="../reference/eblup_sfh.html">eblup_sfh()</a></code> and <code><a href="../reference/eblup_stfh.html">eblup_stfh()</a></code> also have a
 parametric bootstrap MSE (<code>mse_type = "pbmse"</code>), run in
 parallel.</p>
@@ -356,7 +337,7 @@ parallel.</p>
 <div class="section level2">
 <h2 id="check-the-model">5. Check the model<a class="anchor" aria-label="anchor" href="#check-the-model"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">diag_fh</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/diagnose.html">diagnose</a></span><span class="op">(</span><span class="va">fit_fh</span>, W <span class="op">=</span> <span class="va">mys_proxmat</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">mys</span><span class="op">$</span><span class="va">y</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">mys</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">diag_fh</span><span class="op">$</span><span class="va">precision</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean_direct_rse"</span>, <span class="st">"mean_sae_rse"</span>, <span class="st">"prop_reliable"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $mean_direct_rse</span></span>
@@ -374,7 +355,7 @@ direct estimates, the goodness of fit of Brown et al. (2001), the
 descriptive calibration regression, and the residual spatial
 autocorrelation; see the <a href="model-diagnostics.html">diagnostics
 article</a> for how to read each. The plots are one call away:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">diag_fh</span>, type <span class="op">=</span> <span class="st">"calibration"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="optimal-workflow_files/figure-html/diag_plot-1.png" class="r-plt" alt="" width="672"></p>
 <p>Two things to look for: a calibration slope far from 1 together with
@@ -391,7 +372,7 @@ reproduce a published estimate for the whole population.
 target must come from outside the model, such as the national direct
 estimate of the same survey. Here the sample-weighted mean of the direct
 estimates stands in for it:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">national</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/weighted.mean.html" class="external-link">weighted.mean</a></span><span class="op">(</span><span class="va">mys</span><span class="op">$</span><span class="va">y</span>, <span class="va">mys</span><span class="op">$</span><span class="va">weight</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">bm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/benchmark_sae.html">benchmark_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, target <span class="op">=</span> <span class="va">national</span>, weight <span class="op">=</span> <span class="va">mys</span><span class="op">$</span><span class="va">weight</span>, method <span class="op">=</span> <span class="st">"ratio"</span><span class="op">)</span></span>
 <span></span>
@@ -406,25 +387,38 @@ that the example runs. With sample shares, the benchmark reproduces a
 figure that is not the population mean. The ratio, difference, optimal
 and logit methods differ in how they spread the adjustment and in what
 happens to the MSE (see <code><a href="../reference/benchmark_sae.html">?benchmark_sae</a></code>); benchmarking also
-adds to the MSE of the adjusted estimates (the
-<code>mse_benchmarked</code> column of the result). If you want the
-constraint built into the fit, use <code>self_benchmark = TRUE</code> in
-the model function instead.</p>
+changes the MSE of the adjusted estimates: the result has their
+<code>mse_benchmarked</code> and <code>rse_benchmarked</code>, which
+<code><a href="../reference/add_reliability_flags.html">add_reliability_flags()</a></code> and <code><a href="../reference/map_sae.html">map_sae()</a></code> use for
+a benchmarked result. If you want the constraint built into the fit, use
+<code>self_benchmark = TRUE</code> in the model function instead.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">bm</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"benchmarked"</span>, <span class="st">"mse"</span>, <span class="st">"mse_benchmarked"</span>, <span class="st">"rse_benchmarked"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   domain benchmarked       mse mse_benchmarked rse_benchmarked</span></span>
+<span><span class="co">#&gt; 1      1    7.786610 0.5517815       0.5167562        9.231971</span></span>
+<span><span class="co">#&gt; 2      2    6.932234 0.6693013       0.6569853       11.692425</span></span>
+<span><span class="co">#&gt; 3      3    5.348013 0.6962551       0.6855429       15.481922</span></span>
+<span><span class="co">#&gt; 4      4    4.344540 0.5487806       0.5317134       16.783980</span></span>
+<span><span class="co">#&gt; 5      5    6.510957 0.9185622       0.7734403       13.507301</span></span>
+<span><span class="co">#&gt; 6      6    4.197879 0.3481484       0.3448888       13.989739</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="report">7. Report<a class="anchor" aria-label="anchor" href="#report"></a>
 </h2>
-<p><code><a href="../reference/map_sae.html">map_sae()</a></code> draws choropleth maps of the estimate, its RSE
-or its reliability tier from an <code>sf</code> object, and
-<code><a href="../reference/export_sae.html">export_sae()</a></code> writes the estimates, the reliability flags
-and the benchmarked values to a spreadsheet:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".xlsx"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../reference/export_sae.html">export_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, file <span class="op">=</span> <span class="va">out</span>, benchmark <span class="op">=</span> <span class="va">bm</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Successfully exported SAE results to Excel: <span style="color: #0000BB;">/tmp/Rtmp8YRR08/file57312db7f4f7.xlsx</span></span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/add_reliability_flags.html">add_reliability_flags()</a></code> adds the reliability tier of
+each estimate by its RSE, here of the benchmarked estimates, and
+<code><a href="../reference/map_sae.html">map_sae()</a></code> draws choropleth maps of the estimate, its RSE or
+its reliability tier from an <code>sf</code> object. The tables are data
+frames, ready for <code><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv()</a></code> or a spreadsheet package:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">flags_bm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_reliability_flags.html">add_reliability_flags</a></span><span class="op">(</span><span class="va">bm</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">flags_bm</span><span class="op">$</span><span class="va">reliability</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;               Reliable (RSE ≤ 25%) Use with caution (25% &lt; RSE ≤ 50%) </span></span>
+<span><span class="co">#&gt;                                 24                                 17 </span></span>
+<span><span class="co">#&gt;             Unreliable (RSE &gt; 50%) </span></span>
+<span><span class="co">#&gt;                                  1</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># needs polygons: an sf object with one row per domain and a key to match `domain`</span></span>
 <span><span class="fu"><a href="../reference/map_sae.html">map_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, sf_geom <span class="op">=</span> <span class="va">polygons</span>, key <span class="op">=</span> <span class="st">"area_id"</span>, type <span class="op">=</span> <span class="st">"estimate"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/map_sae.html">map_sae</a></span><span class="op">(</span><span class="va">fit_fh</span>, sf_geom <span class="op">=</span> <span class="va">polygons</span>, key <span class="op">=</span> <span class="st">"area_id"</span>, type <span class="op">=</span> <span class="st">"reliability"</span><span class="op">)</span></span></code></pre></div>

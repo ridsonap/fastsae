@@ -2,12 +2,11 @@
 
 Provides standard R
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) dispatch for
-`fastsae` models. Automatically routes to
-[`map_sae`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md) if
-spatial geometry is supplied, to two-model comparison if a second
-`fastsae` model is provided, or to
-[`autoplot`](https://ggplot2.tidyverse.org/reference/autoplot.html) for
-diagnostic and estimate plots.
+`fastsae` models: the
+[`autoplot`](https://ggplot2.tidyverse.org/reference/autoplot.html) of
+the model, or of both models when a second `fastsae` model is given.
+Maps are drawn by
+[`map_sae`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md).
 
 ## Usage
 
@@ -24,12 +23,11 @@ plot(x, y = NULL, ...)
 
 - y:
 
-  Optional second object (e.g. another `fastsae` model for comparison).
+  Optional second `fastsae` model, for a comparison.
 
 - ...:
 
   Additional arguments passed to
-  [`map_sae`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md) or
   [`autoplot`](https://ggplot2.tidyverse.org/reference/autoplot.html).
 
 ## Value

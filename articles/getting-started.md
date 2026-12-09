@@ -212,13 +212,13 @@ autoplot(fit_fh, type = "ribbon")
 
 ![](getting-started_files/figure-html/plot_ribbon-1.png)
 
-`type = "rse"` plots the relative standard errors, `type = "map"` passes
-the fit to
-[`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
-for a choropleth map (it needs an `sf` object), and a named list of fits
-gives `"comparison"`, `"mse"`, `"scatter"` and `"map"` plots across
-models (see
+`type = "rse"` plots the relative standard errors, and a named list of
+fits gives `"comparison"`, `"mse"` and `"scatter"` plots across models
+(see
 [spatial-temporal.html](https://ridsonap.is-a.dev/fastsae/articles/spatial-temporal.md)).
+Choropleth maps are drawn by
+[`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
+(it needs an `sf` object).
 
 ### 5. Log-Fay-Herriot Model (`transform = "log"`)
 
@@ -289,8 +289,7 @@ Spatio-Temporal Models (EBLUP)**:
 [hb-area-inla.html](https://ridsonap.is-a.dev/fastsae/articles/hb-area-inla.md)
 (Non-Gaussian families: Beta, Poisson, Negative Binomial, Gamma,
 Binomial, and spatio-temporal interactions, MCMC convergence checks, and
-[`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md)
-for a sub-indicator of a parent indicator). - **Model Diagnostics and
+binomial models with effective trials). - **Model Diagnostics and
 Residual Analysis (`diagnose`)**:
 [model-diagnostics.html](https://ridsonap.is-a.dev/fastsae/articles/model-diagnostics.md)
 (Calibration tests, RSE reduction, and Moran’s I). - **Unit-Level

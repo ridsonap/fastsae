@@ -146,7 +146,6 @@ dengan:
 | **HB tingkat area** | [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md) | Gaussian, Beta, Binomial, Poisson, NB, Gamma | ✓ Dukungan penuh |
 | **HB tingkat unit** | [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md) | Gaussian, Binomial, Poisson | ✓ BYM2/Besag |
 | **HB dua tingkat** | [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md) | Gaussian, Binomial, Poisson | ✓ BYM2/Besag |
-| **Subindikator dari indikator induk** | [`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md) | Pangsa binomial dari indikator induk, tidak pernah melebihinya | Melalui [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md) |
 
 Model Bayesian diestimasi dengan `engine = inla_engine()` (bawaan).
 Keempatnya juga dapat diestimasi dengan MCMC di Python (NumPyro di atas
@@ -164,10 +163,10 @@ bawaan](https://ridsonap.is-a.dev/fastsae/articles/id/hb-priors.md).
 
 | Tahap | Fungsi |
 |:---|:---|
-| Sebelum estimasi | [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md) (matriks pembobot spasial), [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md) (Moran’s I, uji LM), [`gvf_smooth()`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md) (penghalusan varians sampling), [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md) (ukuran sampel efektif untuk model binomial), [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md) (pemilihan kovariat) |
-| Memeriksa hasil estimasi | [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md) (peningkatan presisi, kecocokan model, kalibrasi, autokorelasi spasial residual, PIT dan CPO), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html), [`compare_sae()`](https://ridsonap.is-a.dev/fastsae/reference/compare_sae.md) (kesesuaian antara dua model) |
-| Benchmarking | [`benchmark_sae()`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md) setelah estimasi (rasio, selisih, optimal, logit), atau `self_benchmark = TRUE` di dalam fungsi model |
-| Pelaporan | [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md) (tingkat keandalan RSE, atau kelas beserta peluangnya), [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md) (peta koroplet), [`export_sae()`](https://ridsonap.is-a.dev/fastsae/reference/export_sae.md) (lembar kerja) |
+| Sebelum estimasi | [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md) (matriks pembobot spasial), [`spatial_test()`](https://ridsonap.is-a.dev/fastsae/reference/spatial_test.md) (apakah model Fay-Herriot memerlukan efek spasial: uji rasio likelihood dan dampaknya pada estimasi), [`gvf_smooth()`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md) (penghalusan varians sampling), [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md) (ukuran sampel efektif untuk model binomial), [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md) (pemilihan kovariat) |
+| Memeriksa hasil estimasi | [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md) (peningkatan presisi, kecocokan model, kalibrasi, autokorelasi spasial residual, PIT dan CPO), [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) (juga untuk beberapa model sekaligus) |
+| Benchmarking | [`benchmark_sae()`](https://ridsonap.is-a.dev/fastsae/reference/benchmark_sae.md) setelah estimasi (rasio, selisih, optimal, logit; beserta MSE estimasi hasil benchmarking), atau `self_benchmark = TRUE` di dalam fungsi model |
+| Pelaporan | [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md) (tingkat keandalan RSE, atau kelas beserta peluangnya), [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md) (peta koroplet) |
 | Simulasi | [`sim_area_data()`](https://ridsonap.is-a.dev/fastsae/reference/sim_area_data.md), [`sim_series_data()`](https://ridsonap.is-a.dev/fastsae/reference/sim_series_data.md) |
 
 ------------------------------------------------------------------------
@@ -261,8 +260,7 @@ Panduan rinci, contoh lengkap, dan analisis kinerja:
   (INLA)**](https://ridsonap.is-a.dev/fastsae/articles/id/hb-area-inla.md):
   SAE Bayesian hierarkis untuk 6 distribusi serta efek spasial dan
   temporal, pemeriksaan konvergensi MCMC, kovariat dengan galat
-  pengukuran, dan
-  [`hb_ratio()`](https://ridsonap.is-a.dev/fastsae/reference/hb_ratio.md).
+  pengukuran, dan model binomial dengan banyaknya percobaan efektif.
 - [**Prior Bawaan Model
   HB**](https://ridsonap.is-a.dev/fastsae/articles/id/hb-priors.md):
   prior yang dipakai secara bawaan dan alasan pemilihannya.
