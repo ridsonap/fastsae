@@ -701,10 +701,8 @@ autoplot.fastsae_diagnose <- function(object,
 #'
 #' The stored trace of the key parameters, plus rows of `draws` (chain-major,
 #' as NumPyro concatenates the chains) for parameters `hb[j]` not in it.
-#' The chains of an hb_ratio() fit are those of its sub-proportion model.
 #' @noRd
 .mcmc_trace <- function(object, pars) {
-  if (inherits(object, "fastsae_hb_ratio")) object <- object$ratio_fit
   trace <- object$trace
   if (is.null(trace)) {
     cli::cli_abort(c(
@@ -816,12 +814,11 @@ autoplot.fastsae_diagnose <- function(object,
 #' Divergence plot of a jax_engine() fit: draws of two parameters, divergent draws on top
 #' @noRd
 .autoplot_divergence <- function(object, pars = NULL, log = NULL, title = NULL, ...) {
-  src <- if (inherits(object, "fastsae_hb_ratio")) object$ratio_fit else object
-  if (is.null(src$trace)) {
+  if (is.null(object$trace)) {
     # the message of .mcmc_trace(): not a jax_engine() fit
     .mcmc_trace(object, NULL)
   }
-  div <- src$divergent_draws
+  div <- object$divergent_draws
   if (is.null(div)) {
     cli::cli_abort(c(
       "This fit has no record of which draws were divergent.",
@@ -829,7 +826,7 @@ autoplot.fastsae_diagnose <- function(object,
     ))
   }
   if (is.null(pars)) {
-    avail <- dimnames(src$trace)$parameter
+    avail <- dimnames(object$trace)$parameter
     scale_pars <- avail[.mcmc_scale_par(avail)]
     y_par <- if (length(scale_pars) > 0) scale_pars[1] else avail[1]
     hb_pars <- grep("^hb\\[", avail, value = TRUE)

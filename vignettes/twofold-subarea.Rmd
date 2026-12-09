@@ -224,14 +224,19 @@ head(fit_hb$df_hb)
 head(fit_hb$df_area)
 ```
 
-With the default priors the posterior means are very close to the EBLUP (mean difference, limits
-of agreement and Lin's concordance correlation below):
+With the default priors the posterior means are very close to the EBLUP, and the posterior
+variances are smaller than the EBLUP MSEs:
 
 ```{r compare_hb, eval = has_inla}
-compare_sae(fit_tf, fit_hb, names = c("EBLUP two-fold", "HB two-fold"))
+both <- merge(fit_tf$df_eblup, fit_hb$df_hb, by = c("domain", "subarea"))
+c(
+  mean_difference = mean(both$hb - both$eblup),
+  max_abs_difference = max(abs(both$hb - both$eblup)),
+  median_variance_ratio = median(both$mse.y / both$mse.x) # posterior variance / MSE
+)
 ```
 
-`compare_sae()` reports smaller posterior variances than EBLUP MSEs. The two are not the same
+The posterior variances are smaller than the EBLUP MSEs. The two are not the same
 quantity, and here the posterior mean of $\sigma_u^2$ is also smaller than the REML estimate
 (both are below the true value 0.5, which is hard to separate from sampling variances of 0.5 to
 2). A smaller reported uncertainty is therefore not evidence of a more accurate estimator. With

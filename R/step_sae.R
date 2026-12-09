@@ -88,7 +88,7 @@
 #' information criterion in singular learning theory. \emph{Journal of Machine Learning
 #' Research}, 11, 3571-3594.
 #'
-#' @seealso \code{\link{compare_sae}}, \code{\link{spatial_test}}
+#' @seealso \code{\link{diagnose}}, \code{\link{spatial_test}}
 #' @export
 #' @examples
 #' data(mys)

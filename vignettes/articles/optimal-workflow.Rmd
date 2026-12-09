@@ -27,7 +27,7 @@ in 42 regencies, 10 of them without a sample), so every output below comes from 
 | 1 | How good are the direct estimates? | `add_reliability_flags()`, `gvf_smooth()` |
 | 2 | Is there spatial structure to model? | `create_weights()`, `spatial_test()` |
 | 3 | Which covariates? | `step_sae()` |
-| 4 | Which model? | `eblup_fh()`, `eblup_sfh()`, `compare_sae()` |
+| 4 | Which model? | `eblup_fh()`, `eblup_sfh()`, `autoplot()` |
 | 5 | Is the model adequate? | `diagnose()`, `autoplot()` |
 | 6 | Do the estimates add up to a published total? | `benchmark_sae()` |
 | 7 | How are the results reported? | `map_sae()`, `export_sae()` |
@@ -112,19 +112,20 @@ the same domains:
 fit_fh <- eblup_fh(y ~ x2, vardir = ~vardir, data = mys, print_result = FALSE)
 fit_sfh <- eblup_sfh(y ~ x2, vardir = ~vardir, data = mys, W = mys_proxmat,
                      print_result = FALSE)
-compare_sae(fit_fh, fit_sfh, names = c("FH", "SFH"))
+autoplot(list(FH = fit_fh, SFH = fit_sfh), type = "scatter")
+autoplot(list(FH = fit_fh, SFH = fit_sfh), type = "mse")
 ```
 
-`compare_sae()` reports agreement (Bland-Altman limits, Lin's concordance correlation),
-ranking, and efficiency. A model that is more efficient on paper is only better if it is
-also right: the MSE ratio is computed under each model's own assumptions, so a smaller MSE
+The first plot shows how far the two sets of estimates agree, the second their MSEs. A model
+that is more efficient on paper is only better if it is also right: each MSE is computed
+under the model's own assumptions, so a smaller MSE
 does not by itself justify a model whose spatial parameter sits on the boundary. Here the
 two sets of estimates are very close, and the simpler model is kept.
 
 When the response is a proportion, a count or a skewed positive quantity, or you want the
 uncertainty as a posterior, use `hb_area()` instead (see the
 [Bayesian article](hb-area-inla.html)); with unit-level data, `eblup_bhf()` or `hb_unit()`
-(see the [unit-level article](unit-level-bhf.html)). `step_sae()` and `compare_sae()` work
+(see the [unit-level article](unit-level-bhf.html)). `step_sae()` and `autoplot()` work
 with those too. If the MSE matters more than the point estimates, `eblup_sfh()` and
 `eblup_stfh()` also have a parametric bootstrap MSE (`mse_type = "pbmse"`), run in parallel.
 

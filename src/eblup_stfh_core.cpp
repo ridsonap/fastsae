@@ -262,28 +262,6 @@ struct StLR {
     R.rows(off, off + px - 1) = ViX.t() * Y;
     return R;
   }
-  // U S (M x k)
-  arma::mat Umul(const arma::mat& Sm) const {
-    arma::mat R = ViX * Sm.rows(off, off + px - 1);
-    if (p.hasVu1)
-      for (int d = 0; d < p.D; ++d) {
-        int f, l;
-        if (!st_rng(p, d, f, l)) continue;
-        R.rows(f, l) += avec.subvec(f, l) * Sm.row(d);
-      }
-    return R;
-  }
-  // rowsum(Y % U) for Y (M x r)
-  arma::vec Urow(const arma::mat& Y) const {
-    arma::vec out = arma::sum(Y.cols(off, off + px - 1) % ViX, 1);
-    if (p.hasVu1)
-      for (int d = 0; d < p.D; ++d) {
-        int f, l;
-        if (!st_rng(p, d, f, l)) continue;
-        out.subvec(f, l) += avec.subvec(f, l) % Y.submat(f, d, l, d);
-      }
-    return out;
-  }
   // U as a dense M x r matrix
   arma::mat dense() const {
     arma::mat Ud(p.M, r, fill::zeros);

@@ -222,14 +222,19 @@ head(fit_hb$df_hb)
 head(fit_hb$df_area)
 ```
 
-Dengan prior bawaan, rata-rata posteriornya sangat dekat dengan EBLUP (rata-rata selisih, batas
-kesesuaian, dan korelasi konkordansi Lin di bawah):
+Dengan prior bawaan, rata-rata posteriornya sangat dekat dengan EBLUP, dan varians posteriornya
+lebih kecil daripada MSE EBLUP:
 
 ```{r compare_hb, eval = has_inla}
-compare_sae(fit_tf, fit_hb, names = c("EBLUP dua tingkat", "HB dua tingkat"))
+both <- merge(fit_tf$df_eblup, fit_hb$df_hb, by = c("domain", "subarea"))
+c(
+  rata_rata_selisih = mean(both$hb - both$eblup),
+  maks_selisih_absolut = max(abs(both$hb - both$eblup)),
+  median_rasio_varians = median(both$mse.y / both$mse.x) # varians posterior / MSE
+)
 ```
 
-`compare_sae()` melaporkan varians posterior yang lebih kecil daripada MSE EBLUP. Keduanya bukan
+Varians posterior lebih kecil daripada MSE EBLUP. Keduanya bukan
 besaran yang sama, dan di sini rata-rata posterior $\sigma_u^2$ juga lebih kecil daripada estimasi
 REML-nya (keduanya di bawah nilai sebenarnya, 0,5, yang memang sulit dipisahkan dari varians sampling
 yang berkisar 0,5 sampai 2). Jadi, ketidakpastian yang dilaporkan lebih kecil bukanlah bukti bahwa

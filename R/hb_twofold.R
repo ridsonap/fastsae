@@ -63,10 +63,6 @@
 #'   otherwise from joint posterior draws (sampled from the INLA fit, or the MCMC draws with
 #'   \code{jax_engine()}).
 #' @param print_result Logical. If \code{TRUE} (default), prints a summary of results.
-#' @param ... Deprecated. \code{strategy}, \code{scale_model}, \code{prior_prec_area} (now
-#'   \code{prior_prec}), \code{prior_prec_subarea}, \code{prior_phi}, \code{n_samples} (now
-#'   \code{draws}) and arguments of \code{INLA::inla()} are now given to
-#'   \code{\link{inla_engine}()}; passed here they are forwarded to it with a warning.
 #'
 #' @returns An object of class \code{c("fastsae_hb_twofold", "fastsae_hb", "fastsae")} containing:
 #' \itemize{
@@ -197,14 +193,13 @@ hb_twofold <- function(
   exposure = NULL,
   engine = "inla",
   compute_area = TRUE,
-  print_result = TRUE,
-  ...
+  print_result = TRUE
 ) {
   call_matched <- match.call()
   family <- match.arg(tolower(family), choices = c("gaussian", "binomial", "poisson"))
   pc_prec <- .default_prior_prec(.response_or_null(formula, data), family)
   engine <- .resolve_inla_engine(
-    engine, missing(engine), list(...), "hb_twofold",
+    engine, "hb_twofold",
     defaults = list(
       prior_prec = pc_prec,
       prior_prec_subarea = pc_prec,

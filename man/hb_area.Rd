@@ -29,9 +29,7 @@ hb_area(
   benchmark_target = NULL,
   benchmark_group = NULL,
   benchmark_method = c("posterior", "wfq"),
-  print_result = TRUE,
-  method = NULL,
-  ...
+  print_result = TRUE
 )
 }
 \arguments{
@@ -292,15 +290,6 @@ posterior draws need the package \pkg{sn} (used by
 \code{INLA::inla.posterior.sample()}); without it \code{"wfq"} is used with a warning.}
 
 \item{print_result}{Logical. If \code{TRUE} (default), prints a summary of results.}
-
-\item{method}{Deprecated; use \code{engine}. \code{method = "laplace"} becomes
-\code{engine = inla_engine(strategy = "laplace")}; the former \pkg{lme4} GLMM route for
-binomial and Poisson models has been removed.}
-
-\item{...}{Deprecated. \code{strategy}, \code{link}, \code{scale_model}, \code{prior_*},
-\code{benchmark_draws}, \code{benchmark_seed} and arguments of \code{INLA::inla()} are
-now given to \code{\link{inla_engine}()}; passed here they are forwarded to it with a
-warning.}
 }
 \value{
 An object of class \code{c("fastsae_hb_area", "fastsae_hb", "fastsae")} containing:
@@ -387,7 +376,7 @@ for JAX), so \code{hb_area()} itself only describes the model.
 \section{Engines}{
 
 Both engines return the same structure, so \code{print}, \code{summary},
-\code{\link{benchmark_sae}}, \code{\link{compare_sae}} and the other methods work
+\code{\link{benchmark_sae}}, \code{\link{diagnose}} and the other methods work
 with either. Feature support:
 \tabular{lcc}{
   \strong{Feature} \tab \strong{inla} \tab \strong{jax} \cr

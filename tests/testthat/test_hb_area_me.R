@@ -326,7 +326,7 @@ test_that("Gaussian interaction models with measurement error leave INLA's integ
   expect_false(identical(fit$fit$.args$control.inla$int.strategy, "grid"))
 })
 
-test_that("diagnose(), benchmark_sae() and hb_ratio() work with measurement error", {
+test_that("diagnose() and benchmark_sae() work with measurement error, and so does the binomial family", {
   skip_if_not_installed("INLA")
   d <- sim_me_df()
   fit <- fit_me(y ~ w, d, var_x = c(w = "vx"))
@@ -337,13 +337,13 @@ test_that("diagnose(), benchmark_sae() and hb_ratio() work with measurement erro
 
   set.seed(2)
   D <- 40
-  r <- data.frame(area = seq_len(D), x = rnorm(D), vx = 0.1, p0 = 0.2, n_poor = rpois(D, 40) + 5)
+  r <- data.frame(area = seq_len(D), x = rnorm(D), vx = 0.1, n_poor = rpois(D, 40) + 5)
   r$s_dir <- rbinom(D, r$n_poor, plogis(-1 + 0.5 * r$x)) / r$n_poor
-  fit_r <- hb_ratio(s_dir ~ x,
-    data = r, trials = "n_poor", parent = "p0", domain = "area",
-    var_x = c(x = "vx"), n_draws = 200, print_result = FALSE
+  fit_r <- hb_area(s_dir ~ x,
+    data = r, family = "binomial", trials = "n_poor", domain = "area",
+    var_x = c(x = "vx"), print_result = FALSE
   )
-  expect_equal(fit_r$ratio_fit$measurement_error$covariates, "x")
+  expect_equal(fit_r$measurement_error$covariates, "x")
 })
 
 test_that("engine = 'jax' passes the covariates measured with error to the backend", {

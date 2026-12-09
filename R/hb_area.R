@@ -20,7 +20,7 @@
 #'
 #' @section Engines:
 #' Both engines return the same structure, so \code{print}, \code{summary},
-#' \code{\link{benchmark_sae}}, \code{\link{compare_sae}} and the other methods work
+#' \code{\link{benchmark_sae}}, \code{\link{diagnose}} and the other methods work
 #' with either. Feature support:
 #' \tabular{lcc}{
 #'   \strong{Feature} \tab \strong{inla} \tab \strong{jax} \cr
@@ -352,13 +352,6 @@
 #' @param benchmark_group Optional vector, column name, or one-sided formula referencing the
 #'   grouping / stratum column in \code{data} (e.g. province) for group-specific self-benchmarking.
 #' @param print_result Logical. If \code{TRUE} (default), prints a summary of results.
-#' @param method Deprecated; use \code{engine}. \code{method = "laplace"} becomes
-#'   \code{engine = inla_engine(strategy = "laplace")}; the former \pkg{lme4} GLMM route for
-#'   binomial and Poisson models has been removed.
-#' @param ... Deprecated. \code{strategy}, \code{link}, \code{scale_model}, \code{prior_*},
-#'   \code{benchmark_draws}, \code{benchmark_seed} and arguments of \code{INLA::inla()} are
-#'   now given to \code{\link{inla_engine}()}; passed here they are forwarded to it with a
-#'   warning.
 #'
 #' @returns An object of class \code{c("fastsae_hb_area", "fastsae_hb", "fastsae")} containing:
 #' \itemize{
@@ -589,9 +582,7 @@ hb_area <- function(
   benchmark_target = NULL,
   benchmark_group = NULL,
   benchmark_method = c("posterior", "wfq"),
-  print_result = TRUE,
-  method = NULL,
-  ...
+  print_result = TRUE
 ) {
   call_matched <- match.call()
   benchmark_method <- match.arg(benchmark_method)
@@ -656,15 +647,14 @@ hb_area <- function(
   }
   prior_sd <- .default_prior_prec(.response_or_null(formula, data), family)
   engine <- .resolve_inla_engine(
-    engine, missing(engine), list(...), "hb_area",
+    engine, "hb_area",
     defaults = list(
       prior_prec = prior_sd,
       prior_prec_time = prior_sd,
       prior_phi = list(prior = "pc", param = c(0.5, 0.5)),
       draws = 1000L
     ),
-    used = c("link", "scale_model", "prior_prec", "prior_phi", "prior_rho", "prior_prec_time", "prior_rho_time", "draws"),
-    method = method
+    used = c("link", "scale_model", "prior_prec", "prior_phi", "prior_rho", "prior_prec_time", "prior_rho_time", "draws")
   )
   if (family == "extbeta" && engine$name != "jax") {
     # lambda_L = max_d (2 mu_d - 1) / mu_d ties the likelihood of every area to the

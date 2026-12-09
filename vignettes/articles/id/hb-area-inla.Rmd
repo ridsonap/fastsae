@@ -632,57 +632,35 @@ Selang koefisien dari model naif tidak mencakup nilai sebenarnya, dan model naif
 
 ---
 
-## Subindikator dari Indikator Induk: `hb_ratio()`
+## Proporsi dengan Banyaknya Percobaan Efektif
 
-Ada indikator yang merupakan bagian dari indikator lain: kemiskinan ekstrem di dalam kemiskinan, atau *stunting* berat di dalam *stunting*. Bila indikator induk $P_d$ sudah diestimasi (misalnya tingkat kemiskinan yang sudah dirilis secara resmi), memodelkan subindikator secara terpisah dapat menghasilkan estimasi yang melebihi induknya. `hb_ratio()` memodelkan pangsa $s_d$, yaitu bagian populasi induk yang memiliki karakteristik turunan tersebut, dengan model `hb_area()` binomial yang banyaknya percobaan adalah kasus induk yang tersampel, lalu mengestimasi $\theta_d = s_d P_d$. Karena $0 \le s_d \le 1$, tidak ada estimasi yang melebihi induknya.
+Likelihood binomial memperlakukan proporsi langsung sebagai bagian sukses dari $n_d$ percobaan yang saling bebas. Pada desain sampling yang kompleks, varians binomial perlu sama dengan varians desain, sehingga banyaknya percobaan adalah ukuran sampel *efektif* $n_d / \mathrm{deff}_d$. `effective_trials()` menghitungnya dari proporsi langsung, varians desainnya, dan ukuran sampel. Efek desain untuk satu area saja tidak stabil, dan tidak terdefinisi bila proporsi langsungnya 0 atau 1, sehingga secara bawaan efek desain digabungkan di dalam kelompok (di sini provinsi):
 
-Model binomial memerlukan banyaknya percobaan *efektif*, $n_d / \mathrm{deff}_d$, agar varians binomialnya sama dengan varians desain. `effective_trials()` menghitungnya dari proporsi langsung, varians desainnya, dan ukuran sampel. Efek desain untuk satu area saja tidak stabil, dan tidak terdefinisi bila proporsi langsungnya 0 atau 1, sehingga secara bawaan efek desain digabungkan di dalam kelompok (di sini provinsi):
-
-```{r ratio_data}
+```{r eff_data}
 set.seed(1)
 D <- 60
-d_r <- data.frame(area = 1:D, prov = rep(1:6, each = 10), x = rnorm(D), pop = rpois(D, 5e4))
-d_r$p0 <- plogis(-2 + 0.3 * rnorm(D)) # tingkat indikator induk (kemiskinan) yang sudah dirilis
-d_r$p0_se <- 0.15 * d_r$p0 # beserta galat bakunya
-d_r$n_poor <- rpois(D, 40) # rumah tangga miskin yang tersampel
-s_true <- plogis(-1.5 + 0.5 * d_r$x + rnorm(D, 0, 0.3))
-d_r$s_dir <- rbinom(D, d_r$n_poor, s_true) / d_r$n_poor # pangsa langsung penduduk miskin ekstrem
-d_r$v_s <- 1.5 * d_r$s_dir * (1 - d_r$s_dir) / d_r$n_poor # varians desainnya (deff 1,5)
+d_b <- data.frame(area = 1:D, prov = rep(1:6, each = 10), x = rnorm(D), n = rpois(D, 40) + 5)
+p_true <- plogis(-1.5 + 0.5 * d_b$x + rnorm(D, 0, 0.3))
+d_b$p_dir <- rbinom(D, d_b$n, p_true) / d_b$n # proporsi langsung
+d_b$v_p <- 1.5 * d_b$p_dir * (1 - d_b$p_dir) / d_b$n # varians desainnya (deff 1,5)
 
-eff <- effective_trials(~s_dir, vardir = ~v_s, n = ~n_poor, group = ~prov, data = d_r)
+eff <- effective_trials(~p_dir, vardir = ~v_p, n = ~n, group = ~prov, data = d_b)
 head(eff)
-d_r$n_eff <- eff$trials
+d_b$n_eff <- eff$trials
 ```
 
-`parent_se` menambahkan ketidakpastian indikator induk ke `sd`, `mse`, dan `rse` (`rse_cond` adalah RSE bersyarat pada indikator induk). Benchmarking pada skala logit dari $s_d$ membuat rata-rata berbobot penduduk sama dengan target (di sini tingkat nasional 2,5%) dan tetap menjaga estimasi di bawah induknya:
-
-```{r ratio_fit, message = FALSE, warning = FALSE}
-fit_ratio <- hb_ratio(s_dir ~ x,
-  data = d_r, trials = "n_eff", parent = "p0", parent_se = "p0_se", domain = "area",
-  benchmark_target = 0.025, benchmark_weight = "pop", print_result = FALSE
+```{r eff_fit, message = FALSE, warning = FALSE}
+fit_bin <- hb_area(p_dir ~ x,
+  data = d_b, family = "binomial", trials = "n_eff", domain = "area", print_result = FALSE
 )
-head(fit_ratio$df_hb[, c("domain", "hb", "rse", "rse_cond", "ratio", "parent")])
-all(fit_ratio$df_hb$hb <= d_r$p0) # tidak pernah melebihi induknya
-fit_ratio$benchmark$achieved # rata-rata berbobot setelah benchmarking
+head(fit_bin$df_hb[, c("domain", "y", "hb", "rse")])
 ```
 
-`fit_ratio$ratio_fit` adalah hasil `hb_area()` untuk pangsa tersebut, yang dapat diperiksa dengan `diagnose()`. `fit_ratio$draws` berisi tarikan posterior $\theta_d$ (area x tarikan). Dengan tarikan ini, `add_reliability_flags()` memberikan kelas setiap estimasi beserta peluang posterior bahwa nilai sebenarnya berada di kelas itu. Untuk indikator yang langka, estimasi yang mendekati 0 memiliki RSE besar meskipun galat absolutnya kecil; dalam situasi ini, yang dipublikasikan dapat berupa kelas beserta peluangnya:
+Untuk indikator yang langka, estimasi yang mendekati 0 memiliki RSE besar meskipun galat absolutnya kecil, sehingga yang dipublikasikan dapat berupa kelas beserta peluangnya. `add_reliability_flags()` memberikan kelas setiap estimasi beserta peluang bahwa nilai sebenarnya berada di kelas itu (dari aproksimasi normal, atau dari tarikan posterior yang diberikan lewat `draws`); di sini dengan kelas selebar 0,1:
 
-```{r ratio_classes}
-flags <- add_reliability_flags(fit_ratio, classes = c(0.01, 0.02, 0.03), draws = fit_ratio$draws)
+```{r eff_classes}
+flags <- add_reliability_flags(fit_bin, classes = c(0.1, 0.2, 0.3))
 head(flags[, c("domain", "hb", "rse", "est_class", "p_class")])
-```
-
-Model pangsa juga dapat diestimasi dengan MCMC. Hasilnya lalu memuat diagnostik konvergensi model tersebut, dan grafik *trace*, peringkat, serta divergensi menampilkan rantainya, dengan `hb[j]` sebagai $s_d$ untuk baris `j`:
-
-```{r ratio_jax, eval = FALSE}
-fit_ratio_jax <- hb_ratio(s_dir ~ x,
-  data = d_r, trials = "n_eff", parent = "p0", domain = "area",
-  engine = jax_engine(chains = 4)
-)
-fit_ratio_jax$rhat_max
-fit_ratio_jax$ebfmi
-autoplot(fit_ratio_jax, type = "trace")
 ```
 
 ---

@@ -277,7 +277,7 @@ test_that("hb_unit input validation throws informative errors", {
   )
 })
 
-test_that("hb_unit integrates with diagnose() and compare_sae()", {
+test_that("hb_unit works with diagnose() and agrees with eblup_bhf()", {
   skip_if_not_installed("INLA")
 
   data("cornsoybean", package = "fastsae")
@@ -305,7 +305,7 @@ test_that("hb_unit integrates with diagnose() and compare_sae()", {
   expect_true(is.list(diag$precision))
   expect_true(is.list(diag$brown_test))
 
-  # compare_sae() works
+  # the HB and EBLUP estimates agree
   fit_eblup <- eblup_bhf(
     formula = CornHec ~ CornPix + SoyBeansPix,
     unit_data = df_sample,
@@ -315,9 +315,9 @@ test_that("hb_unit integrates with diagnose() and compare_sae()", {
     print_result = FALSE
   )
 
-  comp <- compare_sae(fit_eblup, fit_hb)
-  expect_s3_class(comp, "fastsae_comparison")
-  expect_gt(comp$agreement[["ccc"]], 0.80)
+  both <- merge(fit_eblup$df_eblup, fit_hb$df_hb, by = "domain")
+  expect_equal(nrow(both), nrow(fit_hb$df_hb))
+  expect_gt(stats::cor(both$eblup, both$hb), 0.80)
 })
 
 test_that("hb_unit handles unit-level Xpop, besag spatial, and explicit popnmean_xpop", {

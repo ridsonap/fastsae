@@ -165,7 +165,7 @@ Setiap perbandingan menghasilkan `TRUE`: kedua paket sama hingga batas toleransi
 Kemampuan pemodelan lanjutan di **fastsae**:
 
 - **Model Spasial & Spatio-Temporal (EBLUP)**: [spatial-temporal.html](spatial-temporal.html) (dinamika SAR dan AR(1)).
-- **SAE Bayesian tingkat area dengan INLA (`hb_area`)**: [hb-area-inla.html](hb-area-inla.html) (keluarga non-Gaussian: Beta, Poisson, Binomial Negatif, Gamma, Binomial; interaksi spatio-temporal; pemeriksaan konvergensi MCMC; serta `hb_ratio()` untuk subindikator dari sebuah indikator induk).
+- **SAE Bayesian tingkat area dengan INLA (`hb_area`)**: [hb-area-inla.html](hb-area-inla.html) (keluarga non-Gaussian: Beta, Poisson, Binomial Negatif, Gamma, Binomial; interaksi spatio-temporal; pemeriksaan konvergensi MCMC; serta model binomial dengan banyaknya percobaan efektif).
 - **Diagnostik Model dan Analisis Residual (`diagnose`)**: [model-diagnostics.html](model-diagnostics.html) (uji kalibrasi, penurunan RSE, dan Moran's I).
 - **Estimasi tingkat unit**: [unit-level-bhf.html](unit-level-bhf.html) (model Battese-Harter-Fuller dan padanan HB-nya).
 - **Model subarea dua tingkat**: [twofold-subarea.html](twofold-subarea.html) (`eblup_twofold()`, `hb_twofold()`).

@@ -187,18 +187,6 @@ test_that("autoplot.fastsae_benchmark errors when ggplot2 missing", {
   )
 })
 
-# ── compare_sae.R L414 (subarea column propagation)
-test_that("compare_sae passes subarea column through", {
-  data(mys, package = "fastsae")
-  fit1 <- eblup_fh(y ~ x1, vardir = "vardir", data = mys, print_result = FALSE)
-  fit2 <- eblup_fh(y ~ x2, vardir = "vardir", data = mys, print_result = FALSE)
-  # Add subarea column to df_eblup to hit L414
-  fit1$df_eblup$subarea <- paste0("SA_", fit1$df_eblup$domain)
-  fit2$df_eblup$subarea <- paste0("SA_", fit2$df_eblup$domain)
-  comp <- compare_sae(fit1, fit2)
-  expect_true("subarea" %in% names(comp$data))
-})
-
 # ── diagnose.R L342 (CAUTION from !is_fit), L348 (WARNING from !has_high_precision)
 test_that("diagnose status branches: CAUTION(!is_fit) and WARNING(!precision)", {
   make_diag <- function(status_str, gof_good = FALSE) {
@@ -540,13 +528,13 @@ test_that("hb_area errors on non-positive vardir for sampled gaussian domains", 
   )
 })
 
-# ── deprecated method = "laplace" now maps to INLA with the full Laplace strategy
-test_that("hb_area deprecated method = 'laplace' fits with INLA", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+# ── the pre-release method argument and INLA arguments in ... are gone: settings go in inla_engine()
+test_that("hb_area(), hb_unit() and hb_twofold() reject the removed arguments", {
   data(mys, package = "fastsae")
-  expect_warning(fit <- hb_area(y ~ x1, data = mys, method = "laplace", family = "gaussian"), "deprecated")
-  expect_s3_class(fit, "fastsae")
-  expect_equal(fit$engine_spec$strategy, "laplace")
+  expect_error(hb_area(y ~ x1, data = mys, method = "laplace"), "unused argument")
+  expect_error(hb_area(y ~ x1, data = mys, strategy = "laplace"), "unused argument")
+  expect_error(hb_unit(y ~ x1, unit_data = mys, prior_prec = NULL), "unused argument")
+  expect_error(hb_twofold(y ~ x1, data = mys, n_samples = 10), "unused argument")
 })
 
 # ── hb_twofold.R L296-299 (INLA fit error -> cli_abort)

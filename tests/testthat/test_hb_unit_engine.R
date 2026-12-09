@@ -185,7 +185,7 @@ test_that("hb_unit() checks the unit responses of the binomial and Poisson model
   expect_error(hb_unit(y ~ x1,
     unit_data = d$sample, Xpop = d$pop, domain_var = "dom",
     engine = "jax", strategy = "gaussian"
-  ), "cannot be used with")
+  ), "unused argument")
 })
 
 # ---------------------------------------------------------------------------

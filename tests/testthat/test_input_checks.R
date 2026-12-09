@@ -472,20 +472,6 @@ test_that("missing or negative aggregation weights of hb_twofold() give a warnin
   )
 })
 
-test_that("compare_sae() does not call a smaller posterior variance more efficient", {
-  skip_if_not_installed("INLA")
-  dat <- twofold_data()
-  e <- eblup_twofold(y ~ x1, vardir = "vardir", domain = "area", data = dat, print_result = FALSE)
-  h <- hb_twofold(y ~ x1, vardir = "vardir", domain = "area", data = dat, print_result = FALSE)
-  out <- capture.output(print(compare_sae(e, h)), type = "message")
-  out <- c(out, capture.output(print(compare_sae(e, h))))
-  expect_false(any(grepl("more efficient", out)))
-  expect_true(any(grepl("not the same quantity", out)))
-  # two EBLUPs keep the efficiency wording
-  e2 <- eblup_fh(y ~ x1, vardir = "vardir", data = dat, print_result = FALSE)
-  expect_true(any(grepl("more efficient", compare_sae(e2, e)$metrics$Metric)))
-})
-
 # hb_unit() predicts the domain mean of a binomial or Poisson model at the mean
 # covariates, inv_link(xbar' beta + u_d), which is biased for the mean of
 # inv_link(x' beta + u_d) over the units: -8% (binomial) and -16% (Poisson) with

@@ -127,10 +127,9 @@ reference:
       - eblup_sfh
       - eblup_stfh
   - title: "Bayesian Area-Level Models (INLA)"
-    desc: "Hierarchical Bayesian SAE with INLA (or MCMC with NumPyro / JAX) across 6 distributions with spatial and spatio-temporal effects, and sub-indicators of a parent indicator"
+    desc: "Hierarchical Bayesian SAE with INLA (or MCMC with NumPyro / JAX) across 6 distributions with spatial and spatio-temporal effects"
     contents:
       - hb_area
-      - hb_ratio
   - title: "Estimation Engines"
     desc: "Engine objects for the Hierarchical Bayes models: INLA (default) or MCMC with NumPyro / JAX (optional Python backend)"
     contents:
@@ -174,10 +173,9 @@ reference:
       - print.fastsae_benchmark
       - summary.fastsae_benchmark
   - title: "Model Comparison & Spatial Mapping"
-    desc: "Unified spatial choropleth mapping ('satu pintu'), model concordance evaluation, and official publication exports"
+    desc: "Unified spatial choropleth mapping ('satu pintu'), covariate selection, and official publication exports"
     contents:
       - map_sae
-      - compare_sae
       - step_sae
       - export_sae
       - add_reliability_flags

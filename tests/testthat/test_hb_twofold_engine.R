@@ -199,8 +199,8 @@ test_that("hb_twofold(engine = 'jax') rejects INLA settings and keeps the input 
       print_result = FALSE, ...
     )
   }
-  expect_error(fit_jax(vardir = "vardir", strategy = "gaussian"), "cannot be used with")
-  expect_error(fit_jax(vardir = "vardir", n_samples = 50), "cannot be used with")
+  expect_error(fit_jax(vardir = "vardir", strategy = "gaussian"), "unused argument")
+  expect_error(fit_jax(vardir = "vardir", n_samples = 50), "unused argument")
   expect_error(fit_jax(), "vardir")
   expect_error(fit_jax(vardir = "vardir", family = "binomial"), "trials")
 })

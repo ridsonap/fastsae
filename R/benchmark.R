@@ -924,16 +924,3 @@ plot.fastsae_benchmark <- function(x, y = NULL, ...) {
   }
   NULL
 }
-
-#' Dense MSE matrix (small n only; used in tests): the operator applied to I
-#' @noRd
-.mse_matrix <- function(object, n_draws = 500) {
-  op <- .mse_operator(object, n_draws = n_draws)
-  if (is.null(op)) {
-    return(NULL)
-  }
-  M <- op$mult(diag(length(op$mse)))
-  M <- (M + t(M)) / 2
-  dimnames(M) <- NULL
-  M
-}

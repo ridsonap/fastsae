@@ -239,7 +239,7 @@ test_that("benchmark covers all validation, targets, and methods branches", {
 test_that(".mse_matrix: FH off-diagonal = R Q R', diagonal = reported mse", {
   data(mys, package = "fastsae")
   fit <- eblup_fh(y ~ x1 + x2, vardir = "vardir", data = mys, print_result = FALSE)
-  M <- fastsae:::.mse_matrix(fit)
+  M <- .mse_matrix(fit)
   expect_equal(dim(M), c(nrow(mys), nrow(mys)))
   expect_equal(diag(M), fit$df_eblup$mse)
   expect_equal(M, t(M))
@@ -262,7 +262,7 @@ test_that("benchmarked MSE follows mse - 2 k (Mw) + adj^2", {
   w <- mys$n
   bm <- benchmark_sae(fit, target = 7.5, weight = w, method = "difference")
   expect_true(isTRUE(attr(bm, "mse_matrix_used")))
-  M <- fastsae:::.mse_matrix(fit)
+  M <- .mse_matrix(fit)
   wn <- w / sum(w)
   adj <- bm$benchmarked - fit$df_eblup$eblup
   expect_equal(bm$mse_benchmarked, pmax(fit$df_eblup$mse - 2 * as.vector(M %*% wn) + adj^2, 0),
@@ -276,7 +276,7 @@ test_that("benchmarked MSE follows mse - 2 k (Mw) + adj^2", {
 test_that(".mse_matrix supports SFH (with unsampled domains) and STFH", {
   library(dplyr)
   fit_s <- eblup_sfh(y ~ x1 + x2, vardir = "vardir", data = mys, W = mys_proxmat, print_result = FALSE)
-  Ms <- fastsae:::.mse_matrix(fit_s)
+  Ms <- .mse_matrix(fit_s)
   expect_equal(diag(Ms), fit_s$df_eblup$mse)
   expect_true(all(eigen(Ms, symmetric = TRUE, only.values = TRUE)$values > -1e-8))
   d <- mys_panel |> filter(!is.na(y), year >= 2024)
@@ -285,7 +285,7 @@ test_that(".mse_matrix supports SFH (with unsampled domains) and STFH", {
     data = d, vardir = ~vardir, domain = ~area, time = ~year,
     W = W, mse_type = "analytical", print_result = FALSE
   )
-  Mt <- fastsae:::.mse_matrix(fit_t)
+  Mt <- .mse_matrix(fit_t)
   expect_equal(diag(Mt), fit_t$df_eblup$mse)
   expect_equal(Mt, t(Mt))
 })

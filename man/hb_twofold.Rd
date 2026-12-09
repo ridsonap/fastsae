@@ -18,8 +18,7 @@ hb_twofold(
   exposure = NULL,
   engine = "inla",
   compute_area = TRUE,
-  print_result = TRUE,
-  ...
+  print_result = TRUE
 )
 }
 \arguments{
@@ -89,11 +88,6 @@ otherwise from joint posterior draws (sampled from the INLA fit, or the MCMC dra
 \code{jax_engine()}).}
 
 \item{print_result}{Logical. If \code{TRUE} (default), prints a summary of results.}
-
-\item{...}{Deprecated. \code{strategy}, \code{scale_model}, \code{prior_prec_area} (now
-\code{prior_prec}), \code{prior_prec_subarea}, \code{prior_phi}, \code{n_samples} (now
-\code{draws}) and arguments of \code{INLA::inla()} are now given to
-\code{\link{inla_engine}()}; passed here they are forwarded to it with a warning.}
 }
 \value{
 An object of class \code{c("fastsae_hb_twofold", "fastsae_hb", "fastsae")} containing:

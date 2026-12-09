@@ -7,7 +7,7 @@
 \maketitle
 
 \abstract{%
-Small area estimation (SAE) combines survey data with auxiliary information to estimate parameters of domains whose samples are too small for direct estimation. We present fastsae, an R package that brings the main area-level and unit-level models of official statistics together in one interface. The frequentist part fits the Fay-Herriot model, its spatial and spatio-temporal extensions, the Battese-Harter-Fuller unit-level model and the two-fold sub-area level model, with analytical and bootstrap mean squared errors, in compiled code that never forms a dense inverse of the marginal covariance matrix. The hierarchical Bayes part fits area-level models with Gaussian, beta, gamma, binomial, Poisson and negative binomial likelihoods, and unit-level and two-fold models with Gaussian, binomial and Poisson likelihoods, with spatial, temporal and space-time random effects, by integrated nested Laplace approximations or, through the same call, by Hamiltonian Monte Carlo in JAX. For beta, gamma and negative binomial data the dispersion of each area is fixed by the design-based sampling variance of its direct estimate, and the default priors were chosen by simulation and are documented. Further functions benchmark estimates to published totals at one or two levels, classify them by relative standard error, compare models, and produce maps and spreadsheet exports. We describe the methods and their implementation, check the estimates against the packages sae and emdi, compare runtimes with sae, emdi and tipsae, report a design-based simulation, and illustrate a complete workflow with poverty rates of the health districts of Emilia-Romagna.
+Small area estimation (SAE) combines survey data with auxiliary information to estimate parameters of domains whose samples are too small for direct estimation. We present fastsae, an R package that brings the main area-level and unit-level models of official statistics together in one interface. The frequentist part fits the Fay-Herriot model, its spatial and spatio-temporal extensions, the Battese-Harter-Fuller unit-level model and the two-fold sub-area level model, with analytical and bootstrap mean squared errors, in compiled code that never forms a dense inverse of the marginal covariance matrix. The hierarchical Bayes part fits area-level models with Gaussian, beta, gamma, binomial, Poisson and negative binomial likelihoods, and unit-level and two-fold models with Gaussian, binomial and Poisson likelihoods, with spatial, temporal and space-time random effects, by integrated nested Laplace approximations or, through the same call, by Hamiltonian Monte Carlo in JAX. For beta, gamma and negative binomial data the dispersion of each area is fixed by the design-based sampling variance of its direct estimate, and the default priors were chosen by simulation and are documented. Further functions benchmark estimates to published totals at one or two levels, classify them by relative standard error, select covariates, and produce maps and spreadsheet exports. We describe the methods and their implementation, check the estimates against the packages sae and emdi, compare runtimes with sae, emdi and tipsae, report a design-based simulation, and illustrate a complete workflow with poverty rates of the health districts of Emilia-Romagna.
 }
 
 \section{Introduction}\label{sec:intro}
@@ -176,7 +176,7 @@ With a national target \(T\) as well, the group targets are first adjusted so th
 
 \subsection{Reliability classification}\label{sec:methods-reliability}
 
-Statistical offices publish small area estimates by tiers of their relative standard error, \(\mathrm{RSE}_d = \sqrt{\mathrm{MSE}(\hat{\theta}_d)}/|\hat{\theta}_d|\). \texttt{add\_reliability\_flags()} labels an estimate reliable for \(\mathrm{RSE}_d \le c_1\), to be used with caution for \(c_1 < \mathrm{RSE}_d \le c_2\), and unreliable above \(c_2\). The defaults \(c_1 = 25\%\) and \(c_2 = 50\%\) are those of BPS-Statistics Indonesia; other cut-offs can be supplied. For HB fits the posterior standard deviation takes the place of \(\sqrt{\mathrm{MSE}(\hat{\theta}_d)}\); the two measure different things, which \texttt{compare\_sae()} points out when it compares an HB with an EBLUP fit.
+Statistical offices publish small area estimates by tiers of their relative standard error, \(\mathrm{RSE}_d = \sqrt{\mathrm{MSE}(\hat{\theta}_d)}/|\hat{\theta}_d|\). \texttt{add\_reliability\_flags()} labels an estimate reliable for \(\mathrm{RSE}_d \le c_1\), to be used with caution for \(c_1 < \mathrm{RSE}_d \le c_2\), and unreliable above \(c_2\). The defaults \(c_1 = 25\%\) and \(c_2 = 50\%\) are those of BPS-Statistics Indonesia; other cut-offs can be supplied. For HB fits the posterior standard deviation takes the place of \(\sqrt{\mathrm{MSE}(\hat{\theta}_d)}\); the two measure different things.
 
 \section{Implementation}\label{sec:design}
 
@@ -199,7 +199,7 @@ hb\_unit(), hb\_twofold() & Unit-level and two-fold HB models\\
 inla\_engine(), jax\_engine() & Estimation engines for the HB functions\\
 benchmark\_sae() & Ratio, difference, MSE-weighted and logit benchmarking at one or two levels\\
 add\_reliability\_flags() & Reliability tiers by relative standard error\\
-compare\_sae(), step\_sae() & Agreement and ranking of two models; covariate selection\\
+step\_sae() & Stepwise covariate selection\\
 diagnose(), autoplot() & Model diagnostics and plots\\
 map\_sae(), export\_sae() & Choropleth maps; spreadsheet export\\
 \bottomrule
@@ -383,26 +383,7 @@ fit_beta <- hb_area(hcr ~ x, data = emilia_cs, domain = "id",
   print_result = FALSE)
 \end{verbatim}
 
-\texttt{compare\_sae()} summarizes how far the two sets of estimates agree and which of them has the smaller estimated uncertainty; below are its agreement and efficiency measures:
-
-\begin{verbatim}
-cmp <- compare_sae(fit_fh, fit_beta, names = c("FH", "Beta-BYM2"))
-subset(cmp$metrics, Group %in% c("Agreement", "Efficiency"), c(Metric, Value))
-\end{verbatim}
-
-\begin{verbatim}
-#>                                                    Metric             Value
-#> 2                        Mean Difference (Beta-BYM2 - FH)            0.0013
-#> 3                                 95% Limits of Agreement [-0.0110, 0.0137]
-#> 4                          Mean Absolute Difference (MAE)            0.0042
-#> 5                     Root Mean Squared Difference (RMSD)            0.0064
-#> 6                     Lin's Concordance Correlation (CCC)            0.9604
-#> 13                        Mean MSE Ratio (FH / Beta-BYM2)            1.1487
-#> 14                      Median MSE Ratio (FH / Beta-BYM2)            1.1611
-#> 15 % of domains where Beta-BYM2 reports lower uncertainty             63.2%
-#> 16                                        Mean RSE % (FH)            16.58%
-#> 17                                 Mean RSE % (Beta-BYM2)            15.35%
-\end{verbatim}
+The two sets of estimates are close: they differ by at most 0.019, and the median RSE is 16.3\% for the Fay-Herriot model and 15.6\% for the beta model.
 
 The regional poverty ratio, estimated directly from the regional sample, is precise enough to publish, so we benchmark the district estimates to it, and to the provincial direct estimates, with the logit adjustment that keeps them in \((0, 1)\). For the illustration we use population-weighted means of the district direct estimates as targets:
 
@@ -417,10 +398,10 @@ head(bm[, c("domain", "group", "original", "benchmarked")], 4)
 
 \begin{verbatim}
 #>                domain group   original benchmarked
-#> 1 CASALECCHIO DI RENO    BO 0.05724921  0.05642148
-#> 2   CITTA' DI BOLOGNA    BO 0.06635247  0.06540226
-#> 3               IMOLA    BO 0.07000428  0.06900564
-#> 4         PIANURA EST    BO 0.06648950  0.06553746
+#> 1 CASALECCHIO DI RENO    BO 0.05724925  0.05642113
+#> 2   CITTA' DI BOLOGNA    BO 0.06635294  0.06540227
+#> 3               IMOLA    BO 0.07000462  0.06900549
+#> 4         PIANURA EST    BO 0.06648979  0.06553730
 \end{verbatim}
 
 Finally, the estimates are classified by their RSE, mapped (Figure \ref{fig:map}), and exported to a spreadsheet with \texttt{export\_sae()}:

@@ -126,7 +126,7 @@ rj_table(pri, caption = "Default priors of hb\\_area(), hb\\_unit() and hb\\_two
 fns <- data.frame(
   Function = c("eblup\\_fh(), eblup\\_sfh(), eblup\\_stfh()", "eblup\\_bhf(), eblup\\_twofold()",
                "hb\\_area()", "hb\\_unit(), hb\\_twofold()", "inla\\_engine(), jax\\_engine()",
-               "benchmark\\_sae()", "add\\_reliability\\_flags()", "compare\\_sae(), step\\_sae()",
+               "benchmark\\_sae()", "add\\_reliability\\_flags()", "step\\_sae()",
                "diagnose(), autoplot()", "map\\_sae(), export\\_sae()"),
   Purpose = c("Fay-Herriot, spatial and spatio-temporal EBLUP with analytical or bootstrap MSE",
               "Unit-level and two-fold EBLUP",
@@ -135,7 +135,7 @@ fns <- data.frame(
               "Estimation engines for the HB functions",
               "Ratio, difference, MSE-weighted and logit benchmarking at one or two levels",
               "Reliability tiers by relative standard error",
-              "Agreement and ranking of two models; covariate selection",
+              "Stepwise covariate selection",
               "Model diagnostics and plots",
               "Choropleth maps; spreadsheet export")
 )
@@ -289,9 +289,8 @@ fit_beta <- hb_area(hcr ~ x, data = emilia_cs, domain = "id",
   print_result = FALSE)
 
 
-## ----compare, echo = TRUE-----------------------------------------------------
-cmp <- compare_sae(fit_fh, fit_beta, names = c("FH", "Beta-BYM2"))
-subset(cmp$metrics, Group %in% c("Agreement", "Efficiency"), c(Metric, Value))
+## ----compare------------------------------------------------------------------
+cmp <- merge(fit_fh$df_eblup, fit_beta$df_hb, by = "domain")
 
 
 ## ----benchmark, echo = TRUE---------------------------------------------------

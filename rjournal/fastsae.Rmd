@@ -23,7 +23,7 @@ output:
     toc: no
 bibliography: fastsae.bib
 abstract: >
-  Small area estimation (SAE) combines survey data with auxiliary information to estimate parameters of domains whose samples are too small for direct estimation. We present fastsae, an R package that brings the main area-level and unit-level models of official statistics together in one interface. The frequentist part fits the Fay-Herriot model, its spatial and spatio-temporal extensions, the Battese-Harter-Fuller unit-level model and the two-fold sub-area level model, with analytical and bootstrap mean squared errors, in compiled code that never forms a dense inverse of the marginal covariance matrix. The hierarchical Bayes part fits area-level models with Gaussian, beta, gamma, binomial, Poisson and negative binomial likelihoods, and unit-level and two-fold models with Gaussian, binomial and Poisson likelihoods, with spatial, temporal and space-time random effects, by integrated nested Laplace approximations or, through the same call, by Hamiltonian Monte Carlo in JAX. For beta, gamma and negative binomial data the dispersion of each area is fixed by the design-based sampling variance of its direct estimate, and the default priors were chosen by simulation and are documented. Further functions benchmark estimates to published totals at one or two levels, classify them by relative standard error, compare models, and produce maps and spreadsheet exports. We describe the methods and their implementation, check the estimates against the packages sae and emdi, compare runtimes with sae, emdi and tipsae, report a design-based simulation, and illustrate a complete workflow with poverty rates of the health districts of Emilia-Romagna.
+  Small area estimation (SAE) combines survey data with auxiliary information to estimate parameters of domains whose samples are too small for direct estimation. We present fastsae, an R package that brings the main area-level and unit-level models of official statistics together in one interface. The frequentist part fits the Fay-Herriot model, its spatial and spatio-temporal extensions, the Battese-Harter-Fuller unit-level model and the two-fold sub-area level model, with analytical and bootstrap mean squared errors, in compiled code that never forms a dense inverse of the marginal covariance matrix. The hierarchical Bayes part fits area-level models with Gaussian, beta, gamma, binomial, Poisson and negative binomial likelihoods, and unit-level and two-fold models with Gaussian, binomial and Poisson likelihoods, with spatial, temporal and space-time random effects, by integrated nested Laplace approximations or, through the same call, by Hamiltonian Monte Carlo in JAX. For beta, gamma and negative binomial data the dispersion of each area is fixed by the design-based sampling variance of its direct estimate, and the default priors were chosen by simulation and are documented. Further functions benchmark estimates to published totals at one or two levels, classify them by relative standard error, select covariates, and produce maps and spreadsheet exports. We describe the methods and their implementation, check the estimates against the packages sae and emdi, compare runtimes with sae, emdi and tipsae, report a design-based simulation, and illustrate a complete workflow with poverty rates of the health districts of Emilia-Romagna.
 draft: false
 package:
   - fastsae
@@ -261,7 +261,7 @@ With a national target $T$ as well, the group targets are first adjusted so that
 
 ## Reliability classification {#sec:methods-reliability}
 
-Statistical offices publish small area estimates by tiers of their relative standard error, $\mathrm{RSE}_d = \sqrt{\mathrm{MSE}(\hat{\theta}_d)}/|\hat{\theta}_d|$. `add_reliability_flags()` labels an estimate reliable for $\mathrm{RSE}_d \le c_1$, to be used with caution for $c_1 < \mathrm{RSE}_d \le c_2$, and unreliable above $c_2$. The defaults $c_1 = 25\%$ and $c_2 = 50\%$ are those of BPS-Statistics Indonesia; other cut-offs can be supplied. For HB fits the posterior standard deviation takes the place of $\sqrt{\mathrm{MSE}(\hat{\theta}_d)}$; the two measure different things, which `compare_sae()` points out when it compares an HB with an EBLUP fit.
+Statistical offices publish small area estimates by tiers of their relative standard error, $\mathrm{RSE}_d = \sqrt{\mathrm{MSE}(\hat{\theta}_d)}/|\hat{\theta}_d|$. `add_reliability_flags()` labels an estimate reliable for $\mathrm{RSE}_d \le c_1$, to be used with caution for $c_1 < \mathrm{RSE}_d \le c_2$, and unreliable above $c_2$. The defaults $c_1 = 25\%$ and $c_2 = 50\%$ are those of BPS-Statistics Indonesia; other cut-offs can be supplied. For HB fits the posterior standard deviation takes the place of $\sqrt{\mathrm{MSE}(\hat{\theta}_d)}$; the two measure different things.
 
 # Implementation {#sec:design}
 
@@ -273,7 +273,7 @@ The HB functions translate formulas, adjacency information and sampling variance
 fns <- data.frame(
   Function = c("eblup\\_fh(), eblup\\_sfh(), eblup\\_stfh()", "eblup\\_bhf(), eblup\\_twofold()",
                "hb\\_area()", "hb\\_unit(), hb\\_twofold()", "inla\\_engine(), jax\\_engine()",
-               "benchmark\\_sae()", "add\\_reliability\\_flags()", "compare\\_sae(), step\\_sae()",
+               "benchmark\\_sae()", "add\\_reliability\\_flags()", "step\\_sae()",
                "diagnose(), autoplot()", "map\\_sae(), export\\_sae()"),
   Purpose = c("Fay-Herriot, spatial and spatio-temporal EBLUP with analytical or bootstrap MSE",
               "Unit-level and two-fold EBLUP",
@@ -282,7 +282,7 @@ fns <- data.frame(
               "Estimation engines for the HB functions",
               "Ratio, difference, MSE-weighted and logit benchmarking at one or two levels",
               "Reliability tiers by relative standard error",
-              "Agreement and ranking of two models; covariate selection",
+              "Stepwise covariate selection",
               "Model diagnostics and plots",
               "Choropleth maps; spreadsheet export")
 )
@@ -470,12 +470,11 @@ fit_beta <- hb_area(hcr ~ x, data = emilia_cs, domain = "id",
   print_result = FALSE)
 ```
 
-`compare_sae()` summarizes how far the two sets of estimates agree and which of them has the smaller estimated uncertainty; below are its agreement and efficiency measures:
-
-```{r compare, echo = TRUE}
-cmp <- compare_sae(fit_fh, fit_beta, names = c("FH", "Beta-BYM2"))
-subset(cmp$metrics, Group %in% c("Agreement", "Efficiency"), c(Metric, Value))
+```{r compare}
+cmp <- merge(fit_fh$df_eblup, fit_beta$df_hb, by = "domain")
 ```
+
+The two sets of estimates are close: they differ by at most `r fmt(max(abs(cmp$eblup - cmp$hb)), 3)`, and the median RSE is `r fmt(median(cmp$rse.x), 1)`% for the Fay-Herriot model and `r fmt(median(cmp$rse.y), 1)`% for the beta model.
 
 The regional poverty ratio, estimated directly from the regional sample, is precise enough to publish, so we benchmark the district estimates to it, and to the provincial direct estimates, with the logit adjustment that keeps them in $(0, 1)$. For the illustration we use population-weighted means of the district direct estimates as targets:
 

@@ -2,17 +2,6 @@
 
 ## New models
 
-* `hb_ratio()`: estimates an indicator that is a subset of a parent indicator (extreme poverty
-  within poverty, severe within all stunting) as a given parent estimate times a sub-proportion
-  with a binomial `hb_area()` model, so the estimates never exceed the parent. Optional
-  benchmarking on the logit scale of the sub-proportion (per posterior draw, per group) keeps
-  that property, and `parent_se` adds the uncertainty of the parent. Returns the posterior
-  draws for `add_reliability_flags()`-style summaries and the sub-proportion fit for
-  `diagnose()`. It takes `engine` as `hb_area()` does: `inla_engine()` (default), where
-  `n_draws` draws are sampled from the fit, or `jax_engine()`, where the MCMC draws of the
-  sub-proportion are used as they are and the fit reports their convergence (R-hat, ESS,
-  divergences, E-BFMI; `autoplot(type = "trace")`). On simulated data the two engines agreed
-  within 0.25 posterior SD (`tests/testthat/test_hb_ratio_engine.R`).
 * `hb_area(family = "extbeta")`: the Extended Beta model of De Nicolò, Fabrizi and Gardini
   (2024, *Annals of Applied Statistics*, doi:10.1214/24-AOAS1934), the `likelihood = "ExtBeta"`
   model of tipsae, for proportions whose direct estimates may be 0 or 1. Such estimates are
@@ -127,10 +116,10 @@
 * The site has an Indonesian version of the home page and of every article
   (`articles/id/`), with a glossary of the terms used; the language switcher opens the
   translation of the current page. The home page and README now describe the MCMC engine,
-  `hb_ratio()`, the tools around the models and the installation of INLA and of the Python
+  the tools around the models and the installation of INLA and of the Python
   side, and say that CRAN still has version 0.1.0.
-* The vignettes now show every exported function and plot type: `hb_ratio()` with
-  `effective_trials()` and `add_reliability_flags(classes =, draws =)`, the E-BFMI,
+* The vignettes now show every exported function and plot type: `effective_trials()` with
+  a binomial `hb_area()` and `add_reliability_flags(classes =)`, the E-BFMI,
   `type = "divergence"` and `target_accept` of `jax_engine()` fits (`hb-area-inla`);
   `transform = "log"` and `type = "ribbon"` (`getting-started`); `sim_series_data()`,
   `random_effect_var_st` and the `"scatter"`/`"mse"` plots of several fits
@@ -366,13 +355,6 @@ estimators of 0.1.0. The changes below are relative to fastsae 0.1.0 on CRAN.
   $\chi^2$ decision (as `emdi::compare.fh`), a descriptive bias regression, standardised
   residuals $(y - \hat\theta)/\sqrt{vardir - MSE}$, Moran's I of the residuals, DIC, WAIC and
   CPO/PIT for HB fits, and simulation metrics when the truth is known.
-* `compare_sae()`: agreement of two models by the mean difference and 95% limits of agreement
-  (Bland and Altman, 1986), Lin's (1989) concordance correlation, differences relative to the
-  RMSE, rank changes and the overlap of the highest and lowest domains (`top`). Pearson's
-  correlation is not reported, since it measures association, not agreement. Between an HB and
-  an EBLUP fit it reports which has the lower reported uncertainty and notes that a posterior
-  variance and an MSE are not the same quantity. `autoplot(type = "difference")` is a
-  Bland-Altman plot.
 * `step_sae()`: stepwise covariate selection for every model, refitting with the same
   settings: AIC, BIC (default) or KIC from the full log-likelihood for EBLUP models
   (Marhuenda, Morales and Pardo, 2014; models with a `method` are searched by ML and refitted

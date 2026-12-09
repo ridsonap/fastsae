@@ -24,7 +24,7 @@ sampel), sehingga semua keluaran di bawah berasal dari pemanggilan fungsi yang s
 | 1 | Seberapa baik estimasi langsungnya? | `add_reliability_flags()`, `gvf_smooth()` |
 | 2 | Adakah struktur spasial yang perlu dimodelkan? | `create_weights()`, `spatial_test()` |
 | 3 | Kovariat mana yang dipakai? | `step_sae()` |
-| 4 | Model mana yang dipilih? | `eblup_fh()`, `eblup_sfh()`, `compare_sae()` |
+| 4 | Model mana yang dipilih? | `eblup_fh()`, `eblup_sfh()`, `autoplot()` |
 | 5 | Apakah modelnya memadai? | `diagnose()`, `autoplot()` |
 | 6 | Apakah estimasinya konsisten dengan total yang dipublikasikan? | `benchmark_sae()` |
 | 7 | Bagaimana hasilnya dilaporkan? | `map_sae()`, `export_sae()` |
@@ -113,12 +113,13 @@ bandingkan keduanya pada domain yang sama:
 fit_fh <- eblup_fh(y ~ x2, vardir = ~vardir, data = mys, print_result = FALSE)
 fit_sfh <- eblup_sfh(y ~ x2, vardir = ~vardir, data = mys, W = mys_proxmat,
                      print_result = FALSE)
-compare_sae(fit_fh, fit_sfh, names = c("FH", "SFH"))
+autoplot(list(FH = fit_fh, SFH = fit_sfh), type = "scatter")
+autoplot(list(FH = fit_fh, SFH = fit_sfh), type = "mse")
 ```
 
-`compare_sae()` melaporkan kesesuaian (batas Bland-Altman, korelasi konkordansi Lin),
-peringkat, dan efisiensi. Model yang di atas kertas lebih efisien baru lebih baik bila
-modelnya juga benar: rasio MSE dihitung di bawah asumsi masing-masing model, sehingga MSE
+Grafik pertama menunjukkan seberapa jauh kedua himpunan estimasi sesuai, grafik kedua MSE-nya.
+Model yang di atas kertas lebih efisien baru lebih baik bila modelnya juga benar: setiap MSE
+dihitung di bawah asumsi modelnya sendiri, sehingga MSE
 yang lebih kecil saja tidak cukup untuk membenarkan model yang parameter spasialnya berada
 di batas. Di sini kedua himpunan estimasi sangat berdekatan, sehingga model yang lebih
 sederhana dipertahankan.
@@ -127,7 +128,7 @@ Bila responsnya berupa proporsi, cacahan, atau besaran positif yang menceng, ata
 ketidakpastian ingin dinyatakan sebagai posterior, gunakan `hb_area()` (lihat
 [artikel Bayesian](hb-area-inla.html)). Untuk data tingkat unit, gunakan `eblup_bhf()` atau
 `hb_unit()` (lihat [artikel tingkat unit](unit-level-bhf.html)). `step_sae()` dan
-`compare_sae()` juga berlaku untuk model-model tersebut. Bila MSE lebih penting daripada
+`autoplot()` juga berlaku untuk model-model tersebut. Bila MSE lebih penting daripada
 estimasi titiknya, `eblup_sfh()` dan `eblup_stfh()` juga menyediakan MSE bootstrap
 parametrik (`mse_type = "pbmse"`) yang dijalankan secara paralel.
 
