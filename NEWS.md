@@ -133,6 +133,14 @@
 
 ## Bug fixes
 
+* `create_weights(method = "queen")` on `sf` polygons used `sf::st_touches()`, which finds no
+  contact between polygons whose digitised boundaries overlap slightly, as in many real
+  shapefiles; such domains were then reported as islands and silently connected to their
+  nearest centroids. On the 38 health districts of Emilia-Romagna shipped with tipsae it
+  found no neighbour at all, where `spdep::poly2nb()` finds 1-7 per district, and
+  `spatial_test()` on the resulting matrix gave p = 0.16 instead of 0.03. Queen contiguity now
+  uses `spdep::poly2nb(queen = TRUE)`, as rook contiguity already did, and without spdep
+  `sf::st_intersects()`, which also counts overlapping boundaries.
 * `setup_numpyro_env()` failed on several common setups; it now:
   - builds the virtualenv on a Python 3.10 to 3.13 (`reticulate::virtualenv_starter(">=3.10,<3.14")`)
     and the conda environment on Python 3.12, since the pinned `jaxlib` has no build for other

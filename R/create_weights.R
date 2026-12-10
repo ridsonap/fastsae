@@ -18,6 +18,10 @@
 #'   \itemize{
 #'     \item \code{"queen"}: Queen contiguity (sharing at least one vertex or boundary edge).
 #'     \item \code{"rook"}: Rook contiguity (sharing a common linear boundary edge).
+#'     \item For \code{sf} polygons, both are computed by \code{spdep::poly2nb()} (boundary
+#'       points within its snapping distance), so that boundaries that overlap slightly, as
+#'       digitised boundaries often do, still count. Without \pkg{spdep}, queen contiguity uses
+#'       \code{sf::st_intersects()} and rook contiguity a shared line in \code{sf::st_relate()}.
 #'     \item \code{"knn"}: \eqn{k}-nearest neighbors based on centroid/point distances.
 #'     \item \code{"distance"}: Distance band where domains within \code{d_max} are neighbors.
 #'   }
@@ -133,23 +137,25 @@ create_weights <- function(
         cli::cli_abort("Method {.val {method}} requires polygon geometry, but got {.val {geom_types}}.")
       }
 
-      if (method == "queen") {
-        # Queen contiguity: shares at least one point (vertex or edge)
-        adj_raw <- sf::st_touches(data, sparse = TRUE)
-        adj_list <- lapply(adj_raw, as.integer)
+      # Contiguity as spdep::poly2nb(): polygons are neighbours when their boundaries
+      # share a point (queen) or two points (rook) within its snapping distance. Unlike
+      # sf::st_touches(), this also holds for digitised boundaries that overlap slightly.
+      if (requireNamespace("spdep", quietly = TRUE)) {
+        # isolated domains are reported below; the CAR models of hb_area() handle
+        # disconnected sub-graphs themselves
+        nb <- suppressWarnings(spdep::poly2nb(data, queen = method == "queen"))
+        adj_list <- lapply(seq_len(n), function(i) {
+          nbrs <- nb[[i]]
+          if (length(nbrs) == 1 && nbrs[1] == 0) integer(0) else setdiff(as.integer(nbrs), i)
+        })
       } else {
-        # Rook contiguity: shares a linear boundary of dimension >= 1
-        if (requireNamespace("spdep", quietly = TRUE)) {
-          nb_rook <- spdep::poly2nb(data, queen = FALSE)
-          adj_list <- lapply(seq_len(n), function(i) {
-            nbrs <- nb_rook[[i]]
-            if (length(nbrs) == 1 && nbrs[1] == 0) integer(0) else setdiff(as.integer(nbrs), i)
-          })
+        # Queen: any common point, including overlaps; rook: a shared line (DE-9IM)
+        rel_mat <- if (method == "queen") {
+          sf::st_intersects(data, data, sparse = TRUE)
         } else {
-          # Use DE-9IM pattern for shared line (dimension 1): "F***1****"
-          rel_mat <- sf::st_relate(data, data, pattern = "F***1****", sparse = TRUE)
-          adj_list <- lapply(seq_len(n), function(i) setdiff(rel_mat[[i]], i))
+          sf::st_relate(data, data, pattern = "F***1****", sparse = TRUE)
         }
+        adj_list <- lapply(seq_len(n), function(i) setdiff(as.integer(rel_mat[[i]]), i))
       }
       # Centroids are evaluated lazily, only if the island fallback is needed
     } else {
