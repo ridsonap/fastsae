@@ -130,7 +130,7 @@ test_that("queen contiguity finds neighbours whose boundaries overlap slightly, 
   expect_equal(as_plain(W_rook), as_plain(ref_rook))
 })
 
-test_that("without spdep, queen contiguity still counts overlapping boundaries", {
+test_that("without spdep, queen contiguity counts overlapping boundaries and rook a shared line", {
   skip_if_not_installed("sf")
   polys <- overlap_polys()
   W <- with_mocked_bindings(
@@ -139,6 +139,16 @@ test_that("without spdep, queen contiguity still counts overlapping boundaries",
     create_weights(polys, method = "queen", style = "B", island_fallback = FALSE)
   )
   expect_equal(as_plain(W), rbind(c(0, 1, 0, 0), c(1, 0, 1, 0), c(0, 1, 0, 1), c(0, 0, 1, 0)))
+
+  # Rook falls back to a shared line (DE-9IM), which only B and C have: A and B
+  # overlap, C and D meet at a corner
+  W_rook <- with_mocked_bindings(
+    requireNamespace = function(pkg, ...) if (pkg == "spdep") FALSE else TRUE,
+    .package = "base",
+    create_weights(polys, method = "rook", style = "B", island_fallback = FALSE)
+  )
+  expect_equal(as_plain(W_rook), rbind(c(0, 0, 0, 0), c(0, 0, 1, 0), c(0, 1, 0, 0), c(0, 0, 0, 0)))
+  expect_equal(attr(W_rook, "n_islands"), 2)
 })
 
 test_that("eblup_sfh automatically constructs weights when data is sf and W is NULL", {
