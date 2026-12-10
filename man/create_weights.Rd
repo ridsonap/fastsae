@@ -25,6 +25,10 @@ create_weights(
 \itemize{
   \item \code{"queen"}: Queen contiguity (sharing at least one vertex or boundary edge).
   \item \code{"rook"}: Rook contiguity (sharing a common linear boundary edge).
+  \item For \code{sf} polygons, both are computed by \code{spdep::poly2nb()} (boundary
+    points within its snapping distance), so that boundaries that overlap slightly, as
+    digitised boundaries often do, still count. Without \pkg{spdep}, queen contiguity uses
+    \code{sf::st_intersects()} and rook contiguity a shared line in \code{sf::st_relate()}.
   \item \code{"knn"}: \eqn{k}-nearest neighbors based on centroid/point distances.
   \item \code{"distance"}: Distance band where domains within \code{d_max} are neighbors.
 }}
