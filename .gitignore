@@ -56,3 +56,7 @@ rjournal/fastsae_files/
 
 # evaluation study: per-replicate results and logs (benchmarks/eval/)
 benchmarks/output/eval/
+
+# R Journal submission folder and zip (rjournal/tools/build_submission.R)
+rjournal/submission/
+rjournal/fastsae-submission.zip
