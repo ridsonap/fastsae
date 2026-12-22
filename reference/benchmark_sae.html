@@ -199,8 +199,9 @@ or national totals/means), as required in official statistics production.</p>
 
 <dt id="arg-target">target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
 <dd><p>Numeric value, named vector, or data frame specifying the benchmark
-target(s) \(T_g\). If <code>group</code> is specified, <code>target</code> can be:</p><ul><li><p>A single scalar numeric (constant target for all groups).</p></li>
-<li><p>A named numeric vector matching group identifiers.</p></li>
+target(s) \(T_g\). If <code>group</code> is specified, <code>target</code> can be:</p><ul><li><p>A single number without a name (constant target for all groups).</p></li>
+<li><p>A numeric vector named by the group identifiers, with a value for every group.</p></li>
+<li><p>A numeric vector without names, in the order in which the groups appear.</p></li>
 <li><p>A data frame with columns <code>group</code> and <code>target</code>.</p></li>
 <li><p><code>NULL</code> if <code>national_target</code> is provided in two-stage hierarchical mode
     (initial provincial targets are automatically derived from model aggregates).</p></li>

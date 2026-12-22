@@ -188,8 +188,9 @@ or effective sample sizes, which need not be whole numbers. Required when
 
 
 <dt id="arg-exposure">exposure<a class="anchor" aria-label="anchor" href="#arg-exposure"></a></dt>
-<dd><p>Optional character string or vector specifying expected baseline exposures per sub-area.
-Required when <code>family = "poisson"</code>.</p></dd>
+<dd><p>Optional character string or vector specifying expected baseline exposures per sub-area
+for <code>family = "poisson"</code>, finite and positive for every sub-area with a count. Without it
+the model is for the mean counts.</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>

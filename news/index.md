@@ -1,300 +1,5 @@
 # Changelog
 
-## fastsae (development version)
-
-### New models
-
-- `hb_area(family = "extbeta")`: the Extended Beta model of De Nicolò,
-  Fabrizi and Gardini (2024, *Annals of Applied Statistics*,
-  <doi:10.1214/24-AOAS1934>), the `likelihood = "ExtBeta"` model of
-  tipsae, for proportions whose direct estimates may be 0 or 1. Such
-  estimates are treated as censored, with probabilities set by the mean,
-  the number of sampled households (new argument `households`) and one
-  dependence parameter `lambda` (reported in `fit$lambda` and printed).
-  The Beta part takes its precision from the effective sample sizes in
-  `trials` (`trials - 1`); `vardir` is not accepted. The area estimate
-  is the expectation `(1 - p0 - p1) mu + p1` in sampled areas and `mu`
-  elsewhere, as in the paper; `df_hb` also holds `mu`, `p0` and `p1`.
-  Available with
-  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
-  only: INLA has no such likelihood, and the support of `lambda` depends
-  on the means of all sampled areas, so
-  [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
-  stops with an error. The prior on `lambda` is uniform on its support,
-  as in the paper; tipsae puts a truncated lognormal(0, 1) on the
-  rescaled `lambda`. In a simulation the two priors gave the same area
-  estimates (RMSE within 0.001, same 95% coverage) and neither estimated
-  `lambda` better in every scenario
-  (`benchmarks/validation/extbeta_lambda_prior.R`). With the tipsae
-  prior, the posterior means agreed with tipsae within 0.006 (0.06
-  posterior SD) and `lambda` within 0.001; with the uniform prior,
-  within 0.008 (0.18 SD) (`benchmarks/validation/extbeta_tipsae.R`).
-  Covariates measured with error (`var_x`) work with it as with the
-  other families: on three simulated data sets of 150 areas with error
-  variances of 30-80% of the covariate variance, the structural model
-  gave coefficients of 0.69-0.85 (95% intervals covering the true 0.8)
-  where the naive fit gave 0.42-0.52, and `lambda` was unchanged.
-- `hb_area(family = "zib")`: a zero-inflated binomial model (Lambert,
-  1992; Hall, 2000, *Biometrics*,
-  <doi:10.1111/j.0006-341X.2000.01030.x>) for proportions with many
-  direct estimates of 0, with
-  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
-  only. An area is a structural zero with probability `pi`, otherwise
-  its (effective, possibly non-integer) number of cases `y * trials` is
-  binomial, extended to real values with the gamma function as INLA’s
-  `"xbinomial"`. `logit(p)` takes the model formula and all the random
-  effects; the new argument `zi_formula` (default `~ 1`) gives
-  `logit(pi)`, with a Logistic(0, 1) prior on its intercept (uniform
-  `pi`) and N(0, 2.5^2) on the other coefficients. The area estimate is
-  `theta = (1 - s) p`, with the structural-zero indicator `s` drawn in
-  each posterior draw from its distribution given the data
-  (`pi / P(y = 0)` for an estimate of 0, 0 for a positive one, `pi` for
-  unsampled areas). `df_hb` also holds `p`, `pi` and `prob_struct`; the
-  coefficients of `zi_formula` are in `fit$zi_estcoef`, printed, and in
-  the MCMC diagnostics as `zi_<term>`. Works with the spatial and
-  temporal effects and posterior self-benchmarking (logit scale). INLA’s
-  zero-inflated binomial likelihoods take whole numbers of cases and
-  trials and a constant `pi` only, so
-  [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
-  stops with an error. The linear predictor of `p` is bounded to \[-20,
-  20\] instead of the \[-8, 8\] of the binomial and beta families, which
-  held `p` at 0.03% or more: on simulated data with `logit(p)` near -9
-  the bound kept every draw at -8 and let the intercept drift to about
-  -40. Against the same model in Stan, on 5 simulated data sets of 80
-  areas, the posterior means of `theta` agreed within 0.05 posterior SD,
-  the posterior SDs within 2% and the coefficients of `logit(pi)` within
-  0.02 (`benchmarks/validation/zib_stan.R`). With small samples the
-  model tells structural and sampling zeros apart only weakly: on data
-  without structural zeros it put the posterior mean of `pi` at
-  0.04-0.19, lowered the zero areas by 3-20% and had up to 22% higher
-  RMSE and coverage down to 0.79 against 0.91-0.97 for `"binomial"`
-  (`benchmarks/validation/zib_sampling_zeros.R`); compare the two fits.
-
-### New features
-
-- `jax_engine(fixed_sd = )` holds random-effect standard deviations
-  fixed instead of estimating them, as
-  `inla_engine(prior_prec = list(initial = log(1 / sd^2), fixed = TRUE))`
-  does with INLA. Names: `"area"`, `"area_iid"` (iid part of
-  `spatial = "bym"`), `"time"`, `"st"` and `"subarea"`
-  ([`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md));
-  values on the scale of the linear predictor (the response for Gaussian
-  models, the link scale otherwise). It works for every family,
-  including `"extbeta"`, which has no INLA engine. A name the model does
-  not have is ignored with a warning. The fixed SD is reported in
-  `random_effect_var` and has no R-hat or ESS. On a simulated binomial
-  model the area estimates agreed with INLA at the same fixed precision
-  within 0.25 posterior SD (`tests/testthat/test_hb_area_engine.R`). A
-  fixed SD is an assumption, not an estimate: a value below what the
-  data support shrinks the estimates more and understates their
-  uncertainty.
-
-- `autoplot(type = "divergence")` shows where the divergent transitions
-  of a
-  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
-  fit are (Gabry et al., 2019): the draws of two parameters with the
-  divergent ones in red. By default the area with the largest R-hat
-  against the log of the first variance, the funnel of a hierarchical
-  model; `pars` and `log` choose others. Fits keep which draws were
-  divergent in `fit$divergent_draws` (iterations x chains, as
-  `fit$trace`); before, only their number was returned. Applies to
-  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md),
-  [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
-  and
-  [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md).
-
-- [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
-  fits report the E-BFMI of each chain (Betancourt, 2016) in
-  `fit$ebfmi`, computed as rstan and cmdstanr do.
-  [`print()`](https://rdrr.io/r/base/print.html) and
-  [`summary()`](https://rdrr.io/r/base/summary.html) show the smallest
-  value, and a chain below 0.3 (the threshold of cmdstanr) gives a
-  `fastsae_mcmc_warning`. `convergence` still depends on R-hat only.
-  Applies to
-  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md),
-  [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
-  and
-  [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md);
-  INLA fits have no E-BFMI. On the same models, the values agreed with
-  those of CmdStan within Monte Carlo error for the fits that converged
-  (`benchmarks/validation/ebfmi_stan.R`).
-
-- [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
-  gains `target_accept`, the target acceptance probability of the NUTS
-  step-size adaptation (NumPyro’s `target_accept_prob`; default 0.85,
-  the value that was fixed before). Raising it (e.g. to 0.95) removes
-  divergent transitions from funnel-shaped posteriors, such as a
-  time-effect variance estimated from three periods. Applies to
-  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md),
-  [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
-  and
-  [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md);
-  fits store it in `fit$fit$target_accept_prob`.
-
-- [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-  reports the variance of a space-time interaction as
-  `random_effect_var_st`, printed by
-  [`print()`](https://rdrr.io/r/base/print.html) and
-  [`summary()`](https://rdrr.io/r/base/summary.html), for both engines
-  (`"type1"` to `"type4"`; NULL without an interaction). With the JAX
-  engine, `sigma2_st` is now also in `hyperpar`, `mcmc_diagnostics` and
-  `trace`, so its convergence can be checked; before, the interaction SD
-  was sampled but never reported.
-
-- [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-  gains `var_x` and `me_model` for covariates measured with error, such
-  as survey estimates with known sampling variances (Ybarra and Lohr,
-  2008). The true values of these covariates replace the observed ones
-  in the linear predictor: `me_model = "structural"` (default) gives
-  them a normal distribution (Bell et al., 2019), so their coefficient
-  is that of the true covariate; `"functional"` a flat prior (Arima,
-  Datta and Liseo, 2015), whose area estimates agree with the
-  Ybarra-Lohr EBLUP of `emdi::fh(method = "me")` but whose coefficient
-  stays close to the naive one. A variance of 0 marks a value without
-  error. Both engines; with INLA through its `mec` latent model (Muff et
-  al., 2015) in classic mode, with the mean and variance of the true
-  values of the structural model at their posterior mode given the
-  observed values (against Stan, which integrates them out, the area
-  means were within 0.03 posterior SD with one such covariate;
-  `benchmarks/validation/me_area.R`). Fits report `measurement_error`.
-  [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md)
-  keeps `var_x` to the covariates of each candidate model.
-
-- [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md):
-  effective sample sizes $`n_d / \mathrm{deff}_d`$ for binomial models
-  (`trials` of
-  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-  and
-  [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md))
-  from direct proportions, design variances and sample sizes. Design
-  effects are pooled per group (the method validated in
-  `benchmarks/validation/binomial_neff.R`) or taken per area where
-  defined; areas with a direct proportion of 0 or 1, whose design effect
-  is undefined, take a supplied fallback (such as the design effect of a
-  related indicator) or the pooled one.
-
-- [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
-  gains `classes` and `draws`: the class of each estimate (`est_class`)
-  and the probability that the true value lies in it (`p_class`, from
-  posterior or bootstrap draws, or a normal approximation). For rare
-  characteristics the RSE of estimates near 0 is large even when their
-  absolute error is small; a class with its probability can then be
-  published instead of the point estimate.
-
-### Documentation
-
-- The site has an Indonesian version of the home page and of every
-  article (`articles/id/`), with a glossary of the terms used; the
-  language switcher opens the translation of the current page. The home
-  page and README now describe the MCMC engine, the tools around the
-  models and the installation of INLA and of the Python side, and say
-  that CRAN still has version 0.1.0.
-- The vignettes now show every exported function and plot type:
-  [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md)
-  with a binomial
-  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-  and `add_reliability_flags(classes =)`, the E-BFMI,
-  `type = "divergence"` and `target_accept` of
-  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
-  fits (`hb-area-inla`); `transform = "log"` and `type = "ribbon"`
-  (`getting-started`);
-  [`sim_series_data()`](https://ridsonap.is-a.dev/fastsae/reference/sim_series_data.md),
-  `random_effect_var_st` and the `"scatter"`/`"mse"` plots of several
-  fits (`spatial-temporal`); the PIT and CPO plots of
-  [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md)
-  (`model-diagnostics`). The examples of
-  [`autoplot.fastsae()`](https://ridsonap.is-a.dev/fastsae/reference/autoplot.fastsae.md)
-  include the MCMC convergence plots.
-
-### Dependencies
-
-- `fastsae` now requires R 4.5.0 or later, the oldest version tested on
-  CI (previously R 4.1.0, which was never tested).
-
-### Bug fixes
-
-- [`setup_numpyro_env()`](https://ridsonap.is-a.dev/fastsae/reference/setup_numpyro_env.md)
-  failed on several common setups; it now:
-
-  - builds the virtualenv on a Python 3.10 to 3.13
-    (`reticulate::virtualenv_starter(">=3.10,<3.14")`) and the conda
-    environment on Python 3.12, since the pinned `jaxlib` has no build
-    for other versions (reticulate picked the newest Python, e.g. 3.14,
-    and pip found no `jaxlib==0.5.0`). Without such a Python it stops
-    and suggests `reticulate::install_python(version = "3.12")`;
-  - stops, with the command to remove it, when an existing environment
-    of the same name runs an unsupported Python, instead of reusing it
-    (reticulate skips creating an environment that exists);
-  - chooses CUDA with `device = "auto"` only on Linux, and stops for
-    `device = "cuda"` elsewhere (JAX has CUDA builds for Linux only; on
-    Windows, a GPU used to select an install that cannot work, and now a
-    message says the CPU is used and points to WSL2);
-  - installs `jax`/`jaxlib` 0.4.34 on the CPU of an Intel Mac, which
-    `jaxlib` 0.5.0 has no build for;
-  - names the Python version and platform when pip fails, and warns
-    (asking for a restart of R) instead of failing when Python was
-    already initialised in the session with another interpreter. It
-    needs `reticulate` 1.31 or later.
-
-- [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md):
-  when the (RE)ML iterations end at a zero random effect variance, the
-  spatial correlation is unidentified there, and the fit used to stop at
-  whatever `rho` it had reached (often the bound -0.999) although a
-  positive variance at another `rho` gave a larger likelihood. The fit
-  now checks the variance score at zero over a grid of `rho` and
-  restarts from the most promising one, keeping the restart when it
-  converges to a larger likelihood. The result previously depended on
-  rounding, and could differ between platforms.
-
-- [`eblup_stfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_stfh.md):
-  the same problem for a spatial (`sigma21`) or temporal (`sigma22`,
-  model `"ST"`) variance estimated at 0 by the constrained fallback: its
-  autocorrelation stayed where it was, although a positive variance at
-  another autocorrelation could have a larger REML likelihood. The same
-  grid check and restart are applied, also in the bootstrap replicates.
-
-- [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-  and
-  [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md):
-  the direct estimate `y` of `df_hb` is now on the scale of `hb`. For
-  the binomial family it held the numbers of cases while `hb` is a
-  proportion, and for counts with `exposure` the counts while `hb` is a
-  rate, so [`residuals()`](https://rdrr.io/r/stats/residuals.html),
-  [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md)
-  (residuals, bias regression), the calibration plots of
-  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-  and
-  [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
-  compared different scales (e.g. 7 cases against a proportion of 0.18).
-  The fitted numbers of cases and counts are kept in the new columns
-  `cases` and `count`.
-
-- [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md):
-  the PIT check of Bayesian fits with a count likelihood (binomial,
-  Poisson, negative binomial) rejected correct models. It tested INLA’s
-  `cpo$pit`, which for a count is $`P(Y_d \le y_d \mid y_{-d})`$ and is
-  not uniform even under the true model, against the uniform (KS
-  rejection in 20 of 20 replicates of a correct binomial model and 19 of
-  20 of a Poisson one). The PIT of a count is now randomized (Czado,
-  Gneiting and Held, 2009). Moreover, INLA’s CPO of count likelihoods
-  can be far from the leave-one-out predictive when the hyperparameters
-  are integrated over (0.03 against 0.71 by refitting, no failure
-  flagged; randomized, it still rejected 45% and 90% of the replicates),
-  so binomial and Poisson
-  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
-  fits with independent area effects now use the mixed predictive of
-  Marshall and Spiegelhalter (2003) from posterior draws
-  (`pit_method = "auto"`; no rejection in the replicates, central 90%
-  share 0.90 on average); other count fits use INLA’s CPO with a warning
-  (`benchmarks/validation/pit_discrete.R`).
-
-- [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md)
-  gains `pit_method`, `n_draws` and `seed`, and `pit_test` gains
-  `method`, `randomized`, `central90` (share of PIT values in the
-  central 90% band), its expected range `central90_range` and `n`;
-  [`print()`](https://rdrr.io/r/base/print.html) reports the central 90%
-  share.
-
 ## fastsae 1.0.0
 
 fastsae 1.0.0 adds hierarchical Bayes (HB) models, the two-fold sub-area
@@ -388,6 +93,9 @@ relative to fastsae 0.1.0 on CRAN.
   almost equal weights, which a CAR model reads as a complete graph, and
   its documentation wrongly said it was based on contiguous boundaries.
   Results that use `mys_proxmat` change.
+- fastsae requires R 4.5.0 or later, the oldest version tested on CI
+  (0.1.0 declared R 4.1.0, which was never tested), and no longer
+  imports ‘dplyr’, ‘lme4’ and ‘RcppParallel’.
 - Several estimators of 0.1.0 were corrected, which changes their
   results (see “Changes to the models of 0.1.0”); the most visible are
   the spatio-temporal model on unsorted panels such as `mys_panel`, its
@@ -404,13 +112,13 @@ relative to fastsae 0.1.0 on CRAN.
   (`"leroux"`/`"generic1"`), SAR (`"sar"`, the Bayesian counterpart of
   [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md))
   area effects; RW1, RW2, AR(1) and iid time effects; and the four
-  space-time interactions of Knorr-Held (2000), area-specific trends and
-  separable fields. Areas without a direct estimate are predicted. With
-  `vardir`, the dispersion of each area follows from its sampling
-  variance:
+  space-time interactions of Knorr-Held (2000), whose variance is
+  reported in `random_effect_var_st`, area-specific trends and separable
+  fields. Areas without a direct estimate are predicted. With `vardir`,
+  the dispersion of each area follows from its sampling variance:
   - beta: the precision $`\phi_d = \hat\mu_d(1 - \hat\mu_d)/V_d - 1`$ at
-    the posterior mean of a first fit (two stages). At the direct
-    estimate, the model variance was
+    the posterior mean of a first fit (two stages). Taken at the direct
+    estimate, it makes the model variance
     $`V_d \mu_d(1 - \mu_d)/(y_d(1 - y_d))`$, not $`V_d`$, and the 95%
     intervals covered 81-84% of true proportions near 0.08, against
     90-94% (`benchmarks/validation/beta_vardir_phi.R`);
@@ -426,6 +134,88 @@ relative to fastsae 0.1.0 on CRAN.
   [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
   warns. `inla_engine(link = )` sets the link (`"probit"`, `"cloglog"`
   and `"loglog"` for binomial and beta).
+- `hb_area(family = "extbeta")`: the Extended Beta model of De Nicolò,
+  Fabrizi and Gardini (2024, *Annals of Applied Statistics*,
+  <doi:10.1214/24-AOAS1934>), the `likelihood = "ExtBeta"` model of
+  tipsae, for proportions whose direct estimates may be 0 or 1. Such
+  estimates are treated as censored, with probabilities set by the mean,
+  the number of sampled households (argument `households`) and one
+  dependence parameter `lambda` (reported in `fit$lambda` and printed).
+  The Beta part takes its precision from the effective sample sizes in
+  `trials` (`trials - 1`); `vardir` is not accepted. The area estimate
+  is the expectation `(1 - p0 - p1) mu + p1` in sampled areas and `mu`
+  elsewhere, as in the paper; `df_hb` also holds `mu`, `p0` and `p1`.
+  Available with
+  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+  only: INLA has no such likelihood, and the support of `lambda` depends
+  on the means of all sampled areas, so
+  [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+  stops with an error. The prior on `lambda` is uniform on its support,
+  as in the paper; tipsae puts a truncated lognormal(0, 1) on the
+  rescaled `lambda`. In a simulation the two priors gave the same area
+  estimates (RMSE within 0.001, same 95% coverage) and neither estimated
+  `lambda` better in every scenario
+  (`benchmarks/validation/extbeta_lambda_prior.R`). With the tipsae
+  prior, the posterior means agreed with tipsae within 0.006 (0.06
+  posterior SD) and `lambda` within 0.001; with the uniform prior,
+  within 0.008 (0.18 SD) (`benchmarks/validation/extbeta_tipsae.R`).
+  Covariates measured with error (`var_x`) work with it as with the
+  other families: on three simulated data sets of 150 areas with error
+  variances of 30-80% of the covariate variance, the structural model
+  gave coefficients of 0.69-0.85 (95% intervals covering the true 0.8)
+  where the naive fit gave 0.42-0.52, and `lambda` was unchanged.
+- `hb_area(family = "zib")`: a zero-inflated binomial model (Lambert,
+  1992; Hall, 2000, *Biometrics*,
+  <doi:10.1111/j.0006-341X.2000.01030.x>) for proportions with many
+  direct estimates of 0, with
+  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+  only. An area is a structural zero with probability `pi`, otherwise
+  its (effective, possibly non-integer) number of cases `y * trials` is
+  binomial, extended to real values with the gamma function as INLA’s
+  `"xbinomial"`. `logit(p)` takes the model formula and all the random
+  effects; the argument `zi_formula` (default `~ 1`) gives `logit(pi)`,
+  with a Logistic(0, 1) prior on its intercept (uniform `pi`) and N(0,
+  2.5^2) on the other coefficients. The area estimate is
+  `theta = (1 - s) p`, with the structural-zero indicator `s` drawn in
+  each posterior draw from its distribution given the data
+  (`pi / P(y = 0)` for an estimate of 0, 0 for a positive one, `pi` for
+  unsampled areas). `df_hb` also holds `p`, `pi` and `prob_struct`; the
+  coefficients of `zi_formula` are in `fit$zi_estcoef`, printed, and in
+  the MCMC diagnostics as `zi_<term>`. Works with the spatial and
+  temporal effects and posterior self-benchmarking (logit scale). INLA’s
+  zero-inflated binomial likelihoods take whole numbers of cases and
+  trials and a constant `pi` only, so
+  [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
+  stops with an error. The linear predictor of `p` is bounded to \[-20,
+  20\] instead of the \[-8, 8\] of the binomial and beta families, which
+  held `p` at 0.03% or more: on simulated data with `logit(p)` near -9
+  the bound kept every draw at -8 and let the intercept drift to about
+  -40. Against the same model in Stan, on 5 simulated data sets of 80
+  areas, the posterior means of `theta` agreed within 0.05 posterior SD,
+  the posterior SDs within 2% and the coefficients of `logit(pi)` within
+  0.02 (`benchmarks/validation/zib_stan.R`). With small samples the
+  model tells structural and sampling zeros apart only weakly: on data
+  without structural zeros it put the posterior mean of `pi` at
+  0.04-0.19, lowered the zero areas by 3-20% and had up to 22% higher
+  RMSE and coverage down to 0.79 against 0.91-0.97 for `"binomial"`
+  (`benchmarks/validation/zib_sampling_zeros.R`); compare the two fits.
+- `hb_area(var_x = , me_model = )`: covariates measured with error, such
+  as survey estimates with known sampling variances (Ybarra and Lohr,
+  2008). The true values of these covariates replace the observed ones
+  in the linear predictor: `me_model = "structural"` (default) gives
+  them a normal distribution (Bell et al., 2019), so their coefficient
+  is that of the true covariate; `"functional"` a flat prior (Arima,
+  Datta and Liseo, 2015), whose area estimates agree with the
+  Ybarra-Lohr EBLUP of `emdi::fh(method = "me")` but whose coefficient
+  stays close to the naive one. A variance of 0 marks a value without
+  error. Both engines; with INLA through its `mec` latent model (Muff et
+  al., 2015) in classic mode, with the mean and variance of the true
+  values of the structural model at their posterior mode given the
+  observed values (against Stan, which integrates them out, the area
+  means were within 0.03 posterior SD with one such covariate;
+  `benchmarks/validation/me_area.R`). Fits report `measurement_error`.
+  [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md)
+  keeps `var_x` to the covariates of each candidate model.
 - [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md):
   unit-level HB models (Gaussian, Bernoulli or Poisson units; iid, Besag
   or BYM2 domain effects), with finite population means when
@@ -461,6 +251,13 @@ relative to fastsae 0.1.0 on CRAN.
   to the binomial one on whole numbers, which keep `"binomial"`);
   [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
   accepts them too. A response outside $`[0, n]`$ is an error.
+- In `df_hb` of
+  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
+  and
+  [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md),
+  the direct estimate `y` is on the scale of `hb`: a proportion for the
+  binomial family and a rate for counts with `exposure`. The fitted
+  numbers of cases and counts are in `cases` and `count`.
 - Estimation engines:
   [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
   (default) and
@@ -475,16 +272,42 @@ relative to fastsae 0.1.0 on CRAN.
   fits the same models by NumPyro NUTS on JAX (CPU, NVIDIA GPU, or the
   Apple GPU with `device = "metal"`) through ‘reticulate’, with
   `prior_beta = "horseshoe"` and `robust = TRUE` (Student-t random
-  effects) as options. MCMC fits report the rank-normalized split R-hat
-  and bulk/tail ESS of every parameter (Vehtari et al., 2021; identical
-  to ‘posterior’), divergences and tree-depth hits, warn for R-hat \>=
-  1.05, ESS below 100 per chain and divergent transitions, and
-  `autoplot(type = "trace")` / `"rank"` plot the chains. The engine
-  settings are returned in `engine_spec`.
+  effects) as options. The engine settings are returned in
+  `engine_spec`.
+- Two more settings of
+  [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md):
+  - `target_accept`, the target acceptance probability of the NUTS
+    step-size adaptation (NumPyro’s `target_accept_prob`, default 0.85).
+    Raising it (e.g. to 0.95) removes divergent transitions from
+    funnel-shaped posteriors, such as a time-effect variance estimated
+    from three periods.
+  - `fixed_sd` holds random-effect standard deviations fixed instead of
+    estimating them, as
+    `inla_engine(prior_prec = list(initial = log(1 / sd^2), fixed = TRUE))`
+    does with INLA, for every family. Names: `"area"`, `"area_iid"` (iid
+    part of `spatial = "bym"`), `"time"`, `"st"` and `"subarea"`
+    ([`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md));
+    values on the scale of the linear predictor (the response for
+    Gaussian models, the link scale otherwise). A fixed SD is an
+    assumption, not an estimate: a value below what the data support
+    shrinks the estimates more and understates their uncertainty.
+- MCMC fits report the rank-normalized split R-hat and bulk/tail ESS of
+  every parameter (Vehtari et al., 2021; identical to ‘posterior’), the
+  E-BFMI of each chain (Betancourt, 2016; computed as in rstan and
+  cmdstanr), divergences and tree-depth hits. They warn for R-hat \>=
+  1.05 (which also sets `convergence = FALSE`), ESS below 100 per chain,
+  an E-BFMI below 0.3 and divergent transitions.
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  plots the chains (`type = "trace"`, `"rank"`) and shows where the
+  divergent transitions are (`"divergence"`; Gabry et al., 2019).
 - [`setup_numpyro_env()`](https://ridsonap.is-a.dev/fastsae/reference/setup_numpyro_env.md)
-  installs the Python side, and `setup_numpyro_env(check_only = TRUE)`
-  checks it without installing or searching the system for Python (about
-  one second).
+  installs the Python side through ‘reticulate’ (1.31 or later), in a
+  virtualenv on Python 3.10 to 3.13 or a conda environment on Python
+  3.12, since the pinned `jaxlib` has no build for other versions, with
+  CUDA on Linux and Metal on macOS as options.
+  `setup_numpyro_env(check_only = TRUE)` checks the installation without
+  installing anything or searching the system for Python (about one
+  second).
 
 #### Default priors and INLA settings of the HB models
 
@@ -504,8 +327,8 @@ relative to fastsae 0.1.0 on CRAN.
   0.1); Leroux’s $`\lambda`$ and the SAR $`\rho`$ a uniform prior.
   `jax_engine(priors = "inla")`, the default, uses the same priors, so
   the two engines agree within Monte Carlo error and the INLA
-  approximation; `priors = "weakly_informative"` keeps the earlier
-  NumPyro priors.
+  approximation; `priors = "weakly_informative"` sets weakly informative
+  priors on the standardised response or the link scale instead.
 - Gaussian models, and the Leroux and SAR effects for any family, are
   fitted in INLA’s `"classic"` mode, the other models in its `"compact"`
   mode; Gaussian models with a type I-IV interaction and three
@@ -572,7 +395,9 @@ relative to fastsae 0.1.0 on CRAN.
   and
   [`map_sae()`](https://ridsonap.is-a.dev/fastsae/reference/map_sae.md)
   use for a benchmarked result. Missing or non-finite targets and
-  missing weights stop with an error.
+  missing weights stop with an error. Named targets are matched to the
+  groups, here and in self-benchmarking, and a group without one is an
+  error.
 - [`diagnose()`](https://ridsonap.is-a.dev/fastsae/reference/diagnose.md):
   the goodness-of-fit statistic of Brown et al. (2001) with an
   upper-tail $`\chi^2`$ decision (as
@@ -580,7 +405,19 @@ relative to fastsae 0.1.0 on CRAN.
   descriptive bias regression, standardised residuals
   $`(y - \hat\theta)/\sqrt{vardir - MSE}`$, Moran’s I of the residuals,
   DIC, WAIC and CPO/PIT for HB fits, and simulation metrics when the
-  truth is known.
+  truth is known. The PIT of a count likelihood (binomial, Poisson,
+  negative binomial) is randomized (Czado, Gneiting and Held, 2009):
+  INLA’s $`P(Y_d \le y_d \mid y_{-d})`$ is not uniform even under the
+  true model. INLA’s CPO of these likelihoods can also be far from the
+  leave-one-out predictive when the hyperparameters are integrated over,
+  so binomial and Poisson
+  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
+  fits with independent area effects use the mixed predictive of
+  Marshall and Spiegelhalter (2003) from posterior draws
+  (`pit_method = "auto"`): in 20 replicates of a correct model
+  uniformity was never rejected, against 45% (binomial) and 90%
+  (Poisson) with INLA’s CPO. Other count fits use INLA’s CPO with a
+  warning (`benchmarks/validation/pit_discrete.R`).
 - [`step_sae()`](https://ridsonap.is-a.dev/fastsae/reference/step_sae.md):
   stepwise covariate selection for every model, refitting with the same
   settings: AIC, BIC (default) or KIC from the full log-likelihood for
@@ -595,7 +432,13 @@ relative to fastsae 0.1.0 on CRAN.
   Indonesia: RSE \<= 25% reliable, 25-50% use with caution, \> 50%
   unreliable) and choropleth maps of the estimates, RSE, reliability
   tiers and direct against model estimates of one model or benchmarked
-  result (any `sf` geometry column).
+  result (any `sf` geometry column). With `classes`,
+  [`add_reliability_flags()`](https://ridsonap.is-a.dev/fastsae/reference/add_reliability_flags.md)
+  gives the class of each estimate (`est_class`) and the probability
+  that the true value lies in it (`p_class`, from posterior or bootstrap
+  `draws`, or a normal approximation). For rare characteristics the RSE
+  of estimates near 0 is large even when their absolute error is small;
+  a class with its probability can then be published instead.
 - [`create_weights()`](https://ridsonap.is-a.dev/fastsae/reference/create_weights.md)
   builds the spatial weights of the spatial models, row-standardised
   (`style = "W"`, SAR) or binary (`"B"`, the CAR graph), by queen or
@@ -622,6 +465,18 @@ relative to fastsae 0.1.0 on CRAN.
   required.
 - [`gvf_smooth()`](https://ridsonap.is-a.dev/fastsae/reference/gvf_smooth.md)
   smooths sampling variances by a generalized variance function.
+- [`effective_trials()`](https://ridsonap.is-a.dev/fastsae/reference/effective_trials.md):
+  effective sample sizes $`n_d / \mathrm{deff}_d`$ for binomial models
+  (`trials` of
+  [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
+  and
+  [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md))
+  from direct proportions, design variances and sample sizes. Design
+  effects are pooled per group (the method validated in
+  `benchmarks/validation/binomial_neff.R`) or taken per area where
+  defined; areas with a direct proportion of 0 or 1, whose design effect
+  is undefined, take a supplied fallback (such as the design effect of a
+  related indicator) or the pooled one.
 - [`sim_area_data()`](https://ridsonap.is-a.dev/fastsae/reference/sim_area_data.md)
   and
   [`sim_series_data()`](https://ridsonap.is-a.dev/fastsae/reference/sim_series_data.md)
@@ -672,7 +527,11 @@ relative to fastsae 0.1.0 on CRAN.
   [`sae::eblupSTFH()`](https://rdrr.io/pkg/sae/man/eblupSTFH.html));
   `convergence = FALSE` is reported when the fit ends at invalid
   variance components. Correlations on the boundary are treated as fixed
-  in the MSE.
+  in the MSE. An autocorrelation is unidentified where its variance is
+  0: the fit then looks for a positive variance at another
+  autocorrelation with a larger likelihood, as
+  [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md)
+  does (below), also in the bootstrap replicates.
 - The model is fitted by REML only, as in Marhuenda, Molina and Morales
   (2013); `tvalue` is a z-statistic.
 
@@ -690,6 +549,12 @@ relative to fastsae 0.1.0 on CRAN.
   constraints, also inside the bootstrap. A boundary
   $`\hat\rho = 0.999`$ is no longer mapped to 1, and $`-0.999`$ is
   reported as $`-1`$ only when $`I + W`$ is non-singular.
+- When the iterations end at a zero random effect variance, $`\rho`$ is
+  unidentified there, and the value it had reached was returned although
+  a positive variance at another $`\rho`$ could have a larger
+  likelihood. The fit now checks the variance score at zero over a grid
+  of $`\rho`$ and restarts from the most promising one, keeping the
+  restart when it converges to a larger likelihood.
 - A correlation on the boundary ($`|\hat\rho| \ge 0.999`$) is treated as
   fixed in the analytical MSE, where the Prasad-Rao expansion is not
   valid; for ML fits, $`g_3`$ and the bias term use the ML information
@@ -741,7 +606,10 @@ relative to fastsae 0.1.0 on CRAN.
   [`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
   engines, finite population validation and benchmarks; every exported
   function and S3 method has examples.
-- The website moved to <https://ridsonap.is-a.dev/fastsae/>.
+- The website moved to <https://ridsonap.is-a.dev/fastsae/> and has an
+  Indonesian version of the home page and of every article, with a
+  glossary of the terms used; the language switcher opens the
+  translation of the current page.
 
 ## fastsae 0.1.0
 

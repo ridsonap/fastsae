@@ -258,7 +258,8 @@ hb_area(
 
 - st_interaction:
 
-  Character string specifying the spatio-temporal structure:
+  Character string specifying the spatio-temporal structure. All but
+  `"none"` need a time effect (`temporal` and `time`):
 
   - `"none"`: Additive main spatial and temporal effects (default).
 
@@ -333,7 +334,8 @@ hb_area(
 
   Vector, column name, or formula specifying expected counts or
   population exposure offsets (for `family = "poisson"` or
-  `"nbinomial"`).
+  `"nbinomial"`). They must be finite and positive for every area with a
+  count; areas without one may have `NA`.
 
 - households:
 
@@ -394,7 +396,10 @@ hb_area(
 
   Optional numeric scalar or named vector specifying fixed aggregate
   benchmark target(s). If `NULL` (default), calibrates to the weighted
-  aggregate of the direct estimates.
+  aggregate of the direct estimates. With `benchmark_group`, names are
+  matched to the groups, and every group with sampled areas needs a
+  target; without names, one value applies to every group and several
+  follow the order in which the groups appear in `data`.
 
 - benchmark_group:
 
@@ -544,7 +549,7 @@ and `priors` of
 so their estimates differ only by the INLA approximation and the Monte
 Carlo error.
 
-With the `"inla"` engine, Gaussian models and the Leroux and SLM effects
+With the `"inla"` engine, Gaussian models and the Leroux and SAR effects
 of any family are fitted in INLA's `"classic"` mode (Rue, Martino and
 Chopin, 2009); the other models use INLA's default `"compact"` mode (van
 Niekerk et al., 2023), which leaves the linear predictors out of the
@@ -552,12 +557,13 @@ latent field and is designed for data-rich models. Gaussian models with
 a `"type1"` to `"type4"` interaction and three hyperparameters (a Besag
 or iid area effect and a random walk or iid in time) also use a grid
 over the hyperparameters (`int.strategy = "grid"`); with
-`temporal = "ar1"` or a BYM, BYM2, Leroux or SLM area effect the grid
+`temporal = "ar1"` or a BYM, BYM2, Leroux or SAR area effect the grid
 grows exponentially (13 minutes for 12 areas with AR(1)) and was not
 validated, so INLA's default integration is kept. These choices rest on
 comparisons with long Stan runs with the same model and priors
 (Gaussian, binomial, Poisson, beta, gamma and negative binomial; iid,
-Besag, BYM2, Leroux and SLM effects; RW1 in time and the four Knorr-Held
+Besag, BYM2 and Leroux effects, and a spatial lag model, which uses the
+INLA latent model of `"sar"`; RW1 in time and the four Knorr-Held
 interactions):
 
 - Gaussian: compact overstated the posterior SDs by up to 18% when the
@@ -572,8 +578,8 @@ interactions):
   0.95-1.08 times), and classic was much slower for many areas (beta,
   2000 areas: 32 s against 1.3 s).
 
-- Leroux and SLM: compact moved the Poisson posterior means by 0.12-0.15
-  SD; classic was within 0.03 SD.
+- Leroux and spatial lag: compact moved the Poisson posterior means by
+  0.12-0.15 SD; classic was within 0.03 SD.
 
 - Negative binomial: with one count per area the overdispersion and the
   area effect are only weakly identified, and both modes were off (means
@@ -799,14 +805,14 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> ✔ Convergence: Yes (INLA mode status 0)
 #> Model: HB-GAUSSIAN (Non-spatial)
 #> Engine: inla
-#> Random effect variance (sigma2_u): 2.880411 
+#> Random effect variance (sigma2_u): 2.880427 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.1102e+00  7.9793e-01  3.8978e+00  9.7077e-05  1.5557e+00
+#> (Intercept)  3.1102e+00  7.9794e-01  3.8978e+00  9.7084e-05  1.5557e+00
 #> x1          -1.9836e-03  1.0289e-02 -1.9279e-01  8.4712e-01 -2.2596e-02
-#> x2           5.5695e-02  6.3488e-02  8.7725e-01  3.8035e-01 -6.8341e-02
-#> x3           3.3459e-02  5.9934e-02  5.5826e-01  5.7667e-01 -8.5902e-02
+#> x2           5.5695e-02  6.3488e-02  8.7724e-01  3.8035e-01 -6.8341e-02
+#> x3           3.3458e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02
 #>             ci_upper
 #> (Intercept)   4.7053
 #> x1            0.0181
@@ -815,19 +821,19 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.608031    7.608031 0.7646560 0.5846989 10.05064 6.123787
-#> 2      2 7.599650 6.779529    6.779529 0.8360717 0.6990158 12.33230 5.161192
-#> 3      3 5.514137 5.183058    5.183058 0.8343357 0.6961160 16.09736 3.557404
-#> 4      4 3.869326 4.201227    4.201227 0.7385934 0.5455202 17.58042 2.744931
-#> 5      5 6.305063 6.322898    6.322898 0.9421041 0.8875601 14.89988 4.473099
-#> 6      6 3.926807 4.048399    4.048399 0.5872601 0.3448745 14.50598 2.894944
+#> 1      1 8.359527 7.608037    7.608037 0.7646547 0.5846968 10.05062 6.123797
+#> 2      2 7.599650 6.779536    6.779536 0.8360707 0.6990142 12.33227 5.161201
+#> 3      3 5.514137 5.183061    5.183061 0.8343360 0.6961165 16.09736 3.557406
+#> 4      4 3.869326 4.201225    4.201225 0.7385938 0.5455208 17.58044 2.744928
+#> 5      5 6.305063 6.322898    6.322898 0.9421053 0.8875625 14.89990 4.473097
+#> 6      6 3.926807 4.048398    4.048398 0.5872604 0.3448748 14.50599 2.894942
 #>   ci_upper random_effect    vardir
-#> 1 9.121601    2.93893184 0.6618838
-#> 2 8.439304    2.54244640 0.8374691
-#> 3 6.830946    0.96059435 0.8822257
-#> 4 5.642493   -1.31947469 0.6581716
-#> 5 8.172682   -0.03983668 1.2788021
-#> 6 5.198417   -0.82110884 0.3878004
+#> 1 9.121606    2.93893765 0.6618838
+#> 2 8.439310    2.54245187 0.8374691
+#> 3 6.830949    0.96059555 0.8822257
+#> 4 5.642492   -1.31947819 0.6581716
+#> 5 8.172684   -0.03983698 1.2788021
+#> 6 5.198417   -0.82111106 0.3878004
 #> ... and 36 more rows.
 #> 
 #> 
@@ -840,14 +846,14 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> Model: HB-GAUSSIAN (Non-spatial)
 #> Engine: inla
 #> Self-Benchmarking: Active (benchmarked posterior draws)
-#> Random effect variance (sigma2_u): 2.880426 
+#> Random effect variance (sigma2_u): 2.880415 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.1102e+00  7.9794e-01  3.8978e+00  9.7083e-05  1.5557e+00
+#> (Intercept)  3.1102e+00  7.9793e-01  3.8978e+00  9.7079e-05  1.5557e+00
 #> x1          -1.9836e-03  1.0289e-02 -1.9279e-01  8.4712e-01 -2.2596e-02
-#> x2           5.5695e-02  6.3488e-02  8.7724e-01  3.8035e-01 -6.8341e-02
-#> x3           3.3458e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5903e-02
+#> x2           5.5695e-02  6.3488e-02  8.7725e-01  3.8035e-01 -6.8341e-02
+#> x3           3.3459e-02  5.9934e-02  5.5825e-01  5.7667e-01 -8.5902e-02
 #>             ci_upper
 #> (Intercept)   4.7053
 #> x1            0.0181
@@ -856,19 +862,19 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.548787    7.608037 0.8034446 0.6455232 10.64336 6.018337
-#> 2      2 7.599650 6.732297    6.779535 0.8627692 0.7443707 12.81538 5.031603
-#> 3      3 5.514137 5.137487    5.183060 0.8600118 0.7396202 16.73993 3.477494
-#> 4      4 3.869326 4.134064    4.201225 0.7689648 0.5913069 18.60070 2.686768
-#> 5      5 6.305063 6.331237    6.322898 0.9149186 0.8370760 14.45087 4.501676
-#> 6      6 3.926807 4.020229    4.048398 0.6781544 0.4598933 16.86855 2.745360
+#> 1      1 8.359527 7.547164    7.608034 0.8037058 0.6459430 10.64911 5.934721
+#> 2      2 7.599650 6.731097    6.779532 0.8676095 0.7527462 12.88957 5.023063
+#> 3      3 5.514137 5.134009    5.183059 0.8630447 0.7448462 16.81035 3.486788
+#> 4      4 3.869326 4.131987    4.201226 0.7671662 0.5885440 18.56652 2.654518
+#> 5      5 6.305063 6.333495    6.322898 0.9157707 0.8386360 14.45917 4.515324
+#> 6      6 3.926807 4.017513    4.048399 0.6808411 0.4635447 16.94683 2.724424
 #>   ci_upper random_effect    vardir hb_unbenchmarked
-#> 1 9.123901    2.93893730 0.6618838         7.608037
-#> 2 8.469936    2.54245153 0.8374691         6.779535
-#> 3 6.892601    0.96059545 0.8822257         5.183060
-#> 4 5.634347   -1.31947800 0.6581716         4.201225
-#> 5 8.106954   -0.03983697 1.2788021         6.322898
-#> 6 5.352787   -0.82111095 0.3878004         4.048398
+#> 1 9.103433    2.93893444 0.6618838         7.608034
+#> 2 8.355405    2.54244884 0.8374691         6.779532
+#> 3 6.905992    0.96059498 0.8822257         5.183059
+#> 4 5.617998   -1.31947618 0.6581716         4.201226
+#> 5 8.100602   -0.03983678 1.2788021         6.322898
+#> 6 5.352780   -0.82110977 0.3878004         4.048399
 #> ... and 36 more rows.
 #> 
 #> 
@@ -881,37 +887,37 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> ✔ Convergence: Yes (INLA mode status 0)
 #> Model: HB-GAUSSIAN (BYM2)
 #> Engine: inla
-#> Random effect variance (sigma2_u): 3.011093 
+#> Random effect variance (sigma2_u): 3.010431 
 #> Spatial autocorrelation (rho): 0.1574 
 #> Spatial mixing fraction (phi): 0.1574 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  3.08435766  0.79817228  3.86427558  0.00011142  1.52787272
-#> x1          -0.00111554  0.01041884 -0.10706950  0.91473385 -0.02191420
-#> x2           0.05038608  0.06423572  0.78439340  0.43280931 -0.07545859
-#> x3           0.03823869  0.06057371  0.63127531  0.52786053 -0.08214621
+#> (Intercept)  3.08435099  0.79815396  3.86435592  0.00011138  1.52789969
+#> x1          -0.00111548  0.01041856 -0.10706679  0.91473599 -0.02191354
+#> x2           0.05038584  0.06423424  0.78440788  0.43280082 -0.07545619
+#> x3           0.03823896  0.06057235  0.63129400  0.52784831 -0.08214302
 #>             ci_upper
-#> (Intercept)   4.6781
+#> (Intercept)   4.6780
 #> x1            0.0193
 #> x2            0.1780
 #> x3            0.1567
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.577646    7.577646 0.7692956 0.5918158 10.15217 6.082976
-#> 2      2 7.599650 6.775991    6.775991 0.8380177 0.7022736 12.36746 5.152631
-#> 3      3 5.514137 5.157694    5.157694 0.8350451 0.6973003 16.19028 3.531183
-#> 4      4 3.869326 4.202483    4.202483 0.7374615 0.5438495 17.54823 2.748465
-#> 5      5 6.305063 6.286805    6.286805 0.9467440 0.8963243 15.05922 4.428982
-#> 6      6 3.926807 4.070937    4.070937 0.5896206 0.3476525 14.48366 2.912887
+#> 1      1 8.359527 7.577615    7.577615 0.7692979 0.5918192 10.15224 6.082936
+#> 2      2 7.599650 6.775958    6.775958 0.8380192 0.7022761 12.36754 5.152592
+#> 3      3 5.514137 5.157681    5.157681 0.8350415 0.6972943 16.19025 3.531179
+#> 4      4 3.869326 4.202495    4.202495 0.7374588 0.5438456 17.54812 2.748481
+#> 5      5 6.305063 6.286807    6.286807 0.9467368 0.8963106 15.05910 4.428997
+#> 6      6 3.926807 4.070940    4.070940 0.5896187 0.3476502 14.48360 2.912894
 #>   ci_upper random_effect    vardir
-#> 1 9.098972    2.88722071 0.6618838
-#> 2 8.438380    2.53999617 0.8374691
-#> 3 6.807370    0.98851858 0.8822257
-#> 4 5.641586   -1.27382799 0.6581716
-#> 5 8.146466   -0.06693644 1.2788021
-#> 6 5.225574   -0.74995786 0.3878004
+#> 1 9.098938    2.88719092 0.6618838
+#> 2 8.438344    2.53996651 0.8374691
+#> 3 6.807351    0.98851173 0.8822257
+#> 4 5.641591   -1.27381163 0.6581716
+#> 5 8.146454   -0.06693354 1.2788021
+#> 6 5.225573   -0.74994941 0.3878004
 #> ... and 36 more rows.
 #> 
 

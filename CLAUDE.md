@@ -34,9 +34,12 @@ Rscript -e 'pkgdown::build_site()'              # site into docs/
 
 - Bayesian tests and examples need **INLA**, which is not on CRAN:
   `install.packages("INLA", repos = c(getOption("repos"), INLA = "https://inla.r-inla-download.org/R/stable"), dep = TRUE)`.
-  Without it, those tests are skipped (`skip_if_not_installed("INLA")`)
-  and do not fail. The same goes for `sae`, `emdi`, `sf`, and `MASS`.
-  The
+  Without it, those tests are skipped and do not fail. The same goes for
+  `sae`, `emdi`, `sf`, and `MASS`. Start a test that fits INLA models
+  with `skip_if_no_inla()` (`helper-inla.R`), which also skips it on
+  CRAN: several CRAN machines have INLA, and all these tests take about
+  20 minutes. `skip_if_not_installed("INLA")` is only for the few quick
+  ones that should run there too. The
   [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
   tests need Python with `jax`/`numpyro`
   ([`setup_numpyro_env()`](https://ridsonap.is-a.dev/fastsae/reference/setup_numpyro_env.md))

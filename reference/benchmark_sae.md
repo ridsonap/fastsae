@@ -99,9 +99,13 @@ plot(x, y = NULL, ...)
   Numeric value, named vector, or data frame specifying the benchmark
   target(s) \\T_g\\. If `group` is specified, `target` can be:
 
-  - A single scalar numeric (constant target for all groups).
+  - A single number without a name (constant target for all groups).
 
-  - A named numeric vector matching group identifiers.
+  - A numeric vector named by the group identifiers, with a value for
+    every group.
+
+  - A numeric vector without names, in the order in which the groups
+    appear.
 
   - A data frame with columns `group` and `target`.
 

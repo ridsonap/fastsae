@@ -175,7 +175,10 @@ benchmarking weights in <code>data</code> (e.g. population sizes or shares). Def
 
 <dt id="arg-benchmark-target">benchmark_target<a class="anchor" aria-label="anchor" href="#arg-benchmark-target"></a></dt>
 <dd><p>Optional numeric scalar or named vector specifying fixed aggregate
-benchmark target(s). If <code>NULL</code> (default), calibrates to the weighted aggregate of the direct estimates.</p></dd>
+benchmark target(s). If <code>NULL</code> (default), calibrates to the weighted aggregate of the direct estimates.
+With <code>benchmark_group</code>, names are matched to the groups, and every group with sampled
+areas needs a target; without names, one value applies to every group and several follow
+the order in which the groups appear in <code>data</code>.</p></dd>
 
 
 <dt id="arg-benchmark-group">benchmark_group<a class="anchor" aria-label="anchor" href="#arg-benchmark-group"></a></dt>

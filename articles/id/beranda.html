@@ -122,13 +122,14 @@ survei. Estimasi frekuentis dijalankan dalam kode <strong>C++</strong>
 terkompilasi (<code>RcppArmadillo</code>) dengan
 <em>multi-threading</em> <strong>OpenMP</strong>. Estimasi Bayesian
 secara bawaan memakai <strong>INLA</strong> (<em>Integrated Nested
-Laplace Approximations</em>), dan model yang sama (kecuali efek
-<em>spatial lag</em> dan RW2) juga dapat diestimasi dengan MCMC penuh
-melalui <strong>NumPyro di atas JAX</strong>, baik di CPU maupun GPU.
-Untuk ratusan hingga ribuan domain, fastsae jauh lebih cepat daripada
-implementasi R yang sudah ada (lihat <a href="#ringkasan-kinerja">Ringkasan Kinerja</a>; untuk beberapa puluh
-domain, <code>sae</code> kurang lebih sama cepatnya), dan hasilnya tetap
-sesuai secara numerik dengan paket rujukan seperti <code>sae</code>.</p>
+Laplace Approximations</em>), dan model yang sama (kecuali efek RW2)
+juga dapat diestimasi dengan MCMC penuh melalui <strong>NumPyro di atas
+JAX</strong>, baik di CPU maupun GPU. Untuk ratusan hingga ribuan
+domain, fastsae jauh lebih cepat daripada implementasi R yang sudah ada
+(lihat <a href="#ringkasan-kinerja">Ringkasan Kinerja</a>; untuk
+beberapa puluh domain, <code>sae</code> kurang lebih sama cepatnya), dan
+hasilnya tetap sesuai secara numerik dengan paket rujukan seperti
+<code>sae</code>.</p>
 <hr>
 <div class="section level2">
 <h2 id="mengapa-fastsae">Mengapa fastsae?<a class="anchor" aria-label="anchor" href="#mengapa-fastsae"></a>
@@ -196,7 +197,7 @@ estimasi 0 atau 1 dan model binomial <em>zero-inflated</em> untuk
 proporsi dengan banyak estimasi 0);</li>
 <li>
 <strong>efek acak spasial</strong>: Besag ICAR, BYM, BYM2, Leroux,
-SAR, <em>spatial lag</em>;</li>
+SAR;</li>
 <li>
 <strong>efek acak temporal</strong>: RW1, RW2, AR(1), iid;</li>
 <li>
@@ -600,15 +601,17 @@ di <a href="benchmarks.html">artikel tolok ukur</a>.</p>
 <div class="section level2">
 <h2 id="instalasi">Instalasi<a class="anchor" aria-label="anchor" href="#instalasi"></a>
 </h2>
-<p>CRAN baru memuat fastsae 0.1.0, versi lama yang belum memiliki model
-Bayesian hierarkis dan sebagian besar perangkat di atas. Versi 1.0.0
-yang dijelaskan di situs ini dipasang dari GitHub:</p>
+<p>Pasang versi rilis dari CRAN (model Bayesian hierarkis memerlukan
+versi 1.0.0 atau yang lebih baru):</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fastsae"</span><span class="op">)</span></span></code></pre></div>
+<p>Versi pengembangan tersedia di GitHub:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"ridsonap/fastsae"</span><span class="op">)</span></span></code></pre></div>
 <p>Model Bayesian memerlukan <strong>INLA</strong>, yang tidak tersedia
 di CRAN:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
 <span>  <span class="st">"INLA"</span>,</span>
 <span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"repos"</span><span class="op">)</span>, INLA <span class="op">=</span> <span class="st">"https://inla.r-inla-download.org/R/stable"</span><span class="op">)</span>,</span>

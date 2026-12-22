@@ -11,13 +11,12 @@ Estimation*, SAE) yang lazim dipakai untuk data survei. Estimasi
 frekuentis dijalankan dalam kode **C++** terkompilasi (`RcppArmadillo`)
 dengan *multi-threading* **OpenMP**. Estimasi Bayesian secara bawaan
 memakai **INLA** (*Integrated Nested Laplace Approximations*), dan model
-yang sama (kecuali efek *spatial lag* dan RW2) juga dapat diestimasi
-dengan MCMC penuh melalui **NumPyro di atas JAX**, baik di CPU maupun
-GPU. Untuk ratusan hingga ribuan domain, fastsae jauh lebih cepat
-daripada implementasi R yang sudah ada (lihat [Ringkasan
-Kinerja](#ringkasan-kinerja); untuk beberapa puluh domain, `sae` kurang
-lebih sama cepatnya), dan hasilnya tetap sesuai secara numerik dengan
-paket rujukan seperti `sae`.
+yang sama (kecuali efek RW2) juga dapat diestimasi dengan MCMC penuh
+melalui **NumPyro di atas JAX**, baik di CPU maupun GPU. Untuk ratusan
+hingga ribuan domain, fastsae jauh lebih cepat daripada implementasi R
+yang sudah ada (lihat [Ringkasan Kinerja](#ringkasan-kinerja); untuk
+beberapa puluh domain, `sae` kurang lebih sama cepatnya), dan hasilnya
+tetap sesuai secara numerik dengan paket rujukan seperti `sae`.
 
 ------------------------------------------------------------------------
 
@@ -71,8 +70,7 @@ kecil Bayesian hierarkis dengan:
   [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md),
   model Extended Beta untuk proporsi dengan estimasi 0 atau 1 dan model
   binomial *zero-inflated* untuk proporsi dengan banyak estimasi 0);
-- **efek acak spasial**: Besag ICAR, BYM, BYM2, Leroux, SAR, *spatial
-  lag*;
+- **efek acak spasial**: Besag ICAR, BYM, BYM2, Leroux, SAR;
 - **efek acak temporal**: RW1, RW2, AR(1), iid;
 - **interaksi spatio-temporal**: tren khusus per domain, medan
   ruang-waktu terpisah (*separable*), dan Knorr-Held tipe I–IV.
@@ -210,9 +208,15 @@ ukur](https://ridsonap.is-a.dev/fastsae/articles/id/benchmarks.md).
 
 ## Instalasi
 
-CRAN baru memuat fastsae 0.1.0, versi lama yang belum memiliki model
-Bayesian hierarkis dan sebagian besar perangkat di atas. Versi 1.0.0
-yang dijelaskan di situs ini dipasang dari GitHub:
+Pasang versi rilis dari CRAN (model Bayesian hierarkis memerlukan versi
+1.0.0 atau yang lebih baru):
+
+``` r
+
+install.packages("fastsae")
+```
+
+Versi pengembangan tersedia di GitHub:
 
 ``` r
 

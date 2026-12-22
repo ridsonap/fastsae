@@ -348,8 +348,8 @@ fit_nb <- hb_area(y ~ x,
 )
 ```
 
-The other arguments are `prior_phi` (BYM2), `prior_rho` (Leroux, SAR,
-SLM), `prior_prec_time` and `prior_rho_time` (temporal effect) and
+The other arguments are `prior_phi` (BYM2), `prior_rho` (Leroux, SAR),
+`prior_prec_time` and `prior_rho_time` (temporal effect) and
 `prior_prec_subarea`
 ([`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md)).
 [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)

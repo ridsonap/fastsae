@@ -117,7 +117,9 @@ hb_twofold(
 - exposure:
 
   Optional character string or vector specifying expected baseline
-  exposures per sub-area. Required when `family = "poisson"`.
+  exposures per sub-area for `family = "poisson"`, finite and positive
+  for every sub-area with a count. Without it the model is for the mean
+  counts.
 
 - engine:
 

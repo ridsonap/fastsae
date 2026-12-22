@@ -56,14 +56,14 @@
     },
     referenceDescs: {
       "High-performance C++ implementation of Fay-Herriot models": "Implementasi C++ berkinerja tinggi untuk model Fay-Herriot",
-      "Hierarchical Bayesian SAE with INLA (or MCMC with NumPyro / JAX) across 6 distributions with spatial and spatio-temporal effects, and sub-indicators of a parent indicator": "SAE Bayesian hierarkis dengan INLA (atau MCMC dengan NumPyro / JAX) untuk 6 distribusi, dengan efek spasial dan spatio-temporal, serta subindikator dari indikator induk",
+      "Hierarchical Bayesian SAE with INLA (or MCMC with NumPyro / JAX) across 6 distributions with spatial and spatio-temporal effects": "SAE Bayesian hierarkis dengan INLA (atau MCMC dengan NumPyro / JAX) untuk 6 distribusi, dengan efek spasial dan spatio-temporal",
       "Engine objects for the Hierarchical Bayes models: INLA (default) or MCMC with NumPyro / JAX (optional Python backend)": "Objek engine untuk model Bayesian hierarkis: INLA (bawaan) atau MCMC dengan NumPyro / JAX (backend Python opsional)",
       "Nested area-subarea level models (Torabi & Rao, 2014) with both area and subarea random effects via REML/ML EBLUP and hierarchical Bayes (INLA or MCMC)": "Model area-subarea tersarang (Torabi & Rao, 2014) dengan efek acak area dan subarea, melalui EBLUP REML/ML dan Bayesian hierarkis (INLA atau MCMC)",
       "Battese-Harter-Fuller models for unit-level survey data via REML/ML EBLUP and hierarchical Bayes (INLA or MCMC)": "Model Battese-Harter-Fuller untuk data survei tingkat unit, melalui EBLUP REML/ML dan Bayesian hierarkis (INLA atau MCMC)",
       "Spatial weights, spatial autocorrelation tests, and smoothing of sampling variances": "Matriks pembobot spasial, uji autokorelasi spasial, dan penghalusan varians sampling",
       "Universal diagnostic framework and ggplot2 visualization methods": "Kerangka diagnostik terpadu dan metode visualisasi ggplot2",
       "Calibrate small area estimates to aggregate targets via Ratio, Difference, Optimal, and Logit methods (Rao & Molina, 2015)": "Kalibrasi estimasi area kecil ke target agregat dengan metode rasio, selisih, optimal, dan logit (Rao & Molina, 2015)",
-      "Unified spatial choropleth mapping ('satu pintu'), model concordance evaluation, and official publication exports": "Pemetaan koroplet spasial terpadu ('satu pintu'), evaluasi kesesuaian model, dan ekspor untuk publikasi resmi",
+      "Choropleth maps, covariate selection, and reliability flags for publication": "Peta koroplet, pemilihan kovariat, dan penanda keandalan untuk publikasi",
       "Utilities to simulate area-level cross-sectional, panel, and spatial weight matrices": "Utilitas untuk menyimulasikan data tingkat area lintas wilayah, data panel, dan matriks pembobot spasial",
       "Built-in empirical and synthetic survey datasets": "Data survei empiris dan sintetis bawaan"
     },

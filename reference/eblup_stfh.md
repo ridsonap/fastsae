@@ -159,7 +159,10 @@ eblup_stfh(
 
   Optional numeric scalar or named vector specifying fixed aggregate
   benchmark target(s). If `NULL` (default), calibrates to the weighted
-  aggregate of the direct estimates.
+  aggregate of the direct estimates. With `benchmark_group`, names are
+  matched to the groups, and every group with sampled areas needs a
+  target; without names, one value applies to every group and several
+  follow the order in which the groups appear in `data`.
 
 - benchmark_group:
 
