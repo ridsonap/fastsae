@@ -333,6 +333,19 @@ test_that("an invalid exposure of a sampled area is an error in the HB models", 
   }
 })
 
+test_that("an invalid exposure of a panel is reported per observation", {
+  d <- sim_panel
+  bad <- which(!is.na(d$y_poisson))[2]
+  d$exposure[bad] <- 0
+  expect_error(
+    hb_area(y_poisson ~ x1,
+      data = d, domain = "area", time = "year", temporal = "ar1",
+      exposure = "exposure", family = "poisson", print_result = FALSE
+    ),
+    paste0("for every sampled\\s+observation.*1 row: ", bad)
+  )
+})
+
 test_that("an area without a count needs no exposure", {
   skip_if_no_inla()
   unsampled <- which(is.na(sim_area$y_poisson))

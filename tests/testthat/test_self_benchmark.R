@@ -185,6 +185,13 @@ test_that("self-benchmarking handles input validation properly", {
   )
 })
 
+test_that("a benchmark_target that is not numeric is an error", {
+  expect_error(
+    eblup_fh(y ~ x1 + x2, data = mys, vardir = "vardir", self_benchmark = TRUE, benchmark_target = "7"),
+    "`benchmark_target` must be numeric or NULL"
+  )
+})
+
 test_that("a self-benchmark target without the name of a group is an error", {
   mys$prov <- rep(c("b", "a"), length.out = nrow(mys))
   fit <- function(target) {
