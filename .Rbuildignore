@@ -45,3 +45,4 @@
 ^\.playwright-mcp$
 ^codecov\.yml$
 ^dev$
+^tests/testthat/_problems$

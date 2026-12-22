@@ -151,7 +151,7 @@ flowchart TD
   C --> D["1. suku spasial: iid / bym2 / bym / besag / generic1 / slm(sar)"]
   D --> E["2. suku temporal dan ruang-waktu<br/>.st_generic0() untuk tipe Knorr-Held, .n_hyper_st()"]
   E --> F["3. galat pengukuran: .me_inla_terms() → f(.., model = 'mec')"]
-  F --> G["kontrol: compute (DIC/WAIC/config), predictor (link)<br/>mode classic untuk Gaussian, Leroux, SLM dan model galat pengukuran<br/>prior half-normal (.half_normal_prec / .half_normal_size)"]
+  F --> G["kontrol: compute (DIC/WAIC/config), predictor (link)<br/>mode classic untuk Gaussian, Leroux, SAR dan model galat pengukuran<br/>prior half-normal (.half_normal_prec / .half_normal_size)"]
   G --> H["inla_args pengguna digabung terakhir (list control.* digabung)<br/>WFQ → control.fixed difus"]
   H --> I["pengaturan family: vardir / exposure / trials / link<br/>size (nbinomial) atau presisi (beta) dua tahap"]
   I --> J["INLA::inla()"]
