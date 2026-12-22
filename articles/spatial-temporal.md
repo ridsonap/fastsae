@@ -446,9 +446,9 @@ fit_sim_hb <- hb_area(y_gaussian ~ x1 + x2,
   print_result = FALSE
 )
 fit_sim_hb$random_effect_var # area effect
-#> [1] 0.235831
+#> [1] 0.2357757
 fit_sim_hb$random_effect_var_st # space-time interaction
-#> [1] 0.01096172
+#> [1] 0.01093976
 ```
 
 ------------------------------------------------------------------------
