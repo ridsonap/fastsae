@@ -36,8 +36,9 @@
 #' @param target Numeric value, named vector, or data frame specifying the benchmark
 #'   target(s) \eqn{T_g}. If \code{group} is specified, \code{target} can be:
 #'   \itemize{
-#'     \item A single scalar numeric (constant target for all groups).
-#'     \item A named numeric vector matching group identifiers.
+#'     \item A single number without a name (constant target for all groups).
+#'     \item A numeric vector named by the group identifiers, with a value for every group.
+#'     \item A numeric vector without names, in the order in which the groups appear.
 #'     \item A data frame with columns \code{group} and \code{target}.
 #'     \item \code{NULL} if \code{national_target} is provided in two-stage hierarchical mode
 #'       (initial provincial targets are automatically derived from model aggregates).
@@ -381,22 +382,8 @@ benchmark_sae.default <- function(
         target_map[g] <- as.numeric(val[1])
       }
     } else if (is.numeric(target)) {
-      if (length(target) == 1 && n_groups == 1) {
-        target_map[1] <- as.numeric(target)
-      } else if (length(target) == 1 && n_groups > 1 && !is_hierarchical) {
-        target_map[] <- as.numeric(target)
-      } else if (!is.null(names(target))) {
-        for (g in unique_groups) {
-          if (!g %in% names(target)) {
-            cli::cli_abort("Named target vector does not contain group {.val {g}}.")
-          }
-          target_map[g] <- as.numeric(target[g])
-        }
-      } else if (length(target) == n_groups) {
-        target_map[] <- as.numeric(target)
-      } else {
-        cli::cli_abort("Length of {.arg target} ({length(target)}) does not match number of groups ({n_groups}).")
-      }
+      if (is.null(group)) target <- unname(target)
+      target_map <- .match_benchmark_target(target, unique_groups, recycle = !is_hierarchical)
     } else {
       cli::cli_abort("{.arg target} must be a numeric value, named numeric vector, or data frame.")
     }

@@ -92,7 +92,7 @@ File: `R/hb_area.R`. Fungsi ini memvalidasi input, menentukan engine, menyiapkan
 flowchart TD
   A["hb_area(formula, data, ...)"] --> B["A. match.arg untuk family / spatial / temporal / st_interaction<br/>leroux → generic1"]
   B --> C{"B. kombinasi yang tidak cocok?"}
-  C -->|ya| X1["cli_abort<br/>(slm sudah dihapus, separable + rw1/rw2,<br/>domain-specific + rw2,<br/>sar + type3/4/separable, type3/4 tanpa CAR)"]
+  C -->|ya| X1["cli_abort<br/>(slm sudah dihapus, interaksi tanpa temporal,<br/>separable + rw1/rw2,<br/>domain-specific + rw2,<br/>sar + type3/4/separable, type3/4 tanpa CAR)"]
   C -->|tidak| D["C. skala prior: .default_prior_prec(.response_or_null())<br/>engine: .resolve_inla_engine()"]
   D --> E{"engine$name"}
   E -->|"jax"| E1[".check_jax_model()<br/>(tanpa rw2, wfq hanya Gaussian)"]
@@ -101,7 +101,7 @@ flowchart TD
   E2 --> F
   F["D. data: vektor domain / waktu (.get_variable, .check_unique_domain)<br/>model.frame → y<br/>vardir / trials / exposure / households"]
   F --> G["input khusus family:<br/>binomial, zib → .binomial_cases()<br/>extbeta → .check_extbeta_inputs()<br/>zib → .zib_design(zi_formula)<br/>gamma → y > 0, peringatan tanpa vardir"]
-  G --> H["X = model.matrix → .check_covariates_na, .check_design<br/>var_x → .me_spec()<br/>vardir → .check_vardir()"]
+  G --> H["X = model.matrix → .check_covariates_na, .check_design<br/>var_x → .me_spec()<br/>vardir → .check_vardir()<br/>exposure (poisson, nbinomial) → .check_positive()"]
   H --> I{"spatial != 'none'?"}
   I -->|ya| I1["W kosong dan data berupa sf → create_weights(queen, B)<br/>.convert_spatial_weights(W, ...)"]
   I -->|tidak| J
@@ -346,8 +346,8 @@ flowchart LR
 
 `R/utils.R` (dimuat pertama, lihat `Collate`):
 
-- Input: `.get_variable`, `.check_design`, `.check_covariates_na`, `.check_vardir`, `.check_area_inputs`, `.check_unique_domain`, `.check_proxmat`, `.pop_means`, `.check_xpop_na`, `.check_thresholds`.
-- Benchmarking: `.setup_self_benchmark`, `.benchmark_adjust`, `.benchmark_type_for_family` (gaussian → difference; binomial/beta/extbeta/zib → logit; count dan gamma → ratio), `.compute_benchmark_summary`.
+- Input: `.get_variable`, `.check_design`, `.check_covariates_na`, `.check_vardir`, `.check_positive`, `.check_area_inputs`, `.check_unique_domain`, `.check_proxmat`, `.pop_means`, `.check_xpop_na`, `.check_thresholds`.
+- Benchmarking: `.match_benchmark_target` (nama target dicocokkan dengan grup; dipakai juga oleh `benchmark_sae`), `.setup_self_benchmark`, `.benchmark_adjust`, `.benchmark_type_for_family` (gaussian → difference; binomial/beta/extbeta/zib → logit; count dan gamma → ratio), `.compute_benchmark_summary`.
 - Hasil: `.sae_table`, `.sae_est_col`, `.reliability_tier`, `.row_labels`, `.drop_mse`.
 - Lain-lain: `.with_seed`, `.local_seed`, `.warn_no_convergence`, `.inform_zero_variance`.
 - `%||%` ada di `R/methods.R`.

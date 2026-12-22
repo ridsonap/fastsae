@@ -67,8 +67,9 @@ match the total number of unique primary areas in \code{domain}. Required when \
 or effective sample sizes, which need not be whole numbers. Required when
 \code{family = "binomial"}.}
 
-\item{exposure}{Optional character string or vector specifying expected baseline exposures per sub-area.
-Required when \code{family = "poisson"}.}
+\item{exposure}{Optional character string or vector specifying expected baseline exposures per sub-area
+for \code{family = "poisson"}, finite and positive for every sub-area with a count. Without it
+the model is for the mean counts.}
 
 \item{engine}{Estimation engine: \code{"inla"} (default) or an \code{\link{inla_engine}()}
 object, or \code{"jax"} or a \code{\link{jax_engine}()} object. \code{inla_engine()} holds the approximation strategy, the priors (\code{prior_prec} for the area

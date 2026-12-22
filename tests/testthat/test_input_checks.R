@@ -300,6 +300,50 @@ test_that("an invalid vardir of a sampled area is an error in the HB models", {
   }
 })
 
+# INLA fits a sampled area with an exposure of 0 or Inf without a message: the estimate of
+# that area is then arbitrary and `y` of df_hb, a rate, is Inf or 0.
+test_that("an invalid exposure of a sampled area is an error in the HB models", {
+  sampled <- which(!is.na(sim_area$y_poisson))[2]
+  dat <- twofold_data()
+  dat$count <- rep(5L, nrow(dat))
+  dat$E <- 50
+  for (e in list(0, -1, NA, Inf)) {
+    d <- sim_area
+    d$exposure[sampled] <- e
+    expect_error(
+      hb_area(y_poisson ~ x1, data = d, exposure = "exposure", family = "poisson", print_result = FALSE),
+      "`exposure` must be finite and strictly positive"
+    )
+    expect_error(
+      hb_area(y_nbinomial ~ x1,
+        data = d, exposure = "exposure", vardir = rep(1000, nrow(d)),
+        family = "nbinomial", print_result = FALSE
+      ),
+      "`exposure` must be finite and strictly positive"
+    )
+    bad <- dat
+    bad$E[2] <- e
+    expect_error(
+      hb_twofold(count ~ x1,
+        domain = "area", data = bad, family = "poisson", exposure = "E",
+        print_result = FALSE
+      ),
+      "`exposure` must be finite and strictly positive"
+    )
+  }
+})
+
+test_that("an area without a count needs no exposure", {
+  skip_if_not_installed("INLA")
+  unsampled <- which(is.na(sim_area$y_poisson))
+  d <- sim_area
+  d$exposure[unsampled] <- NA
+  fit <- function(data) {
+    hb_area(y_poisson ~ x1, data = data, exposure = "exposure", family = "poisson", print_result = FALSE)
+  }
+  expect_equal(fit(d)$df_hb$hb, fit(sim_area)$df_hb$hb, tolerance = 1e-5)
+})
+
 test_that("linearly dependent covariates are rejected in hb_area", {
   skip_if_not_installed("INLA")
   d <- mys
@@ -605,6 +649,24 @@ test_that("separable random walks and domain-specific rw2 are rejected", {
       temporal = "rw2", st_interaction = "domain-specific", print_result = FALSE
     ),
     "type2"
+  )
+})
+
+# Without a time effect the interaction was left out of the model but reported in the fit
+test_that("a space-time interaction without a time effect is an error", {
+  p <- st_panel()
+  for (st in c("domain-specific", "separable", "type1", "type2", "type3", "type4")) {
+    expect_error(
+      hb_area(y ~ x1,
+        data = p$d, vardir = "vardir", domain = "area", time = "year",
+        spatial = "besag", st_interaction = st, W = p$W, print_result = FALSE
+      ),
+      "needs a time effect"
+    )
+  }
+  expect_error(
+    hb_area(y ~ x1, data = mys, vardir = "vardir", st_interaction = "type1", print_result = FALSE),
+    "needs a time effect"
   )
 })
 

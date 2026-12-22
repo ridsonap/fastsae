@@ -255,7 +255,8 @@
 #'   per area (for \code{family = "binomial"}, \code{"zib"}, \code{"beta"} or \code{"extbeta"}); effective
 #'   sample sizes (sample size divided by the design effect) need not be whole numbers.
 #' @param exposure Vector, column name, or formula specifying expected counts or population
-#'   exposure offsets (for \code{family = "poisson"} or \code{"nbinomial"}).
+#'   exposure offsets (for \code{family = "poisson"} or \code{"nbinomial"}). They must be finite
+#'   and positive for every area with a count; areas without one may have \code{NA}.
 #' @param households Vector, column name, or formula specifying the number of sampled
 #'   households (clusters) of each area, for \code{family = "extbeta"} only (required there):
 #'   whole numbers of at least 1. Areas without a direct estimate may have \code{NA}.
@@ -294,7 +295,8 @@
 #'   mean level: over a few periods the level of an AR(1) effect otherwise trades off against
 #'   the intercept and NUTS diverges. INLA fits \code{"ar1"} without this constraint, so the
 #'   intercepts of the two engines differ by the mean of the time effects.
-#' @param st_interaction Character string specifying the spatio-temporal structure:
+#' @param st_interaction Character string specifying the spatio-temporal structure. All but
+#'   \code{"none"} need a time effect (\code{temporal} and \code{time}):
 #'   \itemize{
 #'     \item \code{"none"}: Additive main spatial and temporal effects (default).
 #'     \item \code{"domain-specific"}: Domain-specific temporal random walk / AR(1) dynamics with
@@ -343,6 +345,9 @@
 #'   benchmarking weights in \code{data} (e.g. population sizes or shares). Defaults to equal weights.
 #' @param benchmark_target Optional numeric scalar or named vector specifying fixed aggregate
 #'   benchmark target(s). If \code{NULL} (default), calibrates to the weighted aggregate of the direct estimates.
+#'   With \code{benchmark_group}, names are matched to the groups, and every group with sampled
+#'   areas needs a target; without names, one value applies to every group and several follow
+#'   the order in which the groups appear in \code{data}.
 #' @param benchmark_group Optional vector, column name, or one-sided formula referencing the
 #'   grouping / stratum column in \code{data} (e.g. province) for group-specific self-benchmarking.
 #' @param print_result Logical. If \code{TRUE} (default), prints a summary of results.
@@ -602,6 +607,14 @@ hb_area <- function(
     cli::cli_warn("{.arg me_model} is ignored without {.arg var_x}.")
   }
   me_model <- match.arg(tolower(me_model), choices = c("structural", "functional"))
+  # Both engines build the interaction from the time effect; without one it was left out
+  # of the model (and "separable" left out the spatial effect too)
+  if (st_interaction != "none" && temporal == "none") {
+    cli::cli_abort(c(
+      "{.code st_interaction = \"{st_interaction}\"} needs a time effect.",
+      "i" = "Give its structure in {.arg temporal} (e.g. {.code temporal = \"ar1\"}) and the periods in {.arg time}."
+    ))
+  }
   # A random walk in time leaves one level (rw1) or one linear trend (rw2) per domain
   # with a flat prior when nothing else carries it: the separable field has no
   # spatial main effect, and the domain-specific rw2 no common trend. A domain
@@ -774,6 +787,9 @@ hb_area <- function(
   me <- if (!is.null(var_x)) .me_spec(var_x, me_model, formula, data, X_fixed, domain_vec) else NULL
   if (!is.null(vardir_vec) && family %in% c("gaussian", "beta", "gamma", "nbinomial")) {
     .check_vardir(y, vardir_vec, if (is.null(time_vec)) "area" else "observation")
+  }
+  if (!is.null(exposure_vec) && family %in% c("poisson", "nbinomial")) {
+    .check_positive(y, exposure_vec, "exposure", if (is.null(time_vec)) "area" else "observation")
   }
 
   # 3. Spatial weights handling

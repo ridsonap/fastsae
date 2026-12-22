@@ -180,7 +180,8 @@ mean level: over a few periods the level of an AR(1) effect otherwise trades off
 the intercept and NUTS diverges. INLA fits \code{"ar1"} without this constraint, so the
 intercepts of the two engines differ by the mean of the time effects.}
 
-\item{st_interaction}{Character string specifying the spatio-temporal structure:
+\item{st_interaction}{Character string specifying the spatio-temporal structure. All but
+\code{"none"} need a time effect (\code{temporal} and \code{time}):
 \itemize{
   \item \code{"none"}: Additive main spatial and temporal effects (default).
   \item \code{"domain-specific"}: Domain-specific temporal random walk / AR(1) dynamics with
@@ -229,7 +230,8 @@ per area (for \code{family = "binomial"}, \code{"zib"}, \code{"beta"} or \code{"
 sample sizes (sample size divided by the design effect) need not be whole numbers.}
 
 \item{exposure}{Vector, column name, or formula specifying expected counts or population
-exposure offsets (for \code{family = "poisson"} or \code{"nbinomial"}).}
+exposure offsets (for \code{family = "poisson"} or \code{"nbinomial"}). They must be finite
+and positive for every area with a count; areas without one may have \code{NA}.}
 
 \item{households}{Vector, column name, or formula specifying the number of sampled
 households (clusters) of each area, for \code{family = "extbeta"} only (required there):
@@ -266,7 +268,10 @@ estimates is made to match the direct survey aggregate or \code{benchmark_target
 benchmarking weights in \code{data} (e.g. population sizes or shares). Defaults to equal weights.}
 
 \item{benchmark_target}{Optional numeric scalar or named vector specifying fixed aggregate
-benchmark target(s). If \code{NULL} (default), calibrates to the weighted aggregate of the direct estimates.}
+benchmark target(s). If \code{NULL} (default), calibrates to the weighted aggregate of the direct estimates.
+With \code{benchmark_group}, names are matched to the groups, and every group with sampled
+areas needs a target; without names, one value applies to every group and several follow
+the order in which the groups appear in \code{data}.}
 
 \item{benchmark_group}{Optional vector, column name, or one-sided formula referencing the
 grouping / stratum column in \code{data} (e.g. province) for group-specific self-benchmarking.}
