@@ -33,6 +33,13 @@ jobs:
         run: |
           Rscript -e 'install.packages(c("rstantools", "spam"), repos = "https://cloud.r-project.org")'
 
+      # tipsae has no binary for Ubuntu 26.04, where GCC compiles with AVX by default. Eigen 5
+      # (RcppEigen 0.5) then needs packetSegment(), which the headers of StanHeaders 2.39 lack.
+      - name: Compile the dependencies without AVX (tipsae)
+        run: |
+          mkdir -p ~/.R
+          echo "CXX17FLAGS += -mno-avx" >> ~/.R/Makevars
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: |
