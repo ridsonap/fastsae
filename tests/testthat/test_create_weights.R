@@ -93,6 +93,64 @@ test_that("create_weights works with sf polygon data and Queen/Rook", {
   expect_equal(W_bym2, t(W_bym2))
 })
 
+# Four polygons as digitised boundaries often are: B shares the vertices (1, 0) and (1, 1)
+# with A but its edge between them bulges into A, so the two overlap; B and C share an
+# edge exactly; C and D meet at the corner (3, 1) only.
+overlap_polys <- function() {
+  sq <- function(...) sf::st_polygon(list(matrix(c(...), ncol = 2, byrow = TRUE)))
+  sf::st_sf(
+    id = c("A", "B", "C", "D"),
+    geometry = sf::st_sfc(
+      sq(0, 0, 1, 0, 1, 1, 0, 1, 0, 0),
+      sq(1, 0, 2, 0, 2, 1, 1, 1, 0.98, 0.5, 1, 0),
+      sq(2, 0, 3, 0, 3, 1, 2, 1, 2, 0),
+      sq(3, 1, 4, 1, 4, 2, 3, 2, 3, 1)
+    )
+  )
+}
+as_plain <- function(m) matrix(as.numeric(m), nrow(m))
+
+test_that("queen contiguity finds neighbours whose boundaries overlap slightly, as spdep", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("spdep")
+  polys <- overlap_polys()
+  # st_touches() sees no contact between A and B, because their interiors overlap
+  expect_length(sf::st_touches(polys)[[1]], 0)
+
+  W <- create_weights(polys, method = "queen", style = "B", island_fallback = FALSE)
+  ref <- spdep::nb2mat(spdep::poly2nb(polys, queen = TRUE), style = "B")
+  expect_equal(as_plain(W), as_plain(ref))
+  expect_equal(attr(W, "n_islands"), 0)
+  expect_equal(unname(W[1, ]), c(0, 1, 0, 0))
+  expect_equal(unname(W[3, ]), c(0, 1, 0, 1)) # the corner neighbour D
+
+  W_rook <- create_weights(polys, method = "rook", style = "B", island_fallback = FALSE)
+  # D has no rook neighbour, which spdep reports with warnings
+  ref_rook <- suppressWarnings(spdep::nb2mat(spdep::poly2nb(polys, queen = FALSE), style = "B", zero.policy = TRUE))
+  expect_equal(as_plain(W_rook), as_plain(ref_rook))
+})
+
+test_that("without spdep, queen contiguity counts overlapping boundaries and rook a shared line", {
+  skip_if_not_installed("sf")
+  polys <- overlap_polys()
+  W <- with_mocked_bindings(
+    requireNamespace = function(pkg, ...) if (pkg == "spdep") FALSE else TRUE,
+    .package = "base",
+    create_weights(polys, method = "queen", style = "B", island_fallback = FALSE)
+  )
+  expect_equal(as_plain(W), rbind(c(0, 1, 0, 0), c(1, 0, 1, 0), c(0, 1, 0, 1), c(0, 0, 1, 0)))
+
+  # Rook falls back to a shared line (DE-9IM), which only B and C have: A and B
+  # overlap, C and D meet at a corner
+  W_rook <- with_mocked_bindings(
+    requireNamespace = function(pkg, ...) if (pkg == "spdep") FALSE else TRUE,
+    .package = "base",
+    create_weights(polys, method = "rook", style = "B", island_fallback = FALSE)
+  )
+  expect_equal(as_plain(W_rook), rbind(c(0, 0, 0, 0), c(0, 0, 1, 0), c(0, 1, 0, 0), c(0, 0, 0, 0)))
+  expect_equal(attr(W_rook, "n_islands"), 2)
+})
+
 test_that("eblup_sfh automatically constructs weights when data is sf and W is NULL", {
   skip_if_not_installed("sf")
 
