@@ -347,9 +347,6 @@
     cli::cli_abort("{.arg trials} must be finite and strictly positive for sampled domains.")
   }
   exposure_num <- if (!is.null(exposure)) as.numeric(exposure) else NULL
-  if (!is.null(exposure_num) && any(!is.finite(exposure_num[obs]) | exposure_num[obs] <= 0)) {
-    cli::cli_abort("{.arg exposure} must be finite and strictly positive for sampled domains.")
-  }
 
   unique_domains <- unique(domain)
   domain_idx <- as.integer(factor(domain, levels = unique_domains)) - 1L

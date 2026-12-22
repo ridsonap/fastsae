@@ -37,6 +37,39 @@ utils::globalVariables(c("density", ".data"))
   }
 }
 
+#' Benchmark target of each group
+#'
+#' Names of `target` are matched to the groups, and a group without a target is an error:
+#' by position, or with one named value for every group, a group would be calibrated to the
+#' target of another. Without names, one value applies to every group and several follow the
+#' order of `groups`. Without a grouping, callers drop the names first.
+#'
+#' @param target Numeric vector.
+#' @param groups Group labels.
+#' @param needed Logical vector: groups that must have a target.
+#' @param recycle Whether one value without names applies to every group.
+#' @param arg Name of the argument in the messages.
+#' @return Numeric vector named by `groups` (NA for a group that is not needed and has no target).
+#' @noRd
+.match_benchmark_target <- function(target, groups, needed = rep(TRUE, length(groups)),
+                                    recycle = TRUE, arg = "target") {
+  if (!is.null(names(target))) {
+    absent <- groups[needed & !groups %in% names(target)]
+    if (length(absent) > 0) {
+      cli::cli_abort(c(
+        "Named {.arg {arg}} does not contain {cli::qty(length(absent))}group{?s} {.val {absent}}.",
+        "i" = "Names are matched to the groups. Without names, one value applies to every group and several follow the order in which the groups appear in the data."
+      ))
+    }
+    target <- target[groups]
+  } else if (length(target) == 1 && recycle) {
+    target <- rep(target, length(groups))
+  } else if (length(target) != length(groups)) {
+    cli::cli_abort("Length of {.arg {arg}} ({length(target)}) does not match number of groups ({length(groups)}).")
+  }
+  stats::setNames(as.numeric(target), groups)
+}
+
 #' Setup self-benchmarking data structures via Wang-Fuller-Qu (2008) augmented model
 #'
 #' @param data A data frame containing the model variables.
@@ -79,6 +112,17 @@ utils::globalVariables(c("density", ".data"))
   }
   unique_groups <- unique(group_vec)
 
+  # A group without sampled domains has no constraint and needs no target
+  if (!is.null(target)) {
+    if (!is.numeric(target)) {
+      cli::cli_abort("{.arg benchmark_target} must be numeric or NULL.")
+    }
+    if (is.null(group)) target <- unname(target)
+    target <- .match_benchmark_target(target, unique_groups,
+      needed = unique_groups %in% group_vec[!is.na(y) & !is.na(group_vec)], arg = "benchmark_target"
+    )
+  }
+
   # 3. Normalize weights per group over sampled domains (!is.na(y))
   w_norm <- rep(0, n_obs)
   target_vec <- numeric(length(unique_groups))
@@ -101,22 +145,7 @@ utils::globalVariables(c("density", ".data"))
     dir_agg <- sum(w_norm[idx_g] * y[idx_g])
     direct_agg_vec[g] <- dir_agg
 
-    # Determine target for group g
-    if (is.null(target)) {
-      tgt <- dir_agg
-    } else if (is.numeric(target)) {
-      if (!is.null(names(target)) && g %in% names(target)) {
-        tgt <- target[g]
-      } else if (length(target) == 1) {
-        tgt <- target
-      } else if (length(target) == length(unique_groups)) {
-        tgt <- target[i]
-      } else {
-        cli::cli_abort("Dimensions of {.arg benchmark_target} do not match groups.")
-      }
-    } else {
-      cli::cli_abort("{.arg benchmark_target} must be numeric or NULL.")
-    }
+    tgt <- if (is.null(target)) dir_agg else target[[g]]
     target_vec[g] <- tgt
     shift[idx_g] <- tgt - dir_agg
   }
@@ -351,10 +380,16 @@ utils::globalVariables(c("density", ".data"))
 #' Check sampling variances of the sampled rows
 #' @noRd
 .check_vardir <- function(y, vardir, unit = "area") {
-  bad <- which(!is.na(y) & !(is.finite(vardir) & vardir > 0))
+  .check_positive(y, vardir, "vardir", unit)
+}
+
+#' Check that `x`, the argument `arg`, is finite and positive in the sampled rows
+#' @noRd
+.check_positive <- function(y, x, arg, unit = "area") {
+  bad <- which(!is.na(y) & !(is.finite(x) & x > 0))
   if (length(bad) > 0) {
     cli::cli_abort(c(
-      "{.arg vardir} must be finite and strictly positive for every sampled {unit}.",
+      "{.arg {arg}} must be finite and strictly positive for every sampled {unit}.",
       "x" = "It is missing, infinite or not positive in {length(bad)} row{?s}: {.val {utils::head(bad, 10)}}."
     ))
   }

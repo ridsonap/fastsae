@@ -45,8 +45,9 @@
 #' @param trials Optional character string or vector specifying total number of trials per sub-area,
 #'   or effective sample sizes, which need not be whole numbers. Required when
 #'   \code{family = "binomial"}.
-#' @param exposure Optional character string or vector specifying expected baseline exposures per sub-area.
-#'   Required when \code{family = "poisson"}.
+#' @param exposure Optional character string or vector specifying expected baseline exposures per sub-area
+#'   for \code{family = "poisson"}, finite and positive for every sub-area with a count. Without it
+#'   the model is for the mean counts.
 #' @param engine Estimation engine: \code{"inla"} (default) or an \code{\link{inla_engine}()}
 #'   object, or \code{"jax"} or a \code{\link{jax_engine}()} object. \code{inla_engine()} holds the approximation strategy, the priors (\code{prior_prec} for the area
 #'   effect \eqn{\tau_v} and \code{prior_prec_subarea} for the sub-area effect \eqn{\tau_u},
@@ -278,6 +279,7 @@ hb_twofold <- function(
     trials_vec <- as.numeric(trials_vec)
     scale_vec <- NULL
   } else if (family == "poisson") {
+    if (!is.null(exposure_vec)) .check_positive(y, exposure_vec, "exposure", "subarea")
     scale_vec <- NULL
   }
 

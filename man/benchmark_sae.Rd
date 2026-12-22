@@ -53,8 +53,9 @@ benchmark_sae(object, ...)
 \item{target}{Numeric value, named vector, or data frame specifying the benchmark
 target(s) \eqn{T_g}. If \code{group} is specified, \code{target} can be:
 \itemize{
-  \item A single scalar numeric (constant target for all groups).
-  \item A named numeric vector matching group identifiers.
+  \item A single number without a name (constant target for all groups).
+  \item A numeric vector named by the group identifiers, with a value for every group.
+  \item A numeric vector without names, in the order in which the groups appear.
   \item A data frame with columns \code{group} and \code{target}.
   \item \code{NULL} if \code{national_target} is provided in two-stage hierarchical mode
     (initial provincial targets are automatically derived from model aggregates).

@@ -55,8 +55,7 @@ reproduces the `sae` estimates where both use the same method.
   bootstrap MSE, with results that do not depend on the number of
   threads.
 - 🧮 **Spatial and temporal effects**: SAR (EBLUP and HB), Besag ICAR,
-  BYM, BYM2, Leroux, spatial lag, RW1, RW2, AR(1) and space-time
-  interactions.
+  BYM, BYM2, Leroux, RW1, RW2, AR(1) and space-time interactions.
 - 💾 **Sparse and structured linear algebra**: no dense inverse of the
   $D \times D$ (or $DT \times DT$) covariance matrix.
 
@@ -78,7 +77,7 @@ reproduces the `sae` estimates where both use the same method.
 
 | Function | Model level | Likelihoods | Random effects |
 |:---|:---|:---|:---|
-| `hb_area()` | Area | Gaussian, beta, binomial, Poisson, negative binomial, gamma; Extended Beta, zero-inflated binomial (JAX engine) | iid, Besag ICAR, BYM, BYM2, Leroux, SAR, spatial lag; RW1, RW2, AR(1); space-time interactions |
+| `hb_area()` | Area | Gaussian, beta, binomial, Poisson, negative binomial, gamma; Extended Beta, zero-inflated binomial (JAX engine) | iid, Besag ICAR, BYM, BYM2, Leroux, SAR; RW1, RW2, AR(1); space-time interactions |
 | `hb_unit()` | Unit | Gaussian, binomial, Poisson | iid, Besag ICAR or BYM2 area effects |
 | `hb_twofold()` | Sub-area | Gaussian, binomial, Poisson | iid, Besag ICAR or BYM2 area effects + iid sub-area effects |
 
@@ -130,9 +129,14 @@ all sizes.
 
 ## Installation
 
-CRAN has fastsae 0.1.0 (`install.packages("fastsae")`), which predates
-the hierarchical Bayes models and most of the tools above. Install
-version 1.0.0 from **GitHub**:
+Install the released version from **CRAN** (the hierarchical Bayes
+models need version 1.0.0 or later):
+
+``` r
+install.packages("fastsae")
+```
+
+The development version is on **GitHub**:
 
 ``` r
 # install.packages("remotes")

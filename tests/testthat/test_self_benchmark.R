@@ -2,7 +2,7 @@ library(testthat)
 library(fastsae)
 
 test_that("hb_area self-benchmarking works for Gaussian Fay-Herriot with default direct target", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
 
   data("mys", package = "fastsae")
@@ -40,7 +40,7 @@ test_that("hb_area self-benchmarking works for Gaussian Fay-Herriot with default
 })
 
 test_that("hb_area self-benchmarking works with external fixed target", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
 
   data("mys", package = "fastsae")
@@ -68,7 +68,7 @@ test_that("hb_area self-benchmarking works with external fixed target", {
 })
 
 test_that("hb_area self-benchmarking works with groups (e.g. provinces)", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
 
   data("mys", package = "fastsae")
@@ -95,7 +95,7 @@ test_that("hb_area self-benchmarking works with groups (e.g. provinces)", {
 })
 
 test_that("hb_area self-benchmarking works with spatial BYM2 model", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
 
   data("mys", package = "fastsae")
@@ -183,6 +183,47 @@ test_that("self-benchmarking handles input validation properly", {
     eblup_fh(y ~ x1 + x2, data = mys, vardir = "vardir", self_benchmark = TRUE, benchmark_weight = 1:5),
     "length does not match"
   )
+})
+
+test_that("a self-benchmark target without the name of a group is an error", {
+  mys$prov <- rep(c("b", "a"), length.out = nrow(mys))
+  fit <- function(target) {
+    eblup_fh(y ~ x1,
+      data = mys, vardir = "vardir", self_benchmark = TRUE,
+      benchmark_group = "prov", benchmark_target = target, print_result = FALSE
+    )
+  }
+  # used by position: group "a" was calibrated to the target of "z"
+  expect_error(fit(c(b = 7, z = 9)), "does not contain group")
+  # used for every group
+  expect_error(fit(c(b = 7)), "does not contain group")
+  # one group: the name still has to be that of the group
+  mys$prov <- "a"
+  expect_error(fit(c(b = 7)), "does not contain group")
+})
+
+test_that("self-benchmark targets follow their names, or the order of the groups", {
+  mys$prov <- rep(c("b", "a"), length.out = nrow(mys))
+  targets <- function(target, group = "prov") {
+    s <- eblup_fh(y ~ x1,
+      data = mys, vardir = "vardir", self_benchmark = TRUE,
+      benchmark_group = group, benchmark_target = target, print_result = FALSE
+    )$benchmark_summary
+    stats::setNames(s$target, s$group)
+  }
+  expect_equal(targets(c(a = 6, b = 7)), c(b = 7, a = 6))
+  expect_equal(targets(c(7, 6)), c(b = 7, a = 6))
+  expect_equal(targets(6.5), c(b = 6.5, a = 6.5))
+  expect_error(targets(c(5, 6, 7)), "does not match number of groups")
+  # without groups there is nothing to match a name to
+  expect_equal(targets(c(total = 6.5), group = NULL), c(All = 6.5))
+})
+
+test_that("a benchmark group without sampled areas needs no target", {
+  mys$prov <- rep(c("b", "a"), length.out = nrow(mys))
+  mys$prov[which(is.na(mys$y))[1]] <- "unsampled"
+  sb <- .setup_self_benchmark(mys, y ~ x1, y = mys$y, group = "prov", target = c(a = 6, b = 7))
+  expect_equal(sb$target_vec[c("a", "b")], c(a = 6, b = 7))
 })
 
 test_that("eblup_sfh self-benchmarking works for Spatial Fay-Herriot", {
@@ -366,7 +407,7 @@ test_that("Log-FH self-benchmarking holds exactly on the original scale", {
 })
 
 test_that("hb_area posterior self-benchmarking is exact for every family", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
   data(sim_area, package = "fastsae")
   set.seed(1)
@@ -397,7 +438,7 @@ test_that("hb_area posterior self-benchmarking is exact for every family", {
 })
 
 test_that("hb_area falls back to WFQ benchmarking when 'sn' is not installed", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(2)
   n <- 20
   d <- data.frame(area = seq_len(n), x1 = rnorm(n), w = runif(n, 1, 5), vardir = runif(n, 0.05, 0.2))

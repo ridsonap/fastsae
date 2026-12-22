@@ -21,13 +21,12 @@ Description: High-performance Small Area Estimation (SAE), implementing
     hierarchies. Bayesian models use 'INLA' (Rue et al., 2009
     <doi:10.1111/j.1467-9868.2008.00700.x>), supporting 6
     likelihood families (Gaussian, Beta, Binomial, Poisson, Negative Binomial,
-    Gamma), spatial structures (Besag ICAR, BYM, BYM2, Leroux, SAR, spatial
-    lag), temporal dynamics (RW1, RW2, AR1, iid), spatio-temporal interactions,
-    covariates measured with error, and sub-indicators that never exceed a
-    given parent indicator. Key features include analytical and
-    bootstrap MSE estimation, benchmarking to aggregate targets (Rao and Molina,
-    2015 <doi:10.1002/9781118735855>), automatic handling of unsampled domains,
-    and S3 methods for summaries, diagnostics and plots.
+    Gamma), spatial structures (Besag ICAR, BYM, BYM2, Leroux, SAR), temporal
+    dynamics (RW1, RW2, AR1, iid), spatio-temporal interactions, and covariates
+    measured with error. Key features include analytical and bootstrap MSE
+    estimation, benchmarking to aggregate targets (Rao and Molina, 2015
+    <doi:10.1002/9781118735855>), automatic handling of unsampled domains, and
+    S3 methods for summaries, diagnostics and plots.
 License: GPL (>= 3)
 URL: https://ridsonap.is-a.dev/fastsae/, https://github.com/ridsonap/fastsae
 BugReports: https://github.com/ridsonap/fastsae/issues

@@ -151,7 +151,7 @@ test_that("measurement error hyperparameters count against the grid of interacti
 })
 
 test_that("zero error variances reproduce the fit with the covariate as a fixed effect", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df(n_unsampled = 5)
   d$v0 <- 0
   fit_fe <- fit_me(y ~ w + z, d)
@@ -165,7 +165,7 @@ test_that("zero error variances reproduce the fit with the covariate as a fixed 
 })
 
 test_that("a fit with measurement error keeps the structure of hb_area() results", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df(n_unsampled = 5)
   fit <- fit_me(y ~ z + w, d, var_x = c(w = "vx"))
   fit_fe <- fit_me(y ~ z + w, d)
@@ -203,7 +203,7 @@ test_that("a fit with measurement error keeps the structure of hb_area() results
 })
 
 test_that("the posterior SD of a domain without a direct estimate grows with its error variance", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df(n_unsampled = 6)
   d$vx[1:3] <- 0.05
   d$vx[4:6] <- 3
@@ -215,7 +215,7 @@ test_that("the posterior SD of a domain without a direct estimate grows with its
 })
 
 test_that("the structural model recovers the coefficient that measurement error attenuates", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df(D = 150, seed = 3)
   fit_s <- fit_me(y ~ w, d, var_x = c(w = "vx"))
   fit_f <- fit_me(y ~ w, d, var_x = c(w = "vx"), me_model = "functional")
@@ -230,7 +230,7 @@ test_that("the structural model recovers the coefficient that measurement error 
 })
 
 test_that("the functional model agrees with the Ybarra-Lohr EBLUP of emdi", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("emdi")
   d <- sim_me_df(D = 80)
   fit <- fit_me(y ~ w, d, var_x = c(w = "vx"), me_model = "functional")
@@ -246,7 +246,7 @@ test_that("the functional model agrees with the Ybarra-Lohr EBLUP of emdi", {
 })
 
 test_that("domains have their own true values, shared across periods only for a reused estimate", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df(D = 30)
   d$w[2] <- d$w[1]
   d$vx[2] <- d$vx[1]
@@ -260,7 +260,7 @@ test_that("domains have their own true values, shared across periods only for a 
 })
 
 test_that("covariates in large units and covariates without an effect are fitted", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df()
   d$w_big <- d$w * 1e5
   d$vx_big <- d$vx * 1e10
@@ -277,7 +277,7 @@ test_that("covariates in large units and covariates without an effect are fitted
 })
 
 test_that("measurement error works with a binomial likelihood", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(5)
   D <- 50
   x <- rnorm(D)
@@ -298,7 +298,7 @@ test_that("measurement error works with a binomial likelihood", {
 })
 
 test_that("self-benchmarking holds with measurement error", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
   d <- sim_me_df()
   d$pop <- seq_len(nrow(d))
@@ -314,7 +314,7 @@ test_that("self-benchmarking holds with measurement error", {
 })
 
 test_that("Gaussian interaction models with measurement error leave INLA's integration", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df(D = 20)
   dp <- rbind(transform(d, year = 1), transform(d, year = 2), transform(d, year = 3))
   dp$y <- dp$y + rnorm(nrow(dp), 0, 0.3)
@@ -326,7 +326,7 @@ test_that("Gaussian interaction models with measurement error leave INLA's integ
 })
 
 test_that("diagnose() and benchmark_sae() work with measurement error, and so does the binomial family", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df()
   fit <- fit_me(y ~ w, d, var_x = c(w = "vx"))
   expect_s3_class(suppressWarnings(diagnose(fit)), "fastsae_diagnose")
@@ -380,7 +380,7 @@ test_that("engine = 'jax' passes the covariates measured with error to the backe
 })
 
 test_that("step_sae() can drop a covariate measured with error", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df(D = 30)
   # step_sae() evaluates the stored call again: no wrapper
   fit <- hb_area(y ~ w + z,

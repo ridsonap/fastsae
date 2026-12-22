@@ -57,7 +57,7 @@ test_that("diagnose works for eblup_sfh with spatial autocorrelation test", {
 })
 
 test_that("diagnose works for hb_area and handles simulation truth", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
 
   data("sim_area", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
@@ -329,8 +329,7 @@ sim_binomial_area <- function(seed, D = 300, n = 20) {
 }
 
 test_that("diagnose PIT of a correct binomial model is uniform (mixed predictive, randomized)", {
-  skip_on_cran()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
   dat <- sim_binomial_area(112)
   fit <- suppressMessages(hb_area(y ~ x, data = dat, family = "binomial", trials = "n", domain = "area"))
@@ -353,8 +352,7 @@ test_that("diagnose PIT of a correct binomial model is uniform (mixed predictive
 })
 
 test_that("diagnose randomizes INLA's PIT of discrete families", {
-  skip_on_cran()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(3)
   D <- 200
   x <- rnorm(D)
@@ -371,8 +369,7 @@ test_that("diagnose randomizes INLA's PIT of discrete families", {
 })
 
 test_that("diagnose PIT of a correct Poisson model is uniform (mixed predictive, randomized)", {
-  skip_on_cran()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(3)
   D <- 200
   x <- rnorm(D)

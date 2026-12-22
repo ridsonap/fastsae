@@ -1,13 +1,16 @@
-## Test environments
-All on the submitted version (2026-10-29):
+TODO before submitting (then delete this paragraph): run the checks below on the final
+version, fill in the date, and update the notes if win-builder reports others.
 
-* local macOS 26.6.2 (aarch64), R 4.6.1, `--as-cran`
+## Test environments
+All on the submitted version (YYYY-MM-DD):
+
+* local macOS 27.2.1 (aarch64), R 4.6.1, `--as-cran`
 * win-builder: Windows, R-devel and R-release
 * GitHub Actions: macOS (release), Windows (release), Ubuntu (devel, release, oldrel-1)
 * GitHub Actions, CRAN-like: Ubuntu (release), `--as-cran`, without the non-CRAN package 'INLA'
 
 The local check also reports a NOTE that comes from the local machine, not from the
-package: the HTML manual could not be validated (old 'tidy', no 'V8'). It does not appear on
+package: the HTML manual could not be validated (old 'tidy'). It does not appear on
 win-builder.
 
 ## R CMD check results
@@ -24,11 +27,10 @@ win-builder.
 
 The same check also reports, as INFO, that 'INLA' (Suggests) is not in a
 mainstream repository; it is available from the `Additional_repositories` entry
-(https://inla.r-inla-download.org/R/stable). 'INLA' is used conditionally
-(`requireNamespace()`): the examples that fit INLA models run only inside
-`if (requireNamespace("INLA"))`, the tests call `skip_if_not_installed("INLA")`,
-and the vignette chunks that fit INLA models are evaluated only when 'INLA' is
-installed.
+(https://inla.r-inla-download.org/R/stable). 'INLA' is used conditionally: the
+examples and vignette chunks that fit INLA models run only when it is installed.
+To keep the check short on the CRAN machines that have 'INLA', the tests that fit
+INLA models are skipped on CRAN, except a few that take seconds.
 
 ## Optional Python backend
 `hb_area(engine = jax_engine())` fits models by MCMC with the Python libraries
@@ -45,12 +47,11 @@ skipped on CRAN.
 ## Submission summary
 This is an update from version 0.1.0 to 1.0.0.
 
-0.1.0 was published on 2026-09-30, so this update comes about one month later. It is
-submitted now because 1.0.0 corrects estimators of 0.1.0 that give wrong results: in
-`eblup_stfh()`, unsorted panels were silently mis-specified (including the example data
-`mys_panel`) and the analytical MSE used the wrong matrix orientation whenever `vardir`
-is heterogeneous, and its bootstrap MSE held the variance components fixed, so it missed
-their estimation error. Details are in NEWS.md.
+0.1.0 was published on 2026-09-30. Besides new models, 1.0.0 corrects estimators of 0.1.0
+that give wrong results: in `eblup_stfh()`, unsorted panels were silently mis-specified
+(including the example data `mys_panel`), the analytical MSE used the wrong matrix
+orientation whenever `vardir` is heterogeneous, and the bootstrap MSE held the variance
+components fixed, so it missed their estimation error. Details are in NEWS.md.
 
 * Updated package title to "High-Performance Frequentist and Bayesian Small Area Estimation" to reflect the inclusion of both Frequentist and Bayesian methods.
 * Added Hierarchical Bayes Small Area Estimation models via INLA (`hb_area`, `hb_unit`, `hb_twofold`), with engine objects `inla_engine()` and `jax_engine()` (optional MCMC backend in Python).
@@ -67,8 +68,9 @@ All functions of 0.1.0 are still exported; no reverse dependencies on CRAN.
 
 * `eblup_sfh(mse_method = )` and `compute_mse = ` of `eblup_stfh()` and `eblup_bhf()` are
   deprecated in favour of `mse_type` and still work with a warning ('lifecycle').
-* `eblup_bhf()` now computes the bootstrap MSE by default (`mse_type = "bootstrap"`);
-  `mse_type = "none"` gives the 0.1.0 output.
+* `eblup_stfh()` and `eblup_bhf()` now compute the MSE by default (analytical and
+  bootstrap); `mse_type = "none"` gives the 0.1.0 output.
 * New arguments were inserted before existing ones (`transform` and `mse_type` in
   `eblup_fh()`, `mse_type` in `eblup_sfh()`), so calls that pass those later arguments by
   position change meaning; calls by name are unaffected.
+* The package now needs R 4.5.0 or later, the oldest version tested on CI (0.1.0: R 4.1.0).

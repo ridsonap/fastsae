@@ -443,7 +443,7 @@ test_that("eblup_twofold errors on vardir length mismatch", {
 # L424-428 (bym spatial, st_interaction == separable via hb_area)
 # These are complex INLA tests; use skip_if_not
 test_that("hb_area generic1 with prior_rho and bym separable paths", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
   data(mys, package = "fastsae")
   data(mys_proxmat, package = "fastsae")
 
@@ -469,7 +469,7 @@ test_that("hb_area generic1 with prior_rho and bym separable paths", {
 
 # ── hb_area.R L444-446 (generic1 prior_phi non-pc -> hyper_generic1$beta <- prior_phi)
 test_that("hb_area generic1 prior_phi fallback to beta hyper", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
   data(mys, package = "fastsae")
   data(mys_proxmat, package = "fastsae")
   fit <- hb_area(y ~ x1,
@@ -488,7 +488,7 @@ test_that("hb_area rejects the removed spatial lag model", {
 
 # ── hb_area.R L501-504 (domain-specific ST with domain-specific rand terms)
 test_that("hb_area domain-specific temporal with none spatial works", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
   data(mys, package = "fastsae")
   mys_t <- mys[seq_len(20), ]
   mys_t$time <- rep(1:2, each = 10)
@@ -503,7 +503,7 @@ test_that("hb_area domain-specific temporal with none spatial works", {
 
 # ── hb_area.R L614 (vardir non-positive error for gaussian)
 test_that("hb_area errors on non-positive vardir for sampled gaussian domains", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_not_installed("INLA")
   data(mys, package = "fastsae")
   mys2 <- mys
   mys2$vardir[1] <- -0.001
@@ -524,7 +524,7 @@ test_that("hb_area(), hb_unit() and hb_twofold() reject the removed arguments", 
 
 # ── hb_twofold.R L296-299 (INLA fit error -> cli_abort)
 test_that("hb_twofold cli_abort on INLA failure (bad formula)", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_not_installed("INLA")
   data(mys, package = "fastsae")
   mys2 <- mys
   mys2$subarea <- paste0(mys2$area, "_s")
@@ -539,7 +539,7 @@ test_that("hb_twofold cli_abort on INLA failure (bad formula)", {
 
 # ── hb_twofold.R L394 (ps_ok = FALSE -> fallback independent approximation)
 test_that("hb_twofold fallback aggregation when n_samples=0", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
   data(mys, package = "fastsae")
   mys2 <- mys
   mys2$subarea <- paste0(mys2$area, "_s")
@@ -554,7 +554,7 @@ test_that("hb_twofold fallback aggregation when n_samples=0", {
 
 # ── hb_unit.R L290-293 (INLA fit error -> cli_abort)
 test_that("hb_unit cli_abort on INLA failure (bad formula)", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_not_installed("INLA")
   skip_if_not_installed("sae")
   data(cornsoybean, package = "sae")
   data(cornsoybeanmeans, package = "sae")
@@ -580,7 +580,7 @@ test_that("hb_unit cli_abort on INLA failure (bad formula)", {
 # Note: hb_unit only supports gaussian/binomial/poisson, so this else is dead code
 # unless called internally. We test the closest reachable path: no popsize_var.
 test_that("hb_unit without popsize_var has no estimated_total column", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
   skip_if_not_installed("sae")
   data(cornsoybean, package = "sae")
   data(cornsoybeanmeans, package = "sae")
@@ -637,7 +637,7 @@ test_that(".convert_spatial_weights errors when spdep missing for listw/nb", {
 # These are tested indirectly via hb_area gaussian (no spatial/temporal)
 # and via hb_validation tests. The following ensures the simple IID path runs:
 test_that("hb_area gaussian IID triggers simple prec fallback path", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
   df <- data.frame(
     domain = 1:15, y = rnorm(15, 5, 1),
     vardir = runif(15, 0.1, 0.3), x1 = rnorm(15)
@@ -899,7 +899,7 @@ test_that(".pbmse_unit prepends intercept when Xpop drops a factor level", {
 
 # ── hb_twofold.R L394 (posterior sample names mismatch -> FALSE) ─────────────
 test_that("hb_twofold falls back when posterior latent names mismatch", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   dat <- data.frame(
     area = rep(c("A1", "A2"), each = 3),
     subarea = paste0("sub_", 1:6),
@@ -931,7 +931,7 @@ test_that("hb_twofold falls back when posterior latent names mismatch", {
 
 # ── hb_unit.R L408 (vardir NA fallback when residual var missing) ────────────
 test_that("hb_unit vardir falls back to NA when residual variance is missing", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("cornsoybean", package = "fastsae")
   data("cornsoybeanmeans", package = "fastsae")
   df_cs <- cornsoybean

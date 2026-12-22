@@ -6,7 +6,7 @@
 [![License: GPL-3](https://img.shields.io/badge/License-GPL--3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 <!-- badges: end -->
 
-**fastsae** implements widely used Small Area Estimation (SAE) models for survey data. Frequentist estimation runs in compiled **C++** (`RcppArmadillo`) with **OpenMP** multi-threading. Bayesian estimation uses **INLA** (Integrated Nested Laplace Approximations) by default, and the same models (except the spatial lag and RW2 effects) can also be fitted by full MCMC with **NumPyro on JAX**, on the CPU or a GPU. With hundreds to thousands of domains it is much faster than existing R implementations (see [Performance at a Glance](#performance-at-a-glance); with a few dozen domains `sae` is about as fast), while agreeing numerically with reference packages such as `sae`.
+**fastsae** implements widely used Small Area Estimation (SAE) models for survey data. Frequentist estimation runs in compiled **C++** (`RcppArmadillo`) with **OpenMP** multi-threading. Bayesian estimation uses **INLA** (Integrated Nested Laplace Approximations) by default, and the same models (except the RW2 effect) can also be fitted by full MCMC with **NumPyro on JAX**, on the CPU or a GPU. With hundreds to thousands of domains it is much faster than existing R implementations (see [Performance at a Glance](#performance-at-a-glance); with a few dozen domains `sae` is about as fast), while agreeing numerically with reference packages such as `sae`.
 
 ---
 
@@ -33,7 +33,7 @@
 `fastsae` uses INLA through the [`INLA`](https://www.r-inla-download.org) R package to fit hierarchical Bayesian small area models with:
 
 - **6 likelihood families**: Gaussian, Beta, Binomial, Poisson, Negative Binomial, Gamma (plus, with `jax_engine()`, the Extended Beta model for proportions with estimates of 0 or 1 and a zero-inflated binomial model for proportions with many estimates of 0)
-- **Spatial random effects**: Besag ICAR, BYM, BYM2, Leroux, SAR, spatial lag
+- **Spatial random effects**: Besag ICAR, BYM, BYM2, Leroux, SAR
 - **Temporal random effects**: RW1, RW2, AR(1), iid
 - **Spatio-temporal interactions**: domain-specific trends, a separable space-time field, and Knorr-Held types I–IV
 
@@ -134,7 +134,13 @@ Times are medians of `bench::mark()`. The frequentist rows were measured on 2026
 
 ## Installation
 
-CRAN has fastsae 0.1.0, which predates the hierarchical Bayes models and most of the tools above. Version 1.0.0, described on this site, is installed from GitHub:
+Install the released version from CRAN (the hierarchical Bayes models need version 1.0.0 or later):
+
+```r
+install.packages("fastsae")
+```
+
+The development version is on GitHub:
 
 ```r
 # install.packages("remotes")

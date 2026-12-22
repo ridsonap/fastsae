@@ -41,7 +41,7 @@ test_that("hb_area works for Gaussian Fay-Herriot model with INLA", {
 })
 
 test_that("hb_area works with BYM2 and Besag spatial priors", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   data("mys", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
@@ -126,7 +126,7 @@ test_that("hb_area works for Binomial response", {
 })
 
 test_that("hb_area works for Poisson response with exposure", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(42)
   D <- 20
@@ -156,7 +156,7 @@ test_that("hb_area works for Poisson response with exposure", {
 })
 
 test_that("hb_area works with inla_engine(strategy = 'laplace') for binomial", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(42)
   D <- 20
   x <- rnorm(D)
@@ -208,7 +208,7 @@ test_that("hb_area input validations and error handling work", {
 })
 
 test_that("autoplot works dynamically with hb and eblup objects", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
 
@@ -236,7 +236,7 @@ test_that("autoplot works dynamically with hb and eblup objects", {
 })
 
 test_that("hb_area works for Gamma response with known sampling variances", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
 
   set.seed(123)
@@ -265,7 +265,7 @@ test_that("hb_area works for Gamma response with known sampling variances", {
 })
 
 test_that("hb_area automatically handles Binomial response with proportions", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
 
   set.seed(42)
@@ -295,7 +295,7 @@ test_that("hb_area automatically handles Binomial response with proportions", {
 })
 
 test_that("hb_area works for Leroux CAR (spatial = generic1)", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
 
@@ -338,7 +338,7 @@ test_that("hb_area works for the SAR area effect (spatial = sar)", {
 })
 
 test_that("hb_area: full Laplace strategy (binomial, poisson, gaussian, spatial)", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(42)
   D <- 20
   df_glmm <- data.frame(
@@ -424,7 +424,7 @@ test_that("hb_area: full Laplace strategy (binomial, poisson, gaussian, spatial)
 })
 
 test_that("hb_area Beta likelihood and vardir validation checks work", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(42)
   D <- 15
   df_beta <- data.frame(
@@ -468,7 +468,7 @@ test_that("hb_area Beta likelihood and vardir validation checks work", {
 })
 
 test_that("hb_area handles ST interaction types", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(42)
   D <- 6
   T_per <- 2
@@ -568,7 +568,7 @@ test_that("hb_area handles ST interaction types", {
 })
 
 test_that("hb_area reports the spatial component of bym", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(3)
   D <- 8
   df <- data.frame(domain = 1:D, x = rnorm(D))
@@ -586,7 +586,7 @@ test_that("hb_area reports the spatial component of bym", {
 })
 
 test_that("inla_engine(link = ) changes the link of the likelihood", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(11)
   D <- 15
   df <- data.frame(domain = 1:D, x = rnorm(D), n = 40)
@@ -621,12 +621,12 @@ test_that("inla_engine(link = ) changes the link of the likelihood", {
 })
 
 test_that("hb_area prior/spatial branches work", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   # 2. vardir <= 0 error for gaussian
   df_bad_var <- data.frame(y = 1:5, x = 1:5, vardir = c(1, 0, 1, 1, 1))
   expect_error(hb_area(y ~ x, data = df_bad_var, vardir = "vardir", family = "gaussian"), "strictly positive")
 
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
 
@@ -676,7 +676,7 @@ test_that("hb_area prior/spatial branches work", {
 })
 
 test_that("a beta model with vardir and trials warns that trials is ignored", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(11)
   d <- data.frame(x = rnorm(20), n = sample(20:60, 20, replace = TRUE))
   p <- plogis(-1 + 0.5 * d$x)
@@ -703,7 +703,7 @@ neff_area_data <- function(D = 30, seed = 1) {
 }
 
 test_that("hb_area binomial keeps non-integer effective numbers of cases", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- neff_area_data()
   expect_message(
     fit <- hb_area(p_hat ~ x,
@@ -741,7 +741,7 @@ test_that("hb_area binomial keeps non-integer effective numbers of cases", {
 })
 
 test_that("hb_area binomial with integer counts keeps INLA's binomial likelihood", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(4)
   d <- data.frame(area = 1:15, x = rnorm(15), n = 40)
   d$cnt <- stats::rbinom(15, d$n, 0.3)
@@ -786,7 +786,7 @@ test_that("non-integer binomial data need INLA's xbinomial likelihood", {
 })
 
 test_that("hb_area reports the direct estimates on the scale of hb", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(11)
   D <- 40
   x <- rnorm(D)

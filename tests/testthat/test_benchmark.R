@@ -146,6 +146,20 @@ test_that("benchmark print, summary, and autoplot methods work", {
   expect_s3_class(p_plot, "ggplot")
 })
 
+test_that("benchmark_sae() does not use a target without the name of a group", {
+  y <- c(0.2, 0.3, 0.4, 0.5)
+  grp <- c("A", "A", "B", "B")
+  # used for every group
+  expect_error(benchmark_sae(y, target = c(A = 0.3), group = grp), "does not contain group")
+  # one group: the name still has to be that of the group
+  expect_error(benchmark_sae(y, target = c(Z = 0.3), group = rep("A", 4)), "does not contain group")
+  # without groups there is nothing to match a name to
+  expect_equal(mean(benchmark_sae(y, target = c(total = 0.3))$benchmarked), 0.3)
+  # tapply() returns a named array
+  bm <- benchmark_sae(y, target = tapply(y, grp, mean) + 0.1, group = grp)
+  expect_equal(as.vector(tapply(bm$benchmarked, grp, mean)), c(0.35, 0.55))
+})
+
 test_that("benchmark covers all validation, targets, and methods branches", {
   data(mys, package = "fastsae")
   fit_fh <- eblup_fh(y ~ x1, vardir = "vardir", data = mys, print_result = FALSE)
