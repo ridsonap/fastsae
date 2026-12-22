@@ -238,7 +238,7 @@
 #' @param domain_names Optional vector of unique domain names for alignment.
 #'
 #' @return A list with `graph` (symmetric adjacency matrix or inla graph object)
-#'   and `W_mat` (numeric matrix for SLM/Leroux).
+#'   and `W_mat` (numeric matrix for SAR/Leroux).
 #' @noRd
 .convert_spatial_weights <- function(W, n_domains, spatial = "bym2", domain_names = NULL) {
   if (is.null(W)) {
@@ -448,7 +448,7 @@
       phi <- hyper_summary[beta_rows[1], "mean"]
       rho <- phi
     } else if (length(rho_rows) > 0) {
-      # In SAR and SLM, Rho is the spatial autocorrelation, reported by INLA on (0, 1)
+      # In SAR, Rho is the spatial autocorrelation, reported by INLA on (0, 1)
       rho_raw <- hyper_summary[rho_rows[1], "mean"]
       if (!is.null(rho_range)) {
         rho <- rho_range[1] + rho_raw * (rho_range[2] - rho_range[1])
