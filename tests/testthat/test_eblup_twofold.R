@@ -222,7 +222,7 @@ test_that("eblup_twofold REML variance components match pure-R profile REML opti
 })
 
 test_that("eblup_twofold matches Bayesian two-fold hierarchical model via INLA", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(42)
   m <- 20

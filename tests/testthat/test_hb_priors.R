@@ -25,7 +25,7 @@ test_that("the default SD prior is half-normal(sd y) for Gaussian models, half-n
 })
 
 test_that("hb_area(), hb_unit() and hb_twofold() use the scaled prior unless one is given", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   s_y <- sd(mys$y, na.rm = TRUE)
   fit <- hb_area(y ~ x1 + x2 + x3, data = mys, vardir = "vardir", print_result = FALSE)
@@ -53,8 +53,7 @@ test_that("hb_area(), hb_unit() and hb_twofold() use the scaled prior unless one
 })
 
 test_that("Gaussian hb_area() estimates do not depend on the unit of the response", {
-  skip_on_cran()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   d10 <- transform(mys, y = 10 * y, vardir = 100 * vardir)
   f1 <- hb_area(y ~ x1 + x2 + x3, data = mys, vardir = "vardir", print_result = FALSE)
@@ -114,7 +113,7 @@ serial_mclapply <- function(code) {
 
 test_that("the JAX PC prior of the BYM2 phi has the shape of INLA's", {
   skip_if_no_numpyro_backend()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   W <- matrix(0, 12, 12)
   W[cbind(1:11, 2:12)] <- 1
   W <- W + t(W)
@@ -133,7 +132,7 @@ test_that("the JAX PC prior of the BYM2 phi has the shape of INLA's", {
 
 test_that("with the default priors JAX and INLA fit the same model", {
   skip_if_no_numpyro_backend()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   eng <- jax_engine(warmup = 1000, samples = 1000, chains = 4, device = "cpu", seed = 1)
   for (sp in c("none", "bym2")) {
@@ -154,7 +153,7 @@ test_that("with the default priors JAX and INLA fit the same model", {
 })
 
 test_that("a gamma model without vardir warns and has a half-normal(10) precision prior", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(4)
   d <- data.frame(x = rnorm(20))
   d$mu <- exp(0.5 + 0.3 * d$x + rnorm(20, sd = 0.5))
@@ -178,7 +177,7 @@ test_that("a gamma model without vardir warns and has a half-normal(10) precisio
 })
 
 test_that("a Gaussian model without vardir has a half-normal(sd y) residual prior", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   # INLA's default loggamma(1, 5e-5) put the residual SD near 0, so the area means
   # collapsed onto the direct estimates (0-4% coverage, benchmarks/validation/likelihood_priors.R)
@@ -209,7 +208,7 @@ test_that("a Gaussian model without vardir has a half-normal(sd y) residual prio
 
 test_that("JAX and INLA give a beta model without vardir the same precision prior", {
   skip_if_no_numpyro_backend()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(7)
   m <- 30
   d <- data.frame(x = rnorm(m))

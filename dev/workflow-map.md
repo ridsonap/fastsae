@@ -376,7 +376,7 @@ flowchart LR
 | Pasca-estimasi | `test_methods.R`, `test_plot.R`, `test_map_sae.R`, `test_diagnose.R`, `test_step_sae.R`, `test_reliability.R` |
 | Fungsi bantu | `test_utils.R`, `test_input_checks.R`, `test_create_weights.R`, `test_spatial_test.R`, `test_gvf.R`, `test_effective_trials.R`, `test_sim_data.R`, `test_sim_series.R`, `test_coverage_gaps.R` |
 
-Helper: `helper-simulate_safe_sfh.R` (data SFH tanpa rho di batas ruang parameter), `helper-car-weights.R`, `helper-loglik.R`, `helper-mcmc.R`, `helper-measurement-error.R`, `helper-stfh-dense.R`, `helper-mse-matrix.R` (`.mse_matrix()`: matriks MSE padat dari `.mse_operator()`, hanya untuk test).
+Helper: `helper-inla.R` (`skip_if_no_inla()`: test INLA di-skip juga di CRAN, karena beberapa mesin CRAN punya INLA; `skip_if_not_installed("INLA")` hanya untuk beberapa test cepat yang tetap berjalan di sana), `helper-simulate_safe_sfh.R` (data SFH tanpa rho di batas ruang parameter), `helper-car-weights.R`, `helper-loglik.R`, `helper-mcmc.R`, `helper-measurement-error.R`, `helper-stfh-dense.R`, `helper-mse-matrix.R` (`.mse_matrix()`: matriks MSE padat dari `.mse_operator()`, hanya untuk test).
 
 CI: `.github/workflows/R-CMD-check.yaml` (release, devel, oldrel-1, ditambah job JAX yang memasang NumPyro hanya untuk file test yang cocok dengan `engine|mcmc`), `test-coverage.yaml`, `pkgdown.yaml`. Test JAX di file lain di-skip di CI.
 

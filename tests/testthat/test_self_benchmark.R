@@ -2,7 +2,7 @@ library(testthat)
 library(fastsae)
 
 test_that("hb_area self-benchmarking works for Gaussian Fay-Herriot with default direct target", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
 
   data("mys", package = "fastsae")
@@ -40,7 +40,7 @@ test_that("hb_area self-benchmarking works for Gaussian Fay-Herriot with default
 })
 
 test_that("hb_area self-benchmarking works with external fixed target", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
 
   data("mys", package = "fastsae")
@@ -68,7 +68,7 @@ test_that("hb_area self-benchmarking works with external fixed target", {
 })
 
 test_that("hb_area self-benchmarking works with groups (e.g. provinces)", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
 
   data("mys", package = "fastsae")
@@ -95,7 +95,7 @@ test_that("hb_area self-benchmarking works with groups (e.g. provinces)", {
 })
 
 test_that("hb_area self-benchmarking works with spatial BYM2 model", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
 
   data("mys", package = "fastsae")
@@ -407,7 +407,7 @@ test_that("Log-FH self-benchmarking holds exactly on the original scale", {
 })
 
 test_that("hb_area posterior self-benchmarking is exact for every family", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("sn")
   data(sim_area, package = "fastsae")
   set.seed(1)
@@ -438,7 +438,7 @@ test_that("hb_area posterior self-benchmarking is exact for every family", {
 })
 
 test_that("hb_area falls back to WFQ benchmarking when 'sn' is not installed", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(2)
   n <- 20
   d <- data.frame(area = seq_len(n), x1 = rnorm(n), w = runif(n, 1, 5), vardir = runif(n, 0.05, 0.2))

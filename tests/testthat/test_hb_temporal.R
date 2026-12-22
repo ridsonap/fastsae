@@ -2,8 +2,7 @@ library(testthat)
 library(fastsae)
 
 test_that("hb_area matches tipsae::fit_sae on spatio-temporal Beta SAE", {
-  skip_on_cran()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("tipsae")
   skip_if_not_installed("spdep")
 
@@ -70,7 +69,7 @@ test_that("hb_area matches tipsae::fit_sae on spatio-temporal Beta SAE", {
 })
 
 test_that("hb_area works for Gaussian Spatio-Temporal Fay-Herriot on panel data", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   data("mys_panel", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
@@ -123,7 +122,7 @@ test_that("hb_area works for Gaussian Spatio-Temporal Fay-Herriot on panel data"
 })
 
 test_that("hb_area works for Poisson and Binomial Spatio-Temporal models", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(123)
   D <- 15
@@ -187,7 +186,7 @@ test_that("hb_area works for Poisson and Binomial Spatio-Temporal models", {
 })
 
 test_that("hb_area works for Negative Binomial and Gamma Spatio-Temporal models", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(456)
   D <- 12
@@ -242,7 +241,7 @@ test_that("hb_area works for Negative Binomial and Gamma Spatio-Temporal models"
 })
 
 test_that("hb_area temporal input validation and error handling work", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
 
   # 1. Error when temporal != "none" but time is NULL

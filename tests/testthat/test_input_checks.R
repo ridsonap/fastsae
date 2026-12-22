@@ -334,7 +334,7 @@ test_that("an invalid exposure of a sampled area is an error in the HB models", 
 })
 
 test_that("an area without a count needs no exposure", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   unsampled <- which(is.na(sim_area$y_poisson))
   d <- sim_area
   d$exposure[unsampled] <- NA
@@ -370,7 +370,7 @@ test_that("duplicated domain identifiers give a warning", {
     ),
     "duplicated"
   )
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   expect_warning(
     hb_area(y ~ x1, data = d, domain = "dom", vardir = "vardir", print_result = FALSE),
     "duplicated"
@@ -439,7 +439,7 @@ test_that("eblup_twofold uses the bootstrap defaults of the other EBLUP function
 # matches the exact posterior and differs by < 0.1% (means) and < 2% (SDs). Posterior draws used seed 0 (random), so aggregates changed too.
 
 test_that("hb_unit() fits in INLA's classic mode and is reproducible", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   b <- bhf_data()
   fit <- function() {
     hb_unit(CornHec ~ CornPix + SoyBeansPix,
@@ -463,7 +463,7 @@ test_that("hb_unit() fits in INLA's classic mode and is reproducible", {
 
 test_that("posterior draws of the INLA engine use a fixed seed by default", {
   expect_gt(inla_engine()$seed, 0)
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   # Gaussian hb_twofold() aggregates by lincombs and stores no configurations
   fit <- hb_twofold(y ~ x1,
     vardir = "vardir", domain = "area", data = twofold_data(),
@@ -484,7 +484,7 @@ test_that("posterior draws of the INLA engine use a fixed seed by default", {
 # moved posterior means by up to 0.1 against the exact posterior (numerical
 # integration over the two variances); classic matched it.
 test_that("hb_twofold() fits in INLA's classic mode and is reproducible", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   dat <- twofold_data()
   fit <- function(...) {
     hb_twofold(y ~ x1,
@@ -502,7 +502,7 @@ test_that("hb_twofold() fits in INLA's classic mode and is reproducible", {
 })
 
 test_that("missing or negative aggregation weights of hb_twofold() give a warning", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   dat <- twofold_data()
   dat$pop <- 100
   dat$pop[1] <- NA
@@ -521,7 +521,7 @@ test_that("missing or negative aggregation weights of hb_twofold() give a warnin
 # inv_link(x' beta + u_d) over the units: -8% (binomial) and -16% (Poisson) with
 # 78-90% coverage in a simulation. The estimator is kept; the user is told.
 test_that("hb_unit() warns that non-Gaussian domain means are evaluated at mean covariates", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(3)
   D <- 10
   units <- data.frame(dom = rep(seq_len(D), each = 8), x = rnorm(8 * D))
@@ -556,7 +556,7 @@ test_that("hb_unit() warns that non-Gaussian domain means are evaluated at mean 
 # modes matched Stan and classic was much slower (beta, 2000 areas: 32 s
 # against 1.3 s), so they keep INLA's default compact mode.
 test_that("hb_area() fits Gaussian models in INLA's classic mode, other families in compact", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   f <- hb_area(y ~ x1, data = mys, vardir = "vardir", print_result = FALSE)
   expect_identical(f$fit$.args$inla.mode, "classic")
   g <- hb_area(y ~ x1,
@@ -574,7 +574,7 @@ test_that("hb_area() fits Gaussian models in INLA's classic mode, other families
 # A CAR model uses only the pattern W > 0: a dense matrix such as distance-decay
 # weights (all 861 pairs linked) becomes a complete graph.
 test_that("a dense W for a CAR model gives a warning", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   xy <- cbind(sim_area$x_coord, sim_area$y_coord)
   W_dense <- 1 / as.matrix(stats::dist(xy))
   diag(W_dense) <- 0
@@ -618,7 +618,7 @@ st_panel <- function() {
 }
 
 test_that("type IV and type II interactions are identified by Knorr-Held constraints", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   p <- st_panel()
   for (cfg in list(c("type4", "rw1"), c("type4", "rw2"), c("type2", "rw2"))) {
     f <- suppressWarnings(hb_area(y ~ x1,
@@ -671,7 +671,7 @@ test_that("a space-time interaction without a time effect is an error", {
 })
 
 test_that("the Knorr-Held constraints span the null space of the interaction", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   W <- as.matrix(unclass(sim_spatial_weights(9, type = "grid", seed = 1)))
   W[9, ] <- W[, 9] <- 0 # an island
   for (cfg in list(c("type4", "rw1"), c("type4", "rw2"), c("type2", "rw2"))) {
@@ -695,7 +695,7 @@ test_that("the Knorr-Held constraints span the null space of the interaction", {
 # interaction overstated SDs by 6-13% in both modes, and only grid integration
 # matched Stan (<= 0.04 SD); the negative binomial model was off in every mode.
 test_that("hb_area() picks the INLA settings validated against Stan", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_area
   for (sp in c("leroux", "sar")) {
     f <- suppressWarnings(hb_area(y_poisson ~ x1,
@@ -722,7 +722,7 @@ test_that("hb_area() picks the INLA settings validated against Stan", {
 })
 
 test_that("the hyperparameter grid is used only for the three-hyperparameter models validated against Stan", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(42)
   d <- expand.grid(time = 1:2, domain = 1:6)
   d$x <- rnorm(12)
@@ -761,7 +761,7 @@ test_that("the hyperparameter grid is used only for the three-hyperparameter mod
 })
 
 test_that("the negative binomial model of hb_area() warns about its accuracy", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   expect_warning(
     hb_area(y_nbinomial ~ x1,
       data = sim_area, exposure = "exposure", family = "nbinomial",

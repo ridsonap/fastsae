@@ -230,7 +230,7 @@ test_that("hb_unit(engine = 'jax') matches Stan for the same model and priors", 
 test_that("hb_unit(engine = 'jax') agrees with hbsae and INLA", {
   skip_if_no_numpyro_unit()
   skip_if_not_installed("hbsae")
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   fx <- readRDS(test_path("fixtures", "hbunit-stan.rds"))
   d <- fx$data
   s <- d$sample

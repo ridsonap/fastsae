@@ -211,7 +211,7 @@ test_that("hb_twofold(engine = 'jax') rejects INLA settings and keeps the input 
 
 test_that("hb_twofold(engine = 'jax') agrees with INLA", {
   skip_if_no_numpyro_tf()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   dat <- tf_engine_data(m = 20, seed = 2)
   dat$n <- 60
   dat$cnt_b <- stats::rbinom(nrow(dat), dat$n, stats::plogis(-0.5 + 0.5 * dat$x1))

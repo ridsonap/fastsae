@@ -72,7 +72,7 @@ test_that("hb_twofold works for Gaussian two-fold model and matches eblup_twofol
 })
 
 test_that("hb_twofold handles unsampled subareas with synthetic prediction", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(11)
   m <- 8
@@ -103,7 +103,7 @@ test_that("hb_twofold handles unsampled subareas with synthetic prediction", {
 })
 
 test_that("hb_twofold computes area-level aggregates correctly", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(42)
   m <- 5
@@ -134,7 +134,7 @@ test_that("hb_twofold computes area-level aggregates correctly", {
 })
 
 test_that("hb_twofold works with spatial BYM2 structure on area level", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(42)
   m <- 6
@@ -168,7 +168,7 @@ test_that("hb_twofold works with spatial BYM2 structure on area level", {
 })
 
 test_that("hb_twofold works for Binomial and Poisson response models", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(123)
   m <- 6
@@ -233,7 +233,7 @@ test_that("hb_twofold input validation throws informative errors", {
 })
 
 test_that("hb_twofold agrees with eblup_twofold() and works with diagnose()", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(42)
   m <- 8
@@ -269,7 +269,7 @@ test_that("hb_twofold agrees with eblup_twofold() and works with diagnose()", {
 })
 
 test_that("hb_twofold handles besag spatial and subarea = NULL", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
 
@@ -302,7 +302,7 @@ test_that("hb_twofold handles besag spatial and subarea = NULL", {
 })
 
 test_that("hb_twofold supports binomial, poisson, and fallback aggregation", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(42)
   dat_bin <- data.frame(
     area = rep(c("A1", "A2"), each = 3),
@@ -372,7 +372,7 @@ test_that("hb_twofold supports binomial, poisson, and fallback aggregation", {
 })
 
 test_that("hb_twofold handles INLA failure and fallback aggregation", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   dat <- data.frame(
     area = rep(c("A1", "A2"), each = 3),
@@ -416,7 +416,7 @@ test_that("hb_twofold handles INLA failure and fallback aggregation", {
 })
 
 test_that("Gaussian area aggregates are exact linear combinations, without posterior sampling", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(4)
   dat <- do.call(rbind, lapply(1:6, function(d) {
     data.frame(area = d, subarea = paste0(d, "_", 1:3), x = rnorm(3), w = runif(3, 1, 5))
@@ -456,7 +456,7 @@ sim_twofold_counts <- function() {
 }
 
 test_that("binomial and Poisson area aggregates are sampled in R from INLA's configurations", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   dat <- sim_twofold_counts()
   # inla.posterior.sample() ran the inla program once per configuration (~25 s)
   local_mocked_bindings(.inla_draws = function(...) stop("no inla.posterior.sample()"))
@@ -471,7 +471,7 @@ test_that("binomial and Poisson area aggregates are sampled in R from INLA's con
 })
 
 test_that(".inla_predictor_draws() matches inla.posterior.sample()", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   dat <- sim_twofold_counts()
   W <- matrix(0, 12, 12)
   W[cbind(1:11, 2:12)] <- W[cbind(2:12, 1:11)] <- 1
@@ -517,7 +517,7 @@ test_that(".inla_predictor_draws() matches inla.posterior.sample()", {
 })
 
 test_that("hb_twofold binomial takes effective sample sizes (province + district model)", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(21)
   m <- 8
   dat <- do.call(rbind, lapply(seq_len(m), function(d) {

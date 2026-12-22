@@ -469,7 +469,7 @@ test_that("engine = 'jax' passes target_accept to NUTS and reports the interacti
 })
 
 test_that("INLA reports the variance of each Knorr-Held interaction", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("sim_panel", package = "fastsae")
   W <- chain_W(length(unique(sim_panel$area)))
   rows <- c(type1 = "..obs_id..", type2 = "..time_id2..", type3 = "..domain_id2..")
@@ -515,7 +515,7 @@ test_that("the Metal replacement of NUTS' checkpoint index matches NumPyro", {
 
 test_that("engine = 'jax' Fay-Herriot agrees with INLA", {
   skip_if_no_numpyro()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("mys", package = "fastsae")
   fit_jax <- quiet_mcmc(hb_area(y ~ x1 + x2 + x3,
     data = mys, vardir = "vardir",
@@ -596,7 +596,7 @@ test_that("engine = 'jax' samples an AR(1) time effect without divergent transit
   # 1.01 is within Monte Carlo noise of the intercept at ESS ~ 500 (as for temporal = "iid")
   expect_lt(fit$rhat_max, 1.02)
 
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   ref <- suppressWarnings(hb_area(y_gaussian ~ x1 + x2,
     vardir = "vardir", data = sim_panel,
     domain = "area", time = "year", temporal = "ar1",
@@ -647,7 +647,7 @@ test_that("engine = 'jax' gamma model without vardir warns as INLA does", {
 
 test_that("engine = 'jax' gamma model with vardir agrees with INLA", {
   skip_if_no_numpyro()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(11)
   m <- 40
   d <- data.frame(x = rnorm(m))
@@ -677,7 +677,7 @@ sim_nb_vardir <- function(m = 40, seed = 12) {
 }
 
 test_that("a negative binomial model with vardir fixes the size of each area", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_nb_vardir()
   w <- character(0)
   fit <- withCallingHandlers(
@@ -710,7 +710,7 @@ test_that("engine = 'jax' passes vardir of a negative binomial model to the back
 
 test_that("engine = 'jax' negative binomial model with vardir agrees with INLA", {
   skip_if_no_numpyro()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_nb_vardir()
   fj <- quiet_mcmc(hb_area(y ~ x,
     data = d, vardir = "v", exposure = "E", family = "nbinomial",
@@ -728,7 +728,7 @@ test_that("engine = 'jax' negative binomial model with vardir agrees with INLA",
 })
 
 test_that("the INLA negative binomial size gets the half-normal(10) prior of jax_engine()", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_nb_vardir()
   fit <- suppressWarnings(hb_area(y ~ x, data = d, family = "nbinomial", exposure = "E", print_result = FALSE))
   prior <- fit$fit$.args$control.family[[1]]$hyper$theta$prior
@@ -754,7 +754,7 @@ sim_beta_vardir <- function(m = 30, b0 = -2.5) {
 }
 
 test_that("INLA beta model with vardir takes the precision at the model mean (two stages)", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_beta_vardir()
   fit <- hb_area(y ~ x, data = d, vardir = "v", family = "beta", print_result = FALSE)
   obs <- !is.na(d$y)
@@ -803,7 +803,7 @@ test_that("engine = 'jax' WAIC of a beta model with trials takes the precision n
 
 test_that("engine = 'jax' beta model with vardir agrees with INLA", {
   skip_if_no_numpyro()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_beta_vardir()
   fj <- quiet_mcmc(hb_area(y ~ x,
     data = d, vardir = "v", family = "beta",
@@ -819,7 +819,7 @@ test_that("engine = 'jax' beta model with vardir agrees with INLA", {
 
 test_that("engine = 'jax' measurement error models agree with INLA", {
   skip_if_no_numpyro()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- sim_me_df(D = 40, n_unsampled = 4)
   eng <- jax_engine(warmup = 500, samples = 500, chains = 2, device = "cpu", progress = FALSE)
   for (model in c("structural", "functional")) {
@@ -1049,7 +1049,7 @@ test_that("fixed_sd reaches the backend as site names, unused names are dropped 
 
 test_that("engine = 'jax' with a fixed area SD reports it and agrees with INLA", {
   skip_if_no_numpyro()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(11)
   D <- 60
   x <- rnorm(D)

@@ -52,7 +52,7 @@ test_that("effective_trials handles missing areas and checks its input", {
 })
 
 test_that("effective_trials output feeds hb_area", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   set.seed(4)
   d <- data.frame(area = 1:30, prov = rep(1:5, each = 6), n = rpois(30, 60), x = rnorm(30))
   d$y <- rbinom(30, d$n, plogis(-2.5 + 0.4 * d$x)) / d$n
