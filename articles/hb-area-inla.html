@@ -590,7 +590,7 @@ and known sampling variances <code>vars</code>:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variance Components:</span></span>
 <span><span class="co">#&gt; sigma2_u: 0.074071 </span></span>
-<span><span class="co">#&gt; sigma2_t (temporal): 0.008529 </span></span>
+<span><span class="co">#&gt; sigma2_t (temporal): 0.008528 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
 <span><span class="co">#&gt;                    beta   std.error      zvalue      pvalue    ci_lower</span></span>
@@ -601,24 +601,24 @@ and known sampling variances <code>vars</code>:</p>
 <span><span class="co">#&gt; x             0.5465</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Hyperparameters:</span></span>
-<span><span class="co">#&gt;                                  mean       sd 0.025quant  0.5quant 0.975quant</span></span>
-<span><span class="co">#&gt; Precision for ..domain_id..  15.25277  5.50867   7.224505  14.33827   28.60678</span></span>
-<span><span class="co">#&gt; Precision for ..time_id..   136.59527 57.25699  60.484836 125.04457  281.20962</span></span>
-<span><span class="co">#&gt;                                  mode</span></span>
-<span><span class="co">#&gt; Precision for ..domain_id..  12.67082</span></span>
-<span><span class="co">#&gt; Precision for ..time_id..   104.92189</span></span>
+<span><span class="co">#&gt;                                  mean        sd 0.025quant  0.5quant 0.975quant</span></span>
+<span><span class="co">#&gt; Precision for ..domain_id..  15.25276  5.508668   7.224532  14.33826    28.6068</span></span>
+<span><span class="co">#&gt; Precision for ..time_id..   136.59752 57.258705  60.485630 125.04625   281.2168</span></span>
+<span><span class="co">#&gt;                                 mode</span></span>
+<span><span class="co">#&gt; Precision for ..domain_id..  12.6708</span></span>
+<span><span class="co">#&gt; Precision for ..time_id..   104.9227</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Goodness of Fit:</span></span>
 <span><span class="co">#&gt;                                                   DIC </span></span>
-<span><span class="co">#&gt;                                            -971.94528 </span></span>
+<span><span class="co">#&gt;                                            -971.94545 </span></span>
 <span><span class="co">#&gt;                                                    pD </span></span>
-<span><span class="co">#&gt;                                              60.69158 </span></span>
+<span><span class="co">#&gt;                                              60.69145 </span></span>
 <span><span class="co">#&gt;                                                  WAIC </span></span>
-<span><span class="co">#&gt;                                            -979.78133 </span></span>
+<span><span class="co">#&gt;                                            -979.78140 </span></span>
 <span><span class="co">#&gt;                                                 pWAIC </span></span>
-<span><span class="co">#&gt;                                              42.46187 </span></span>
+<span><span class="co">#&gt;                                              42.46185 </span></span>
 <span><span class="co">#&gt; Marginal_LogLik.log marginal-likelihood (integration) </span></span>
-<span><span class="co">#&gt;                                             432.98608 </span></span>
+<span><span class="co">#&gt;                                             432.98609 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; HB Summary Statistics:</span></span>
 <span><span class="co">#&gt;        hb           linear_pred           sd                mse           </span></span>
@@ -643,20 +643,20 @@ and known sampling variances <code>vars</code>:</p>
 standard errors, and 95% Credible Intervals:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_beta_st</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"time"</span>, <span class="st">"y"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"rse"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                domain time      y         hb          sd       rse   ci_lower</span></span>
-<span><span class="co">#&gt; 1 CASALECCHIO DI RENO 2014 0.0404 0.05102823 0.005596857 10.968158 0.04062428</span></span>
-<span><span class="co">#&gt; 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182495 0.006281354  7.676575 0.07003561</span></span>
-<span><span class="co">#&gt; 3               IMOLA 2014 0.1033 0.09310382 0.010890474 11.697129 0.07366716</span></span>
-<span><span class="co">#&gt; 4         PIANURA EST 2014 0.0633 0.06365559 0.006408113 10.066850 0.05185444</span></span>
-<span><span class="co">#&gt; 5       PIANURA OVEST 2014 0.0625 0.06937249 0.007927321 11.427184 0.05493781</span></span>
-<span><span class="co">#&gt; 6      PORRETTA TERME 2014 0.1276 0.09446586 0.014070648 14.894955 0.06968690</span></span>
+<span><span class="co">#&gt;                domain time      y         hb          sd      rse   ci_lower</span></span>
+<span><span class="co">#&gt; 1 CASALECCHIO DI RENO 2014 0.0404 0.05102816 0.005596839 10.96814 0.04062424</span></span>
+<span><span class="co">#&gt; 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182496 0.006281326  7.67654 0.07003566</span></span>
+<span><span class="co">#&gt; 3               IMOLA 2014 0.1033 0.09310371 0.010890497 11.69717 0.07366704</span></span>
+<span><span class="co">#&gt; 4         PIANURA EST 2014 0.0633 0.06365558 0.006408103 10.06684 0.05185444</span></span>
+<span><span class="co">#&gt; 5       PIANURA OVEST 2014 0.0625 0.06937248 0.007927321 11.42718 0.05493779</span></span>
+<span><span class="co">#&gt; 6      PORRETTA TERME 2014 0.1276 0.09446608 0.014070605 14.89488 0.06968718</span></span>
 <span><span class="co">#&gt;     ci_upper</span></span>
-<span><span class="co">#&gt; 1 0.06256395</span></span>
-<span><span class="co">#&gt; 2 0.09467501</span></span>
-<span><span class="co">#&gt; 3 0.11635701</span></span>
-<span><span class="co">#&gt; 4 0.07700999</span></span>
-<span><span class="co">#&gt; 5 0.08602893</span></span>
-<span><span class="co">#&gt; 6 0.12479143</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 0.06256384</span></span>
+<span><span class="co">#&gt; 2 0.09467495</span></span>
+<span><span class="co">#&gt; 3 0.11635697</span></span>
+<span><span class="co">#&gt; 4 0.07700995</span></span>
+<span><span class="co">#&gt; 5 0.08602892</span></span>
+<span><span class="co">#&gt; 6 0.12479157</span></span></code></pre></div>
 <hr>
 </div>
 </div>
@@ -1100,20 +1100,20 @@ distributions with population offsets:</p>
 <span><span class="co">#&gt; Coefficients:</span></span>
 <span><span class="co">#&gt;                    beta   std.error      zvalue      pvalue    ci_lower</span></span>
 <span><span class="co">#&gt; (Intercept)  1.4161e-01  1.3846e-01  1.0228e+00  3.0643e-01 -1.3129e-01</span></span>
-<span><span class="co">#&gt; x1           3.8646e-01  5.0100e-02  7.7137e+00  1.2220e-14  2.8774e-01</span></span>
-<span><span class="co">#&gt; x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0478e-19 -3.6547e-01</span></span>
+<span><span class="co">#&gt; x1           3.8646e-01  5.0100e-02  7.7137e+00  1.2219e-14  2.8774e-01</span></span>
+<span><span class="co">#&gt; x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0475e-19 -3.6547e-01</span></span>
 <span><span class="co">#&gt;             ci_upper</span></span>
 <span><span class="co">#&gt; (Intercept)   0.4149</span></span>
 <span><span class="co">#&gt; x1            0.4853</span></span>
 <span><span class="co">#&gt; x2           -0.2327</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Hyperparameters:</span></span>
-<span><span class="co">#&gt;                                   mean        sd 0.025quant   0.5quant</span></span>
-<span><span class="co">#&gt; Precision for ..domain_id.. 15.6290049 4.4994511 8.48861074 15.0603945</span></span>
-<span><span class="co">#&gt; Phi for ..domain_id..        0.1595271 0.1562784 0.00721931  0.1055157</span></span>
-<span><span class="co">#&gt;                             0.975quant        mode</span></span>
-<span><span class="co">#&gt; Precision for ..domain_id..  26.045098 14.01275785</span></span>
-<span><span class="co">#&gt; Phi for ..domain_id..         0.593438  0.01699631</span></span>
+<span><span class="co">#&gt;                                   mean        sd  0.025quant  0.5quant</span></span>
+<span><span class="co">#&gt; Precision for ..domain_id.. 15.6289990 4.4994435 8.488602074 15.060394</span></span>
+<span><span class="co">#&gt; Phi for ..domain_id..        0.1595268 0.1562788 0.007219099  0.105515</span></span>
+<span><span class="co">#&gt;                             0.975quant       mode</span></span>
+<span><span class="co">#&gt; Precision for ..domain_id.. 26.0450599 14.0127710</span></span>
+<span><span class="co">#&gt; Phi for ..domain_id..        0.5934391  0.0169956</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Goodness of Fit:</span></span>
 <span><span class="co">#&gt;                                                   DIC </span></span>
@@ -1134,7 +1134,7 @@ distributions with population offsets:</p>
 <span><span class="co">#&gt;  Median :1.3850   Median : 0.3240   Median :0.07685   Median :0.0059062  </span></span>
 <span><span class="co">#&gt;  Mean   :1.5294   Mean   : 0.2381   Mean   :0.16304   Mean   :0.0690515  </span></span>
 <span><span class="co">#&gt;  3rd Qu.:2.3016   3rd Qu.: 0.8023   3rd Qu.:0.12189   3rd Qu.:0.0148681  </span></span>
-<span><span class="co">#&gt;  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76548   Max.   :0.5859672  </span></span>
+<span><span class="co">#&gt;  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76548   Max.   :0.5859667  </span></span>
 <span><span class="co">#&gt;       rse        </span></span>
 <span><span class="co">#&gt;  Min.   : 2.791  </span></span>
 <span><span class="co">#&gt;  1st Qu.: 5.164  </span></span>
@@ -1186,15 +1186,15 @@ a value without error.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;                 beta  ci_lower  ci_upper</span></span>
 <span><span class="co">#&gt; naive      0.5855003 0.4338812 0.7374280</span></span>
-<span><span class="co">#&gt; structural 0.7276514 0.5812959 0.8781631</span></span>
+<span><span class="co">#&gt; structural 0.7276677 0.5812999 0.8782358</span></span>
 <span></span>
 <span><span class="co"># Mean posterior SD of the areas by the error variance of their covariate</span></span>
 <span><span class="va">sds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>var_x1 <span class="op">=</span> <span class="va">d_me</span><span class="op">$</span><span class="va">var_x1</span>, naive <span class="op">=</span> <span class="va">fit_naive</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">sd</span>, structural <span class="op">=</span> <span class="va">fit_me</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">sd</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">naive</span>, <span class="va">structural</span><span class="op">)</span> <span class="op">~</span> <span class="va">var_x1</span>, data <span class="op">=</span> <span class="va">sds</span>, FUN <span class="op">=</span> <span class="va">mean</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   var_x1     naive structural</span></span>
-<span><span class="co">#&gt; 1   0.05 0.8049359  0.6125172</span></span>
-<span><span class="co">#&gt; 2   0.50 0.7694049  0.6626636</span></span>
-<span><span class="co">#&gt; 3   4.00 0.7674870  0.7991390</span></span></code></pre></div>
+<span><span class="co">#&gt; 1   0.05 0.8049361  0.6125256</span></span>
+<span><span class="co">#&gt; 2   0.50 0.7694051  0.6626716</span></span>
+<span><span class="co">#&gt; 3   4.00 0.7674870  0.7991460</span></span></code></pre></div>
 <p>The naive interval for the coefficient misses its true value, and the
 naive model gives areas with precise and with noisy covariates about the
 same posterior SD. The measurement error model narrows the intervals of
@@ -1247,12 +1247,12 @@ provinces):</p>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_bin</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"y"</span>, <span class="st">"hb"</span>, <span class="st">"rse"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain          y        hb      rse</span></span>
-<span><span class="co">#&gt; 1      1 0.10000000 0.1558294 17.72926</span></span>
-<span><span class="co">#&gt; 2      2 0.25000000 0.2143827 15.79271</span></span>
-<span><span class="co">#&gt; 3      3 0.08163265 0.1476851 18.77086</span></span>
-<span><span class="co">#&gt; 4      4 0.28888889 0.2883855 14.85353</span></span>
-<span><span class="co">#&gt; 5      5 0.22500000 0.2165179 15.70403</span></span>
-<span><span class="co">#&gt; 6      6 0.08571429 0.1511860 18.99074</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      1 0.10000000 0.1558294 17.72929</span></span>
+<span><span class="co">#&gt; 2      2 0.25000000 0.2143827 15.79274</span></span>
+<span><span class="co">#&gt; 3      3 0.08163265 0.1476851 18.77089</span></span>
+<span><span class="co">#&gt; 4      4 0.28888889 0.2883855 14.85354</span></span>
+<span><span class="co">#&gt; 5      5 0.22500000 0.2165179 15.70405</span></span>
+<span><span class="co">#&gt; 6      6 0.08571429 0.1511860 18.99078</span></span></code></pre></div>
 <p>For a rare indicator, estimates near 0 have a large RSE even when
 their absolute error is small, and a class with its probability can be
 published instead. <code><a href="../reference/add_reliability_flags.html">add_reliability_flags()</a></code> gives the class
@@ -1263,12 +1263,12 @@ of each estimate and the probability that the true value lies in it
 <code class="sourceCode R"><span><span class="va">flags</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_reliability_flags.html">add_reliability_flags</a></span><span class="op">(</span><span class="va">fit_bin</span>, classes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">flags</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"hb"</span>, <span class="st">"rse"</span>, <span class="st">"est_class"</span>, <span class="st">"p_class"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain        hb      rse  est_class   p_class</span></span>
-<span><span class="co">#&gt; 1      1 0.1558294 17.72926 0.1 - &lt;0.2 0.9234168</span></span>
-<span><span class="co">#&gt; 2      2 0.2143827 15.79271 0.2 - &lt;0.3 0.6587894</span></span>
-<span><span class="co">#&gt; 3      3 0.1476851 18.77086 0.1 - &lt;0.2 0.9277251</span></span>
-<span><span class="co">#&gt; 4      4 0.2883855 14.85353 0.2 - &lt;0.3 0.5873207</span></span>
-<span><span class="co">#&gt; 5      5 0.2165179 15.70403 0.2 - &lt;0.3 0.6794024</span></span>
-<span><span class="co">#&gt; 6      6 0.1511860 18.99074 0.1 - &lt;0.2 0.9181388</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      1 0.1558294 17.72929 0.1 - &lt;0.2 0.9234165</span></span>
+<span><span class="co">#&gt; 2      2 0.2143827 15.79274 0.2 - &lt;0.3 0.6587893</span></span>
+<span><span class="co">#&gt; 3      3 0.1476851 18.77089 0.1 - &lt;0.2 0.9277247</span></span>
+<span><span class="co">#&gt; 4      4 0.2883855 14.85354 0.2 - &lt;0.3 0.5873205</span></span>
+<span><span class="co">#&gt; 5      5 0.2165179 15.70405 0.2 - &lt;0.3 0.6794021</span></span>
+<span><span class="co">#&gt; 6      6 0.1511860 18.99078 0.1 - &lt;0.2 0.9181384</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">

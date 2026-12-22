@@ -47,6 +47,15 @@ create_weights(
 
   - `"rook"`: Rook contiguity (sharing a common linear boundary edge).
 
+  - For `sf` polygons, both are computed by
+    [`spdep::poly2nb()`](https://r-spatial.github.io/spdep/reference/poly2nb.html)
+    (boundary points within its snapping distance), so that boundaries
+    that overlap slightly, as digitised boundaries often do, still
+    count. Without spdep, queen contiguity uses
+    [`sf::st_intersects()`](https://r-spatial.github.io/sf/reference/geos_binary_pred.html)
+    and rook contiguity a shared line in
+    [`sf::st_relate()`](https://r-spatial.github.io/sf/reference/st_relate.html).
+
   - `"knn"`: \\k\\-nearest neighbors based on centroid/point distances.
 
   - `"distance"`: Distance band where domains within `d_max` are

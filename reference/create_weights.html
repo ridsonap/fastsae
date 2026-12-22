@@ -133,6 +133,10 @@ the pattern <code>W &gt; 0</code>.</p>
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>Character string specifying the spatial weight method:</p><ul><li><p><code>"queen"</code>: Queen contiguity (sharing at least one vertex or boundary edge).</p></li>
 <li><p><code>"rook"</code>: Rook contiguity (sharing a common linear boundary edge).</p></li>
+<li><p>For <code>sf</code> polygons, both are computed by <code><a href="https://r-spatial.github.io/spdep/reference/poly2nb.html" class="external-link">spdep::poly2nb()</a></code> (boundary
+    points within its snapping distance), so that boundaries that overlap slightly, as
+    digitised boundaries often do, still count. Without <span class="pkg">spdep</span>, queen contiguity uses
+    <code><a href="https://r-spatial.github.io/sf/reference/geos_binary_pred.html" class="external-link">sf::st_intersects()</a></code> and rook contiguity a shared line in <code><a href="https://r-spatial.github.io/sf/reference/st_relate.html" class="external-link">sf::st_relate()</a></code>.</p></li>
 <li><p><code>"knn"</code>: \(k\)-nearest neighbors based on centroid/point distances.</p></li>
 <li><p><code>"distance"</code>: Distance band where domains within <code>d_max</code> are neighbors.</p></li>
 </ul></dd>

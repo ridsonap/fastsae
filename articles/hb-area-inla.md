@@ -312,7 +312,7 @@ summary(fit_beta_st)
 #> 
 #> Variance Components:
 #> sigma2_u: 0.074071 
-#> sigma2_t (temporal): 0.008529 
+#> sigma2_t (temporal): 0.008528 
 #> 
 #> Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
@@ -323,24 +323,24 @@ summary(fit_beta_st)
 #> x             0.5465
 #> 
 #> Hyperparameters:
-#>                                  mean       sd 0.025quant  0.5quant 0.975quant
-#> Precision for ..domain_id..  15.25277  5.50867   7.224505  14.33827   28.60678
-#> Precision for ..time_id..   136.59527 57.25699  60.484836 125.04457  281.20962
-#>                                  mode
-#> Precision for ..domain_id..  12.67082
-#> Precision for ..time_id..   104.92189
+#>                                  mean        sd 0.025quant  0.5quant 0.975quant
+#> Precision for ..domain_id..  15.25276  5.508668   7.224532  14.33826    28.6068
+#> Precision for ..time_id..   136.59752 57.258705  60.485630 125.04625   281.2168
+#>                                 mode
+#> Precision for ..domain_id..  12.6708
+#> Precision for ..time_id..   104.9227
 #> 
 #> Goodness of Fit:
 #>                                                   DIC 
-#>                                            -971.94528 
+#>                                            -971.94545 
 #>                                                    pD 
-#>                                              60.69158 
+#>                                              60.69145 
 #>                                                  WAIC 
-#>                                            -979.78133 
+#>                                            -979.78140 
 #>                                                 pWAIC 
-#>                                              42.46187 
+#>                                              42.46185 
 #> Marginal_LogLik.log marginal-likelihood (integration) 
-#>                                             432.98608 
+#>                                             432.98609 
 #> 
 #> HB Summary Statistics:
 #>        hb           linear_pred           sd                mse           
@@ -367,20 +367,20 @@ standard errors, and 95% Credible Intervals:
 ``` r
 
 head(fit_beta_st$df_hb[, c("domain", "time", "y", "hb", "sd", "rse", "ci_lower", "ci_upper")])
-#>                domain time      y         hb          sd       rse   ci_lower
-#> 1 CASALECCHIO DI RENO 2014 0.0404 0.05102823 0.005596857 10.968158 0.04062428
-#> 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182495 0.006281354  7.676575 0.07003561
-#> 3               IMOLA 2014 0.1033 0.09310382 0.010890474 11.697129 0.07366716
-#> 4         PIANURA EST 2014 0.0633 0.06365559 0.006408113 10.066850 0.05185444
-#> 5       PIANURA OVEST 2014 0.0625 0.06937249 0.007927321 11.427184 0.05493781
-#> 6      PORRETTA TERME 2014 0.1276 0.09446586 0.014070648 14.894955 0.06968690
+#>                domain time      y         hb          sd      rse   ci_lower
+#> 1 CASALECCHIO DI RENO 2014 0.0404 0.05102816 0.005596839 10.96814 0.04062424
+#> 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182496 0.006281326  7.67654 0.07003566
+#> 3               IMOLA 2014 0.1033 0.09310371 0.010890497 11.69717 0.07366704
+#> 4         PIANURA EST 2014 0.0633 0.06365558 0.006408103 10.06684 0.05185444
+#> 5       PIANURA OVEST 2014 0.0625 0.06937248 0.007927321 11.42718 0.05493779
+#> 6      PORRETTA TERME 2014 0.1276 0.09446608 0.014070605 14.89488 0.06968718
 #>     ci_upper
-#> 1 0.06256395
-#> 2 0.09467501
-#> 3 0.11635701
-#> 4 0.07700999
-#> 5 0.08602893
-#> 6 0.12479143
+#> 1 0.06256384
+#> 2 0.09467495
+#> 3 0.11635697
+#> 4 0.07700995
+#> 5 0.08602892
+#> 6 0.12479157
 ```
 
 ------------------------------------------------------------------------
@@ -495,20 +495,20 @@ summary(fit_pois)
 #> Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
 #> (Intercept)  1.4161e-01  1.3846e-01  1.0228e+00  3.0643e-01 -1.3129e-01
-#> x1           3.8646e-01  5.0100e-02  7.7137e+00  1.2220e-14  2.8774e-01
-#> x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0478e-19 -3.6547e-01
+#> x1           3.8646e-01  5.0100e-02  7.7137e+00  1.2219e-14  2.8774e-01
+#> x2          -2.9875e-01  3.3665e-02 -8.8741e+00  7.0475e-19 -3.6547e-01
 #>             ci_upper
 #> (Intercept)   0.4149
 #> x1            0.4853
 #> x2           -0.2327
 #> 
 #> Hyperparameters:
-#>                                   mean        sd 0.025quant   0.5quant
-#> Precision for ..domain_id.. 15.6290049 4.4994511 8.48861074 15.0603945
-#> Phi for ..domain_id..        0.1595271 0.1562784 0.00721931  0.1055157
-#>                             0.975quant        mode
-#> Precision for ..domain_id..  26.045098 14.01275785
-#> Phi for ..domain_id..         0.593438  0.01699631
+#>                                   mean        sd  0.025quant  0.5quant
+#> Precision for ..domain_id.. 15.6289990 4.4994435 8.488602074 15.060394
+#> Phi for ..domain_id..        0.1595268 0.1562788 0.007219099  0.105515
+#>                             0.975quant       mode
+#> Precision for ..domain_id.. 26.0450599 14.0127710
+#> Phi for ..domain_id..        0.5934391  0.0169956
 #> 
 #> Goodness of Fit:
 #>                                                   DIC 
@@ -529,7 +529,7 @@ summary(fit_pois)
 #>  Median :1.3850   Median : 0.3240   Median :0.07685   Median :0.0059062  
 #>  Mean   :1.5294   Mean   : 0.2381   Mean   :0.16304   Mean   :0.0690515  
 #>  3rd Qu.:2.3016   3rd Qu.: 0.8023   3rd Qu.:0.12189   3rd Qu.:0.0148681  
-#>  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76548   Max.   :0.5859672  
+#>  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76548   Max.   :0.5859667  
 #>       rse        
 #>  Min.   : 2.791  
 #>  1st Qu.: 5.164  
@@ -583,15 +583,15 @@ rbind(
 )
 #>                 beta  ci_lower  ci_upper
 #> naive      0.5855003 0.4338812 0.7374280
-#> structural 0.7276514 0.5812959 0.8781631
+#> structural 0.7276677 0.5812999 0.8782358
 
 # Mean posterior SD of the areas by the error variance of their covariate
 sds <- data.frame(var_x1 = d_me$var_x1, naive = fit_naive$df_hb$sd, structural = fit_me$df_hb$sd)
 aggregate(cbind(naive, structural) ~ var_x1, data = sds, FUN = mean)
 #>   var_x1     naive structural
-#> 1   0.05 0.8049359  0.6125172
-#> 2   0.50 0.7694049  0.6626636
-#> 3   4.00 0.7674870  0.7991390
+#> 1   0.05 0.8049361  0.6125256
+#> 2   0.50 0.7694051  0.6626716
+#> 3   4.00 0.7674870  0.7991460
 ```
 
 The naive interval for the coefficient misses its true value, and the
@@ -648,12 +648,12 @@ fit_bin <- hb_area(p_dir ~ x,
 )
 head(fit_bin$df_hb[, c("domain", "y", "hb", "rse")])
 #>   domain          y        hb      rse
-#> 1      1 0.10000000 0.1558294 17.72926
-#> 2      2 0.25000000 0.2143827 15.79271
-#> 3      3 0.08163265 0.1476851 18.77086
-#> 4      4 0.28888889 0.2883855 14.85353
-#> 5      5 0.22500000 0.2165179 15.70403
-#> 6      6 0.08571429 0.1511860 18.99074
+#> 1      1 0.10000000 0.1558294 17.72929
+#> 2      2 0.25000000 0.2143827 15.79274
+#> 3      3 0.08163265 0.1476851 18.77089
+#> 4      4 0.28888889 0.2883855 14.85354
+#> 5      5 0.22500000 0.2165179 15.70405
+#> 6      6 0.08571429 0.1511860 18.99078
 ```
 
 For a rare indicator, estimates near 0 have a large RSE even when their
@@ -669,12 +669,12 @@ in `draws`); here with classes of width 0.1:
 flags <- add_reliability_flags(fit_bin, classes = c(0.1, 0.2, 0.3))
 head(flags[, c("domain", "hb", "rse", "est_class", "p_class")])
 #>   domain        hb      rse  est_class   p_class
-#> 1      1 0.1558294 17.72926 0.1 - <0.2 0.9234168
-#> 2      2 0.2143827 15.79271 0.2 - <0.3 0.6587894
-#> 3      3 0.1476851 18.77086 0.1 - <0.2 0.9277251
-#> 4      4 0.2883855 14.85353 0.2 - <0.3 0.5873207
-#> 5      5 0.2165179 15.70403 0.2 - <0.3 0.6794024
-#> 6      6 0.1511860 18.99074 0.1 - <0.2 0.9181388
+#> 1      1 0.1558294 17.72929 0.1 - <0.2 0.9234165
+#> 2      2 0.2143827 15.79274 0.2 - <0.3 0.6587893
+#> 3      3 0.1476851 18.77089 0.1 - <0.2 0.9277247
+#> 4      4 0.2883855 14.85354 0.2 - <0.3 0.5873205
+#> 5      5 0.2165179 15.70405 0.2 - <0.3 0.6794021
+#> 6      6 0.1511860 18.99078 0.1 - <0.2 0.9181384
 ```
 
 ------------------------------------------------------------------------
