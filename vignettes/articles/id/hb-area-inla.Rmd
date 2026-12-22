@@ -9,8 +9,11 @@ knitr::opts_chunk$set(
   comment = "#>",
   fig.width = 7,
   fig.height = 5,
-  # INLA tidak ada di CRAN: tanpa INLA, kode hanya ditampilkan dan tidak dijalankan
-  eval = requireNamespace("INLA", quietly = TRUE)
+  # INLA tidak ada di CRAN, dan studi kasusnya memerlukan tipsae dan spdep: tanpa ketiganya,
+  # kode hanya ditampilkan dan tidak dijalankan
+  eval = requireNamespace("INLA", quietly = TRUE) &&
+    requireNamespace("tipsae", quietly = TRUE) &&
+    requireNamespace("spdep", quietly = TRUE)
 )
 ```
 

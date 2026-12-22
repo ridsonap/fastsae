@@ -13,8 +13,11 @@ knitr::opts_chunk$set(
   comment = "#>",
   fig.width = 7,
   fig.height = 5,
-  # INLA is not on CRAN: the code is shown but not run without it
-  eval = requireNamespace("INLA", quietly = TRUE)
+  # INLA is not on CRAN, and the case study needs tipsae and spdep: without them the code is
+  # shown but not run
+  eval = requireNamespace("INLA", quietly = TRUE) &&
+    requireNamespace("tipsae", quietly = TRUE) &&
+    requireNamespace("spdep", quietly = TRUE)
 )
 ```
 
