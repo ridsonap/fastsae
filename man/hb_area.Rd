@@ -180,7 +180,8 @@ mean level: over a few periods the level of an AR(1) effect otherwise trades off
 the intercept and NUTS diverges. INLA fits \code{"ar1"} without this constraint, so the
 intercepts of the two engines differ by the mean of the time effects.}
 
-\item{st_interaction}{Character string specifying the spatio-temporal structure:
+\item{st_interaction}{Character string specifying the spatio-temporal structure. All but
+\code{"none"} need a time effect (\code{temporal} and \code{time}):
 \itemize{
   \item \code{"none"}: Additive main spatial and temporal effects (default).
   \item \code{"domain-specific"}: Domain-specific temporal random walk / AR(1) dynamics with
@@ -229,7 +230,8 @@ per area (for \code{family = "binomial"}, \code{"zib"}, \code{"beta"} or \code{"
 sample sizes (sample size divided by the design effect) need not be whole numbers.}
 
 \item{exposure}{Vector, column name, or formula specifying expected counts or population
-exposure offsets (for \code{family = "poisson"} or \code{"nbinomial"}).}
+exposure offsets (for \code{family = "poisson"} or \code{"nbinomial"}). They must be finite
+and positive for every area with a count; areas without one may have \code{NA}.}
 
 \item{households}{Vector, column name, or formula specifying the number of sampled
 households (clusters) of each area, for \code{family = "extbeta"} only (required there):
@@ -266,7 +268,10 @@ estimates is made to match the direct survey aggregate or \code{benchmark_target
 benchmarking weights in \code{data} (e.g. population sizes or shares). Defaults to equal weights.}
 
 \item{benchmark_target}{Optional numeric scalar or named vector specifying fixed aggregate
-benchmark target(s). If \code{NULL} (default), calibrates to the weighted aggregate of the direct estimates.}
+benchmark target(s). If \code{NULL} (default), calibrates to the weighted aggregate of the direct estimates.
+With \code{benchmark_group}, names are matched to the groups, and every group with sampled
+areas needs a target; without names, one value applies to every group and several follow
+the order in which the groups appear in \code{data}.}
 
 \item{benchmark_group}{Optional vector, column name, or one-sided formula referencing the
 grouping / stratum column in \code{data} (e.g. province) for group-specific self-benchmarking.}
@@ -387,17 +392,18 @@ By default both engines use the same priors (see \code{prior_prec} of
 \code{\link{inla_engine}()} and \code{priors} of \code{\link{jax_engine}()}), so their estimates
 differ only by the INLA approximation and the Monte Carlo error.
 
-With the \code{"inla"} engine, Gaussian models and the Leroux and SLM effects of any family are
+With the \code{"inla"} engine, Gaussian models and the Leroux and SAR effects of any family are
 fitted in INLA's \code{"classic"} mode (Rue, Martino and Chopin, 2009); the other models use
 INLA's default \code{"compact"} mode (van Niekerk et al., 2023), which leaves the linear
 predictors out of the latent field and is designed for data-rich models. Gaussian models with
 a \code{"type1"} to \code{"type4"} interaction and three hyperparameters (a Besag or iid area
 effect and a random walk or iid in time) also use a grid over the hyperparameters
-(\code{int.strategy = "grid"}); with \code{temporal = "ar1"} or a BYM, BYM2, Leroux or SLM area
+(\code{int.strategy = "grid"}); with \code{temporal = "ar1"} or a BYM, BYM2, Leroux or SAR area
 effect the grid grows exponentially (13 minutes for 12 areas with AR(1)) and was not validated,
 so INLA's default integration is kept. These choices rest on comparisons with long Stan runs with the
 same model and priors (Gaussian, binomial, Poisson, beta, gamma and negative binomial; iid,
-Besag, BYM2, Leroux and SLM effects; RW1 in time and the four Knorr-Held interactions):
+Besag, BYM2 and Leroux effects, and a spatial lag model, which uses the INLA latent model of
+\code{"sar"}; RW1 in time and the four Knorr-Held interactions):
 \itemize{
   \item Gaussian: compact overstated the posterior SDs by up to 18\% when the area variance was
     small relative to \code{vardir}; classic matched Stan (means within 0.07 posterior SD, SDs
@@ -407,7 +413,7 @@ Besag, BYM2, Leroux and SLM effects; RW1 in time and the four Knorr-Held interac
   \item Binomial, Poisson, beta and gamma with iid, Besag or BYM2 effects or an interaction:
     compact matched Stan (means within 0.16 SD, SDs within 0.95-1.08 times), and classic was
     much slower for many areas (beta, 2000 areas: 32 s against 1.3 s).
-  \item Leroux and SLM: compact moved the Poisson posterior means by 0.12-0.15 SD; classic was
+  \item Leroux and spatial lag: compact moved the Poisson posterior means by 0.12-0.15 SD; classic was
     within 0.03 SD.
   \item Negative binomial: with one count per area the overdispersion and the area effect are
     only weakly identified, and both modes were off (means up to 0.64 SD); the model gives a

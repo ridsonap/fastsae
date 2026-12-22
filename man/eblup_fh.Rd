@@ -67,7 +67,10 @@ MSE scaled by the squared group ratio; the unbenchmarked estimate is kept in
 benchmarking weights in \code{data} (e.g. population sizes or shares). Defaults to equal weights.}
 
 \item{benchmark_target}{Optional numeric scalar or named vector specifying fixed aggregate
-benchmark target(s). If \code{NULL} (default), calibrates to the weighted aggregate of the direct estimates.}
+benchmark target(s). If \code{NULL} (default), calibrates to the weighted aggregate of the direct estimates.
+With \code{benchmark_group}, names are matched to the groups, and every group with sampled
+areas needs a target; without names, one value applies to every group and several follow
+the order in which the groups appear in \code{data}.}
 
 \item{benchmark_group}{Optional vector, column name, or one-sided formula referencing the
 grouping / stratum column in \code{data} (e.g. province) for group-specific self-benchmarking.}

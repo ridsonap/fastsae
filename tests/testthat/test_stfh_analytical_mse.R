@@ -1,9 +1,7 @@
 library(fastsae)
 
 test_that("eblup_stfh computes fast analytical MSE", {
-  library(dplyr)
-  mys_panel_nona <- mys_panel |>
-    filter(!is.na(y) & year >= 2024)
+  mys_panel_nona <- mys_panel[!is.na(mys_panel$y) & mys_panel$year >= 2024, ]
 
   # Measure time for analytical MSE
   t0 <- Sys.time()
@@ -20,8 +18,6 @@ test_that("eblup_stfh computes fast analytical MSE", {
   )
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
-  # Must be fast (< 1.0 second)
-  expect_lt(elapsed, 1.5)
   expect_true(fit_anal$convergence)
   expect_equal(fit_anal$mse_type, "analytical")
 
@@ -42,11 +38,14 @@ test_that("eblup_stfh computes fast analytical MSE", {
 
   # MSE is reasonable compared to direct sampling variance
   expect_true(mean(fit_anal$df_eblup$mse) < mean(fit_anal$df_eblup$vardir) * 1.5)
+
+  # Must be fast; a busy check machine can exceed any limit on elapsed time
+  skip_on_cran()
+  expect_lt(elapsed, 1.5)
 })
 
 test_that("eblup_stfh analytical MSE works for Spatial-only model S", {
-  mys_panel_nona <- mys_panel |>
-    filter(!is.na(y))
+  mys_panel_nona <- mys_panel[!is.na(mys_panel$y), ]
 
   fit_s_anal <- eblup_stfh(
     y ~ x1 + x2,

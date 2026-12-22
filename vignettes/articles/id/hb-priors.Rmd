@@ -295,7 +295,7 @@ fit_nb <- hb_area(y ~ x,
 )
 ```
 
-Argumen lainnya adalah `prior_phi` (BYM2), `prior_rho` (Leroux, SAR, SLM), `prior_prec_time` dan
+Argumen lainnya adalah `prior_phi` (BYM2), `prior_rho` (Leroux, SAR), `prior_prec_time` dan
 `prior_rho_time` (efek temporal), serta `prior_prec_subarea` (`hb_twofold()`).
 `jax_engine()` menyediakan dua himpunan prior seperti pada tabel pertama:
 

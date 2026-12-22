@@ -113,7 +113,7 @@ test_that("sim_area_data works with pre-specified spatial weights W and handles 
 })
 
 test_that("hb_area fits successfully on simulated data across families", {
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
 
   sim <- sim_area_data(D = 35, spatial_type = "knn", n_unsampled = 5, seed = 789)
   df <- sim$data
@@ -158,7 +158,7 @@ test_that("built-in sim_area dataset loads and integrates with mys_proxmat", {
   expect_true("y_binomial" %in% names(sim_area))
   expect_true("y_beta" %in% names(sim_area))
 
-  skip_if_not(requireNamespace("INLA", quietly = TRUE), "INLA not installed")
+  skip_if_no_inla()
   # Test spatial fit with mys_proxmat
   fit_multi_spatial <- hb_area(y_poisson ~ x1 + x2,
     data = sim_area,

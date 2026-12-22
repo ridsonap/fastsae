@@ -58,7 +58,6 @@ RSE, REML, MCMC, INLA) dipakai apa adanya.
 | adjacency, contiguity | ketetanggaan, persinggungan |
 | row-standardised | distandardisasi per baris |
 | spatial autocorrelation | autokorelasi spasial |
-| spatial lag model | model *spatial lag* |
 | random walk | *random walk* |
 | space-time interaction | interaksi ruang-waktu |
 | panel data | data panel |

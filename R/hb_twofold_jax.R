@@ -39,9 +39,6 @@
     cli::cli_abort("{.arg trials} must be finite and strictly positive for sampled subareas.")
   }
   exposure_num <- if (!is.null(exposure)) as.numeric(exposure) else NULL
-  if (!is.null(exposure_num) && any(!is.finite(exposure_num[obs]) | exposure_num[obs] <= 0)) {
-    cli::cli_abort("{.arg exposure} must be finite and strictly positive for sampled subareas.")
-  }
 
   spec <- NULL
   if (spatial != "none") {

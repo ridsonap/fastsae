@@ -66,7 +66,7 @@ test_that("step_sae() works for eblup_bhf() with KIC", {
 })
 
 test_that("step_sae() selects HB models by WAIC, DIC or LCPO", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   d <- mys_noise()
   fit <- hb_area(y ~ x1 + x2 + x5, data = d, vardir = "vardir", print_result = FALSE)
   s <- step_sae(fit, criterion = "WAIC", trace = FALSE)
@@ -118,7 +118,7 @@ test_that("step_sae() works for eblup_stfh() and eblup_twofold()", {
 })
 
 test_that("step_sae() selects hb_unit() and hb_twofold() models by WAIC, DIC or LCPO", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   data("cornsoybean", package = "fastsae")
   data("cornsoybeanmeans", package = "fastsae")
   pop <- cornsoybeanmeans

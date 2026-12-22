@@ -113,8 +113,7 @@ test_that("spatial = 'sar' passes the row-standardised W to the JAX backend", {
 })
 
 test_that("spatial = 'sar' with INLA matches the exact posterior", {
-  skip_on_cran()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   sim <- sim_sar(D = 40)
   fit <- hb_area(y ~ x,
     data = sim$data, domain = "area", vardir = "vardir", spatial = "sar", W = sim$W,
@@ -132,8 +131,7 @@ test_that("spatial = 'sar' with INLA matches the exact posterior", {
 })
 
 test_that("spatial = 'sar' is close to eblup_sfh() with many domains", {
-  skip_on_cran()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   sim <- sim_sar(D = 150, seed = 2, n_miss = 10)
   hb <- hb_area(y ~ x,
     data = sim$data, domain = "area", vardir = "vardir", spatial = "sar",
@@ -152,8 +150,7 @@ test_that("spatial = 'sar' is close to eblup_sfh() with many domains", {
 })
 
 test_that("spatial = 'sar' with JAX agrees with INLA", {
-  skip_on_cran()
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   skip_if_not_installed("reticulate")
   if (!suppressMessages(check_numpyro_available())) skip("NumPyro / JAX not available")
   sim <- sim_sar(D = 60, seed = 3)

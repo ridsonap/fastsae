@@ -73,7 +73,7 @@ test_that("hb_unit works for Gaussian Battese-Harter-Fuller model and matches eb
 })
 
 test_that("hb_unit handles unsampled domains with synthetic prediction", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   data("cornsoybean", package = "fastsae")
   data("cornsoybeanmeans", package = "fastsae")
@@ -115,7 +115,7 @@ test_that("hb_unit handles unsampled domains with synthetic prediction", {
 })
 
 test_that("hb_unit works without popsize_var (superpopulation mean)", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   data("cornsoybean", package = "fastsae")
   data("cornsoybeanmeans", package = "fastsae")
@@ -144,7 +144,7 @@ test_that("hb_unit works without popsize_var (superpopulation mean)", {
 })
 
 test_that("hb_unit works for Binomial (logistic) and Poisson unit models", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   set.seed(123)
   D <- 8
@@ -201,7 +201,7 @@ test_that("hb_unit works for Binomial (logistic) and Poisson unit models", {
 })
 
 test_that("hb_unit works with spatial BYM2 structure", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   data("mys", package = "fastsae")
   data("mys_proxmat", package = "fastsae")
@@ -278,7 +278,7 @@ test_that("hb_unit input validation throws informative errors", {
 })
 
 test_that("hb_unit works with diagnose() and agrees with eblup_bhf()", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   data("cornsoybean", package = "fastsae")
   data("cornsoybeanmeans", package = "fastsae")
@@ -321,7 +321,7 @@ test_that("hb_unit works with diagnose() and agrees with eblup_bhf()", {
 })
 
 test_that("hb_unit handles unit-level Xpop, besag spatial, and explicit popnmean_xpop", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   data("cornsoybean", package = "fastsae")
   data("cornsoybeanmeans", package = "fastsae")
@@ -407,7 +407,7 @@ test_that("hb_unit handles unit-level Xpop, besag spatial, and explicit popnmean
 })
 
 test_that("hb_unit handles INLA failure and vardir fallback paths", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
 
   data("cornsoybean", package = "fastsae")
   data("cornsoybeanmeans", package = "fastsae")
@@ -465,7 +465,7 @@ test_that("hb_unit handles INLA failure and vardir fallback paths", {
 
 
 test_that("hb_unit finite-population mean predicts non-sampled units at xbar_r (BHF identity)", {
-  skip_if_not_installed("INLA")
+  skip_if_no_inla()
   # f_d = 1/2 and the sample covariate mean differs from the population mean,
   # so predicting the non-sampled part at Xbar_d (instead of xbar_{d,r}) would
   # be off by f_d * (Xbar_d - xbar_{d,s}) * beta1 = 0.5 * 2 * 3 = 3.

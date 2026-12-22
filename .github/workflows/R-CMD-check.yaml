@@ -78,8 +78,9 @@ jobs:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
 
-  # Emulates the CRAN check machines: --as-cran, NOT_CRAN unset, and no INLA
-  # (not on CRAN), so every INLA example, test and vignette chunk must skip.
+  # Emulates the CRAN check machines without INLA (about half of them):
+  # --as-cran, NOT_CRAN unset, and every INLA example, test and vignette chunk
+  # must skip.
   cran-like:
     runs-on: ubuntu-latest
     name: CRAN-like (no INLA, --as-cran)
