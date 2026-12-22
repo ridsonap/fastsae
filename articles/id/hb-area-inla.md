@@ -330,30 +330,30 @@ summary(fit_beta_st)
 #> Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
 #> (Intercept) -2.2696e+00  1.5370e-02 -1.4766e+02  0.0000e+00 -2.2998e+00
-#> x            4.1691e-01  6.6161e-02  6.3015e+00  2.9475e-10  2.8685e-01
+#> x            4.1691e-01  6.6161e-02  6.3015e+00  2.9474e-10  2.8685e-01
 #>             ci_upper
 #> (Intercept)  -2.2395
 #> x             0.5465
 #> 
 #> Hyperparameters:
 #>                                  mean        sd 0.025quant  0.5quant 0.975quant
-#> Precision for ..domain_id..  15.25263  5.508604   7.224391  14.33817   28.60642
-#> Precision for ..time_id..   136.59277 57.254960  60.483417 125.04287  281.20084
-#>                                  mode
-#> Precision for ..domain_id..  12.67077
-#> Precision for ..time_id..   104.92148
+#> Precision for ..domain_id..  15.25261  5.508566   7.224384  14.33817   28.60627
+#> Precision for ..time_id..   136.59521 57.256986  60.484202 125.04464  281.20913
+#>                                 mode
+#> Precision for ..domain_id..  12.6708
+#> Precision for ..time_id..   104.9222
 #> 
 #> Goodness of Fit:
 #>                                                   DIC 
-#>                                            -971.94514 
+#>                                            -971.94527 
 #>                                                    pD 
-#>                                              60.69159 
+#>                                              60.69146 
 #>                                                  WAIC 
-#>                                            -979.78125 
+#>                                            -979.78126 
 #>                                                 pWAIC 
-#>                                              42.46184 
+#>                                              42.46183 
 #> Marginal_LogLik.log marginal-likelihood (integration) 
-#>                                             432.98607 
+#>                                             432.98609 
 #> 
 #> HB Summary Statistics:
 #>        hb           linear_pred           sd                mse           
@@ -381,19 +381,19 @@ simpangan baku posterior, dan selang kredibel 95%:
 
 head(fit_beta_st$df_hb[, c("domain", "time", "y", "hb", "sd", "rse", "ci_lower", "ci_upper")])
 #>                domain time      y         hb          sd       rse   ci_lower
-#> 1 CASALECCHIO DI RENO 2014 0.0404 0.05102824 0.005596848 10.968138 0.04062431
-#> 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182495 0.006281350  7.676571 0.07003562
-#> 3               IMOLA 2014 0.1033 0.09310381 0.010890461 11.697116 0.07366716
-#> 4         PIANURA EST 2014 0.0633 0.06365559 0.006408109 10.066844 0.05185445
-#> 5       PIANURA OVEST 2014 0.0625 0.06937249 0.007927318 11.427178 0.05493782
-#> 6      PORRETTA TERME 2014 0.1276 0.09446583 0.014070658 14.894971 0.06968685
+#> 1 CASALECCHIO DI RENO 2014 0.0404 0.05102818 0.005596830 10.968115 0.04062428
+#> 2   CITTA' DI BOLOGNA 2014 0.0825 0.08182495 0.006281322  7.676537 0.07003566
+#> 3               IMOLA 2014 0.1033 0.09310372 0.010890484 11.697153 0.07366705
+#> 4         PIANURA EST 2014 0.0633 0.06365558 0.006408100 10.066830 0.05185446
+#> 5       PIANURA OVEST 2014 0.0625 0.06937249 0.007927316 11.427176 0.05493782
+#> 6      PORRETTA TERME 2014 0.1276 0.09446598 0.014070607 14.894893 0.06968708
 #>     ci_upper
-#> 1 0.06256395
-#> 2 0.09467500
-#> 3 0.11635696
-#> 4 0.07700998
+#> 1 0.06256385
+#> 2 0.09467494
+#> 3 0.11635694
+#> 4 0.07700995
 #> 5 0.08602893
-#> 6 0.12479139
+#> 6 0.12479145
 ```
 
 ------------------------------------------------------------------------
@@ -517,12 +517,12 @@ summary(fit_pois)
 #> x2           -0.2327
 #> 
 #> Hyperparameters:
-#>                                   mean        sd  0.025quant   0.5quant
-#> Precision for ..domain_id.. 15.6290045 4.4994593 8.488611349 15.0603886
-#> Phi for ..domain_id..        0.1595258 0.1562764 0.007219543  0.1055154
+#>                                  mean       sd  0.025quant   0.5quant
+#> Precision for ..domain_id.. 15.628997 4.499436 8.488632200 15.0603869
+#> Phi for ..domain_id..        0.159524 0.156271 0.007220486  0.1055168
 #>                             0.975quant        mode
-#> Precision for ..domain_id.. 26.0451305 14.01273928
-#> Phi for ..domain_id..        0.5934312  0.01699717
+#> Precision for ..domain_id.. 26.0450626 14.01274815
+#> Phi for ..domain_id..        0.5934127  0.01700047
 #> 
 #> Goodness of Fit:
 #>                                                   DIC 
@@ -543,7 +543,7 @@ summary(fit_pois)
 #>  Median :1.3850   Median : 0.3240   Median :0.07685   Median :0.0059062  
 #>  Mean   :1.5294   Mean   : 0.2381   Mean   :0.16304   Mean   :0.0690516  
 #>  3rd Qu.:2.3016   3rd Qu.: 0.8023   3rd Qu.:0.12189   3rd Qu.:0.0148681  
-#>  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76549   Max.   :0.5859682  
+#>  Max.   :3.6016   Max.   : 1.2810   Max.   :0.76549   Max.   :0.5859684  
 #>       rse        
 #>  Min.   : 2.791  
 #>  1st Qu.: 5.164  
@@ -597,16 +597,16 @@ rbind(
   structural = fit_me$estcoef["x1", c("beta", "ci_lower", "ci_upper")]
 )
 #>                 beta  ci_lower  ci_upper
-#> naive      0.5855003 0.4338812 0.7374279
-#> structural 0.7276211 0.5812857 0.8781095
+#> naive      0.5855003 0.4338812 0.7374280
+#> structural 0.7279791 0.5809572 0.8795018
 
 # Rata-rata simpangan baku posterior area menurut varians galat kovariatnya
 sds <- data.frame(var_x1 = d_me$var_x1, naive = fit_naive$df_hb$sd, structural = fit_me$df_hb$sd)
 aggregate(cbind(naive, structural) ~ var_x1, data = sds, FUN = mean)
 #>   var_x1     naive structural
-#> 1   0.05 0.8049355  0.6125136
-#> 2   0.50 0.7694046  0.6626586
-#> 3   4.00 0.7674869  0.7991325
+#> 1   0.05 0.8049355  0.6116413
+#> 2   0.50 0.7694046  0.6621590
+#> 3   4.00 0.7674871  0.7990644
 ```
 
 Selang koefisien dari model naif tidak mencakup nilai sebenarnya, dan
@@ -665,12 +665,12 @@ fit_bin <- hb_area(p_dir ~ x,
 )
 head(fit_bin$df_hb[, c("domain", "y", "hb", "rse")])
 #>   domain          y        hb      rse
-#> 1      1 0.10000000 0.1558294 17.72927
+#> 1      1 0.10000000 0.1558294 17.72926
 #> 2      2 0.25000000 0.2143827 15.79272
-#> 3      3 0.08163265 0.1476851 18.77087
+#> 3      3 0.08163265 0.1476851 18.77086
 #> 4      4 0.28888889 0.2883855 14.85353
 #> 5      5 0.22500000 0.2165179 15.70403
-#> 6      6 0.08571429 0.1511860 18.99076
+#> 6      6 0.08571429 0.1511860 18.99075
 ```
 
 Untuk indikator yang langka, estimasi yang mendekati 0 memiliki RSE
@@ -687,12 +687,12 @@ posterior yang diberikan lewat `draws`); di sini dengan kelas selebar
 flags <- add_reliability_flags(fit_bin, classes = c(0.1, 0.2, 0.3))
 head(flags[, c("domain", "hb", "rse", "est_class", "p_class")])
 #>   domain        hb      rse  est_class   p_class
-#> 1      1 0.1558294 17.72927 0.1 - <0.2 0.9234167
-#> 2      2 0.2143827 15.79272 0.2 - <0.3 0.6587893
-#> 3      3 0.1476851 18.77087 0.1 - <0.2 0.9277250
-#> 4      4 0.2883855 14.85353 0.2 - <0.3 0.5873206
-#> 5      5 0.2165179 15.70403 0.2 - <0.3 0.6794023
-#> 6      6 0.1511860 18.99076 0.1 - <0.2 0.9181386
+#> 1      1 0.1558294 17.72926 0.1 - <0.2 0.9234168
+#> 2      2 0.2143827 15.79272 0.2 - <0.3 0.6587894
+#> 3      3 0.1476851 18.77086 0.1 - <0.2 0.9277251
+#> 4      4 0.2883855 14.85353 0.2 - <0.3 0.5873207
+#> 5      5 0.2165179 15.70403 0.2 - <0.3 0.6794024
+#> 6      6 0.1511860 18.99075 0.1 - <0.2 0.9181388
 ```
 
 ------------------------------------------------------------------------

@@ -325,7 +325,7 @@ diag_bin$bayesian_metrics$pit_test[c("method", "p_value", "central90", "central9
 #> [1] "mixed"
 #> 
 #> $p_value
-#> [1] 0.3466183
+#> [1] 0.3466187
 #> 
 #> $central90
 #> [1] 0.9411765

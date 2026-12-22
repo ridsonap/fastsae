@@ -146,7 +146,7 @@ sel$path
 #> 3 - x3 141.0402
 formula(sel$model)
 #> y ~ x2
-#> <environment: 0x560f7c8f6550>
+#> <environment: 0x564664446a78>
 ```
 
 Pilihlah kovariat dengan model yang memang akan dipakai. Pada model
