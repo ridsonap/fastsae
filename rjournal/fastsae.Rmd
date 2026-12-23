@@ -1,6 +1,6 @@
 ---
 title: "fastsae: Frequentist and Bayesian Small Area Estimation in R"
-date: '2026-10-23'
+date: '2026-12-10'
 author:
   - name: Ridson Al Farizal P.
     affiliation: Department of Computational Statistics, Politeknik Statistika STIS
@@ -23,7 +23,7 @@ output:
     toc: no
 bibliography: fastsae.bib
 abstract: >
-  Small area estimation (SAE) combines survey data with auxiliary information to estimate parameters of domains whose samples are too small for direct estimation. We present fastsae, an R package that brings the main area-level and unit-level models of official statistics together in one interface. The frequentist part fits the Fay-Herriot model, its spatial and spatio-temporal extensions, the Battese-Harter-Fuller unit-level model and the two-fold sub-area level model, with analytical and bootstrap mean squared errors, in compiled code that never forms a dense inverse of the marginal covariance matrix. The hierarchical Bayes part fits area-level models with Gaussian, beta, gamma, binomial, Poisson and negative binomial likelihoods, and unit-level and two-fold models with Gaussian, binomial and Poisson likelihoods, with spatial, temporal and space-time random effects, by integrated nested Laplace approximations or, through the same call, by Hamiltonian Monte Carlo in JAX. For beta, gamma and negative binomial data the dispersion of each area is fixed by the design-based sampling variance of its direct estimate, and the default priors were chosen by simulation and are documented. Further functions benchmark estimates to published totals at one or two levels, classify them by relative standard error, select covariates, and produce maps. We describe the methods and their implementation, check the estimates against the packages sae and emdi, compare runtimes with sae, emdi and tipsae, report a design-based simulation, and illustrate a complete workflow with poverty rates of the health districts of Emilia-Romagna.
+  Small area estimation (SAE) combines survey data with auxiliary information to estimate parameters of domains whose samples are too small for direct estimation. We present fastsae, an R package that brings the main area-level and unit-level models of official statistics together in one interface. The frequentist part fits the Fay-Herriot model, its spatial and spatio-temporal extensions, the Battese-Harter-Fuller unit-level model and the two-fold sub-area level model, with analytical and bootstrap mean squared errors, in compiled code that never forms a dense inverse of the marginal covariance matrix. The hierarchical Bayes part fits area-level models with eight likelihoods, among them beta, gamma, negative binomial, extended beta and zero-inflated binomial, and unit-level and two-fold models with Gaussian, binomial and Poisson likelihoods, with spatial, temporal and space-time random effects, by integrated nested Laplace approximations or, through the same call, by Hamiltonian Monte Carlo in JAX. Where the sampling variances of the direct estimates are known, they fix the dispersion of each area, and the default priors were chosen by simulation and are documented. Further functions test for spatial correlation, benchmark estimates to published totals at one or two levels, classify them by relative standard error, select covariates, and produce maps. We describe the design of the package, check its estimates against the packages sae and emdi, compare runtimes with sae, emdi and tipsae, report a design-based simulation, and illustrate a complete workflow with poverty rates of the health districts of Emilia-Romagna.
 draft: false
 package:
   - fastsae
@@ -74,7 +74,11 @@ fmt_s <- function(x) {
 fmt_x <- function(x) if (x >= 100) format(round(x), big.mark = ",") else sprintf("%.0f", x)
 
 # Benchmark results (written by the scripts in benchmarks/)
-ext <- function(f) file.path("..", "inst", "extdata", f)
+# Stored results: data/ of the submission folder, or inst/extdata/ and benchmarks/output/ of
+# the package repository when the article is built from rjournal/
+ext <- function(f, repo_dir = file.path("..", "inst", "extdata")) {
+  if (file.exists(file.path("data", f))) file.path("data", f) else file.path(repo_dir, f)
+}
 read_bench <- function(f) {
   x <- as.data.frame(readRDS(ext(f)))
   x$Method <- as.character(x$Method)
@@ -110,7 +114,7 @@ speedup <- function(x, m, n) med(x, m, n) / med(x, "fastsae", n)
 conc <- readRDS(ext("beta_concordance_n1000.rds"))
 cm <- conc$metrics
 ca <- conc$agreement
-mc <- readRDS(file.path("..", "benchmarks", "output", "mc_design_based_D500_R200.rds"))
+mc <- readRDS(ext("mc_design_based_D500_R200.rds", file.path("..", "benchmarks", "output")))
 ```
 
 # Introduction {#sec:intro}
@@ -119,7 +123,7 @@ Official statistics are increasingly asked for indicators at levels of geography
 
 Producing small area statistics routinely raises three practical requirements. First, the methods must scale to the thousands of areas, and the repeated fits of bootstrap mean squared error (MSE) estimation, of national production systems. Second, the HB models that suit bounded and count indicators should not require each analyst to write and diagnose an MCMC sampler. Third, published small area estimates are usually benchmarked to direct estimates of larger domains and accompanied by indicators of their reliability, so these steps belong in the same workflow as the model fit.
 
-Several R packages implement parts of this (Table \@ref(tab:pkg-comparison)). \CRANpkg{sae} [@molina2015sae] covers the frequentist area-level models, including spatial and spatio-temporal Fay-Herriot models, and the unit-level model in R code. \CRANpkg{emdi} [@kreutzmann2019emdi] adds transformations, the empirical best predictor for poverty indicators, benchmarking to a national total, maps and spreadsheet export. \CRANpkg{hbsae} [@boonstra2022hbsae] fits Gaussian area- and unit-level HB models by numerical integration over the variance parameter and benchmarks estimates to any set of linear constraints. \CRANpkg{tipsae} [@denicolo2024tipsae] fits beta-type area-level models with spatial and temporal effects in \pkg{Stan}, \CRANpkg{mcmcsae} [@boonstra2022mcmcsae] fits a wide class of multilevel models by MCMC, and \CRANpkg{SUMMER} [@li2019changes; @li2025summer] fits area- and cluster-level models with INLA, focusing on demographic and health surveys.
+Several R packages implement parts of this (Table \@ref(tab:pkg-comparison)). \CRANpkg{sae} [@molina2015sae] covers the frequentist area-level models, including spatial and spatio-temporal Fay-Herriot models, and the unit-level model in R code. \CRANpkg{emdi} [@kreutzmann2019emdi] adds transformations, the empirical best predictor for poverty indicators, benchmarking to a national total, maps and spreadsheet export. \CRANpkg{hbsae} [@boonstra2022hbsae] fits Gaussian area- and unit-level HB models by numerical integration over the variance parameter and benchmarks estimates to any set of linear constraints. \CRANpkg{tipsae} [@denicolo2024tipsae] fits beta-type area-level models with spatial and temporal effects in \pkg{Stan} [@carpenter2017stan], \CRANpkg{mcmcsae} [@boonstra2022mcmcsae] fits a wide class of multilevel models by MCMC, and \CRANpkg{SUMMER} [@li2019changes; @li2025summer] fits area- and cluster-level models with INLA, focusing on demographic and health surveys.
 
 ```{r pkg-comparison}
 pkgs <- c("fastsae", "sae", "emdi", "hbsae", "tipsae", "mcmcsae", "SUMMER")
@@ -128,7 +132,7 @@ cmp <- rbind(
   "Area-level model" = c("yes", "yes", "yes", "yes", "beta-type", "yes", "yes"),
   "Spatial / spatio-temporal EBLUP" = c("SAR / SAR + AR(1)", "SAR / SAR + AR(1)", "SAR / --", "--", "--", "--", "--"),
   "Unit-level model" = c("EBLUP, HB", "EBLUP, EB", "EBLUP, EBP", "EBLUP, HB", "--", "HB", "HB"),
-  "HB likelihoods" = c("Gaussian, beta, gamma, binomial, Poisson, neg. binomial", "--", "--", "Gaussian", "beta, flexible beta, 0/1-inflated beta, ext. beta", "Gaussian, binomial, multinomial, Poisson, neg. binomial, gamma", "Gaussian, binomial, beta-binomial"),
+  "HB likelihoods" = c("Gaussian, beta, ext. beta, gamma, binomial, zero-infl. binomial, Poisson, neg. binomial", "--", "--", "Gaussian", "beta, flexible beta, 0/1-inflated beta, ext. beta", "Gaussian, binomial, multinomial, Poisson, neg. binomial, gamma", "Gaussian, binomial, beta-binomial"),
   "HB spatial effects" = c("ICAR, BYM, BYM2, Leroux, SAR", "--", "--", "--", "ICAR", "ICAR, BYM2, Leroux", "ICAR, BYM2"),
   "Benchmarking" = c("ratio, difference, MSE-weighted, logit; one or two levels", "--", "raking, ratio, MSE-adjusted; one total", "linear constraints", "raking, ratio, double", "--", "national totals"),
   "Maps / export" = c("yes / --", "-- / --", "yes / spreadsheet", "-- / --", "yes / CSV", "-- / --", "yes / --"),
@@ -146,7 +150,7 @@ rj_table(cmp, caption = "Small area estimation packages for R. EBLUP: empirical 
 \CRANpkg{fastsae} covers these models and steps in one interface and was written with the first two requirements in mind. Its contributions are:
 
 1. Compiled implementations of the Fay-Herriot, spatial, spatio-temporal, unit-level and two-fold models with analytical and bootstrap MSEs that never form a dense inverse of the marginal covariance matrix, and run the bootstrap in parallel with results that do not depend on the number of threads.
-2. One HB interface, `hb_area()`, `hb_unit()` and `hb_twofold()`, for six likelihoods at the area level and three at the unit and sub-area levels, with spatial, temporal and space-time effects, fitted by INLA [@rue2009approximate] or by the No-U-Turn sampler of NumPyro [@hoffman2014no; @phan2019composable] through interchangeable engine objects. For beta, gamma and negative binomial data the dispersion of each area is fixed by the sampling variance of its direct estimate, and the default priors are documented together with the simulations that led to them.
+2. One HB interface, `hb_area()`, `hb_unit()` and `hb_twofold()`, for eight likelihoods at the area level and three at the unit and sub-area levels, with spatial, temporal and space-time effects, fitted by INLA [@rue2009approximate] or by the No-U-Turn sampler of NumPyro [@hoffman2014no; @phan2019composable] on JAX [@jax2018github] through interchangeable engine objects. Two area-level likelihoods that INLA lacks, the extended beta model for proportions with estimates of 0 or 1 and the zero-inflated binomial model, are fitted by the JAX engine. For beta, gamma and negative binomial data the dispersion of each area is fixed by the sampling variance of its direct estimate, and the default priors are documented together with the simulations that led to them.
 3. Post-estimation functions for benchmarking at one or two levels, reliability classification, covariate selection and maps, which accept the output of every model.
 
 The remainder of the paper describes the [methods](#sec:methods) and their [implementation](#sec:design), reports [benchmarks and a design-based simulation](#sec:simulations), and illustrates a [complete workflow](#sec:applications).
@@ -191,7 +195,7 @@ The HB functions formulate each model as a latent Gaussian model [@rue2009approx
 y_d \mid \mu_d \sim \pi(y_d \mid \mu_d, \phi_d), \qquad g(\mu_d) = \boldsymbol{x}_d^\top\boldsymbol{\beta} + u_d,
 (\#eq:lgm)
 \end{equation}
-where $g$ is the identity, logit or log link of the family, $\phi_d$ a dispersion parameter (below), and $\boldsymbol{u}$ a zero-mean Gaussian Markov random field: independent effects or one of the spatial structures below, plus temporal and space-time terms for panel data. `hb_unit()` applies the same construction to unit records with an area effect, and `hb_twofold()` to sub-areas within areas. Areas without a direct estimate stay in the model with a missing response, and their estimates are the posterior summaries of $\mu_d$, which borrow from the covariates and, with a spatial or temporal effect, from the neighbouring areas or periods. The INLA engine approximates the posterior marginals by nested Laplace approximations and numerical integration over the hyperparameters; \CRANpkg{fastsae} uses the full Laplace approximation of the latent marginals by default instead of INLA's simplified one [@rue2009approximate]. Gaussian models, and the Leroux and spatial lag effects for every family, are fitted in INLA's classic mode [@rue2009approximate], the other models in its default compact mode, which leaves the linear predictors out of the latent field [@vanniekerk2023new]. These choices rest on comparisons with exact posteriors (numerical integration over the variance parameters) and with long \pkg{Stan} runs of the same models and priors: for Gaussian models the compact mode overstated the posterior standard deviations by up to 18%, whereas in the classic mode the posterior means were within 0.07 posterior standard deviations of the reference and the standard deviations within 0.91 to 1.03 times; for binomial, Poisson, beta and gamma models both modes matched \pkg{Stan} and the compact mode was much faster. The scripts are in `benchmarks/validation/` of the package repository. The JAX engine samples the same model with the No-U-Turn sampler.
+where $g$ is the identity, logit or log link of the family, $\phi_d$ a dispersion parameter (below), and $\boldsymbol{u}$ a zero-mean Gaussian Markov random field: independent effects or one of the spatial structures below, plus temporal and space-time terms for panel data. `hb_unit()` applies the same construction to unit records with an area effect, and `hb_twofold()` to sub-areas within areas. Areas without a direct estimate stay in the model with a missing response, and their estimates are the posterior summaries of $\mu_d$, which borrow from the covariates and, with a spatial or temporal effect, from the neighbouring areas or periods. The INLA engine approximates the posterior marginals by nested Laplace approximations and numerical integration over the hyperparameters; \CRANpkg{fastsae} uses the full Laplace approximation of the latent marginals by default instead of INLA's simplified one [@rue2009approximate]. Gaussian models, Leroux and SAR effects for every family, and models with covariates measured with error are fitted in INLA's classic mode [@rue2009approximate], the other models in its default compact mode, which leaves the linear predictors out of the latent field [@vanniekerk2023new]. These choices rest on comparisons with exact posteriors (numerical integration over the variance parameters) and with long \pkg{Stan} runs of the same models and priors: for Gaussian models the compact mode overstated the posterior standard deviations by up to 18%, whereas in the classic mode the posterior means were within 0.07 posterior standard deviations of the reference and the standard deviations within 0.91 to 1.03 times; for binomial, Poisson, beta and gamma models both modes matched \pkg{Stan} and the compact mode was much faster. The scripts are in `benchmarks/validation/` of the package repository. The JAX engine samples the same model with the No-U-Turn sampler. Covariates that are themselves estimated, with known variances, can be declared through the argument `var_x`, which gives the Bayesian counterpart of the measurement error model of @ybarra2008small.
 
 ### Dispersion from the sampling variances {#sec:methods-dispersion}
 
@@ -203,31 +207,34 @@ When the sampling variances $\psi_d$ are known, \CRANpkg{fastsae} fixes the disp
 \phi_d = \max\left\{\frac{\mu_d(1 - \mu_d)}{\psi_d} - 1, \, 1\right\}.
 (\#eq:betaphi)
 \end{equation}
-It depends on the unknown $\mu_d$. Replacing $\mu_d$ by $y_d$ makes the model variance $\psi_d\mu_d(1 - \mu_d)/\{y_d(1 - y_d)\}$, too small wherever $y_d$ is far from $\mu_d$; in a simulation with proportions near 0.08 the 95% intervals then covered 81--84% of the true values. \CRANpkg{fastsae} therefore fits the model twice and evaluates \@ref(eq:betaphi) at the posterior means of the first fit, which gave 90--94%. \CRANpkg{tipsae} instead makes $\phi_d$ a function of $\mu_d$ inside the model [@denicolo2024tipsae]; this covered 93--95% in the same simulation, but makes the likelihood bimodal, with a mode of low precision near zero, and 11 of 240 fits did not converge ($\hat{R} > 1.05$). With known sample sizes instead of variances, $\phi_d = n_d - 1$, which assumes simple random sampling; for complex designs, effective sample sizes $n_d/\mathrm{deff}_d$ should be supplied instead.
+It depends on the unknown $\mu_d$. Replacing $\mu_d$ by $y_d$ makes the model variance $\psi_d\mu_d(1 - \mu_d)/\{y_d(1 - y_d)\}$, too small wherever $y_d$ is far from $\mu_d$; in a simulation with proportions near 0.08 the 95% intervals then covered 81--84% of the true values. \CRANpkg{fastsae} therefore fits the model twice and evaluates \@ref(eq:betaphi) at the posterior means of the first fit, which gave 90--94%. \CRANpkg{tipsae} instead makes $\phi_d$ a function of $\mu_d$ inside the model [@denicolo2024tipsae]; this covered 93--94% in the same simulation, but makes the likelihood bimodal, with a mode of low precision near zero, and 11 of 240 fits did not converge ($\hat{R} > 1.05$). With known sample sizes instead of variances, $\phi_d = n_d - 1$, which assumes simple random sampling; for complex designs, effective sample sizes $n_d/\mathrm{deff}_d$ should be supplied instead.
 - **Gamma**: for positive skewed indicators with a log link, $\mathrm{Var}(y_d) = \mu_d^2/s_d$ gives the shape $s_d = y_d^2/\psi_d$, the inverse squared coefficient of variation of the direct estimate. The shape is evaluated at the direct estimate, so the model variance is $\psi_d\mu_d^2/y_d^2$ rather than $\psi_d$, the same approximation that the two-stage precision avoids for the beta model.
 - **Negative binomial**: $\mathrm{Var}(y_d) = \mu_d + \mu_d^2/k_d$ gives the size $k_d = \hat{\mu}_d^2/(\psi_d - \hat{\mu}_d)$, again at the posterior means of a first fit; areas with $\psi_d \le \hat{\mu}_d$, i.e. without overdispersion relative to the Poisson model, get a near-Poisson size.
 - **Binomial and Poisson**: the response is a count, the numbers of trials are sample sizes and population exposures enter as an offset. Direct estimates from a weighted sample are not counts of a simple random sample; for them, the effective number of trials $\tilde{n}_d = \hat{p}_d(1 - \hat{p}_d)/\psi_d$ and $\tilde{n}_d\hat{p}_d$ successes, which reproduce the design-based variance, are the usual inputs [@chen2014use] (`hb_area()` accepts proportions with `trials` and rounds the counts), or the beta model with $\psi_d$ can be used.
+- **Extended beta and zero-inflated binomial**: direct estimates of exactly 0 or 1, frequent for rare outcomes in small samples, are outside the support of the beta likelihood. `family = "extbeta"` fits the extended beta model of @denicolo2024extended, in which such estimates have a probability that depends on the number of sampled households, and `family = "zib"` the zero-inflated binomial model [@lambert1992zero; @hall2000zero], in which an area can be a structural zero. Both are fitted with `jax_engine()` only.
 
 Without sampling variances, one dispersion parameter is estimated. With one direct estimate per area it trades off against the area effect, so its prior determines the intervals (Table \@ref(tab:priors)), and `hb_area()` warns.
 
 ### Spatial and space-time effects
 
-The area effect supports the intrinsic conditional autoregressive (ICAR) model of @besag1991bayesian, the BYM model with independent and ICAR components, the scaled BYM2 model $u_d = \sigma_u(\sqrt{1 - \phi}\,v_d + \sqrt{\phi}\,u^*_d)$ of @riebler2016intuitive, where $u^*$ is a scaled ICAR field, the Leroux model with precision $\tau[(1 - \lambda)\boldsymbol{I} + \lambda(\mathrm{diag}(\boldsymbol{W}\boldsymbol{1}) - \boldsymbol{W})]$ [@leroux2000estimation], and SAR models for the area effect, as in the spatial Fay-Herriot model, or as a spatial lag model. Temporal effects can be random walks of order one or two, AR(1) or independent, and space-time interactions can be area-specific trends, a spatial field with AR(1) dynamics, or one of the four types of @knorrheld2000bayesian.
+The area effect supports the intrinsic conditional autoregressive (ICAR) model of @besag1991bayesian, the BYM model with independent and ICAR components, the scaled BYM2 model $u_d = \sigma_u(\sqrt{1 - \phi}\,v_d + \sqrt{\phi}\,u^*_d)$ of @riebler2016intuitive, where $u^*$ is a scaled ICAR field, the Leroux model with precision $\tau[(1 - \lambda)\boldsymbol{I} + \lambda(\mathrm{diag}(\boldsymbol{W}\boldsymbol{1}) - \boldsymbol{W})]$ [@leroux2000estimation], and the SAR model of the spatial Fay-Herriot model. Temporal effects can be random walks of order one or two, AR(1) or independent, and space-time interactions can be area-specific trends, a spatial field with AR(1) dynamics, or one of the four types of @knorrheld2000bayesian.
 
 ### Default priors {#sec:methods-priors}
 
-With few areas, or one observation per area, the data say little about the variance and dispersion parameters, and their priors decide how strongly the estimates are shrunk and how wide the intervals are. Table \@ref(tab:priors) lists the defaults, which both engines share.
+With few areas, or one observation per area, the data say little about the variance and dispersion parameters, and their priors decide how strongly the estimates are shrunk and how wide the intervals are. Table \@ref(tab:priors) lists the defaults, which both engines share. All intrinsic Gaussian Markov random fields are scaled [@sorbye2014scaling], so that $\sigma$ is a typical marginal standard deviation for every structure.
 
 ```{r priors}
 pri <- data.frame(
   Parameter = c("Coefficients $\\boldsymbol{\\beta}$",
                 "Standard deviations of random effects (area, sub-area, time, space-time; $\\sigma_e$ of hb\\_unit())",
                 "BYM2 mixing parameter $\\phi$",
-                "Leroux $\\lambda$; SAR and SLM $\\rho$",
+                "Leroux $\\lambda$; SAR $\\rho$",
                 "AR(1) correlation $\\rho$",
                 "Gamma shape, negative binomial size (no $\\psi_d$)",
                 "Beta precision (no $\\psi_d$, no $n_d$)",
-                "Gaussian residual standard deviation (no $\\psi_d$)"),
+                "Gaussian residual standard deviation (no $\\psi_d$)",
+                "Extended beta household dependence $\\lambda$",
+                "Zero-inflation coefficients"),
   Prior = c("intercept flat; others $\\mathcal{N}(0, 1000)$",
             "half-normal$(s)$, $s = \\mathrm{sd}(\\boldsymbol{y})$ for Gaussian models and $s = 1$ on the link scale otherwise",
             "PC prior with $P(\\phi < 0.5) = 0.5$",
@@ -235,14 +242,16 @@ pri <- data.frame(
             "$\\mathcal{N}(0, 1/0.15)$ on $\\log\\{(1 + \\rho)/(1 - \\rho)\\}$",
             "half-normal$(10)$",
             "exponential with rate 0.1",
-            "half-normal$(s)$")
+            "half-normal$(s)$",
+            "uniform on its admissible range",
+            "intercept logistic$(0, 1)$; others $\\mathcal{N}(0, 2.5^2)$")
 )
-rj_table(pri, caption = "Default priors of hb\\_area(), hb\\_unit() and hb\\_twofold(). All intrinsic Gaussian Markov random fields are scaled, so that $\\sigma$ is a typical marginal standard deviation for every structure. Every prior can be changed through inla\\_engine().") |>
+rj_table(pri, caption = "Default priors of hb\\_area(), hb\\_unit() and hb\\_twofold(). The priors of the INLA engine can be changed through inla\\_engine().") |>
   kableExtra::column_spec(1, width = "6cm") |>
   kableExtra::column_spec(2, width = "8cm")
 ```
 
-The half-normal prior is a weakly informative choice for hierarchical standard deviations [@gelman2006prior]. Its scale is tied to the response, because a penalized complexity (PC) prior $P(\sigma > U) = \alpha$ [@simpson2017penalising] with the common $U = 1$ depends on the unit of $y$: in a Fay-Herriot simulation with 30 areas the 95% intervals under PC$(1, 0.01)$ covered 94%, 85% and 38% of the true means for the same data in three units. The scaled half-normal prior covered as well as the EBLUP intervals (93--97% for 15 to 60 areas, against 93--96%), whereas PC priors with $U = \mathrm{sd}(\boldsymbol{y})$ covered 85--94%, because they put much mass near $\sigma = 0$ [@sorbye2014scaling]. On the logit and log scales, half-normal$(1)$ covered at least as well as the half-normal$(2.5)$ default of \CRANpkg{tipsae} and estimated the area standard deviation with less bias. For the dispersion parameters estimated without $\psi_d$, the INLA defaults put the gamma shape near 80 and the negative binomial size near 110--180 whatever the truth, and intervals for overdispersed data covered 52--92% of the true means; the half-normal$(10)$ prior covered 90--99%, at the cost of too wide intervals when the sampling noise is small, which is why $\psi_d$ should be supplied whenever it is known. These simulations and their code are documented in `vignette("hb-priors")`.
+The half-normal prior is a weakly informative choice for hierarchical standard deviations [@gelman2006prior]. Its scale is tied to the response, because a penalized complexity (PC) prior $P(\sigma > U) = \alpha$ [@simpson2017penalising] with the common $U = 1$ depends on the unit of $y$: in a Fay-Herriot simulation with 30 areas the 95% intervals under PC$(1, 0.01)$ covered 94%, 85% and 38% of the true means for the same data in three units. The scaled half-normal prior covered as well as the EBLUP intervals (93--97% for 15 to 60 areas, against 93--96%), whereas PC priors with $U = \mathrm{sd}(\boldsymbol{y})$ covered 85--94%, because they shrink towards the base model $\sigma = 0$ by construction [@simpson2017penalising]. On the logit and log scales, half-normal$(1)$ covered about as well as the half-normal$(2.5)$ default of \CRANpkg{tipsae} and estimated the area standard deviation with less bias. For the dispersion parameters estimated without $\psi_d$, the INLA defaults put the gamma shape near 80 and the negative binomial size near 110--180 whatever the truth, and intervals for overdispersed data covered 52--92% of the true means; the half-normal$(10)$ prior covered 90--99%, at the cost of too wide intervals when the sampling noise is small, which is why $\psi_d$ should be supplied whenever it is known. These simulations and their code are documented in `vignette("hb-priors")`.
 
 ## Benchmarking {#sec:methods-bench}
 
@@ -265,7 +274,9 @@ Statistical offices publish small area estimates by tiers of their relative stan
 
 # Implementation {#sec:design}
 
-Table \@ref(tab:functions) lists the main functions. All model functions return objects of class `"fastsae"`, with the estimates, sampling variances, MSEs or posterior summaries and relative standard errors of all areas in one data frame, sampled or not, so the post-estimation functions accept every model. `diagnose()` computes the goodness-of-fit and bias diagnostics of @brown2001evaluation and residual checks, and `step_sae()` selects covariates by stepwise search, with the information criteria of @marhuenda2014information for EBLUP models and the logarithmic conditional predictive ordinate, WAIC or DIC for HB models. The frequentist functions call C++ code [\CRANpkg{Rcpp}, @eddelbuettel2011rcpp; \CRANpkg{RcppArmadillo}, @eddelbuettel2014rcpparmadillo; \CRANpkg{RcppEigen}] that never forms a dense inverse of the marginal covariance matrix. The spatial model works with sparse Cholesky factors of $(\boldsymbol{I} - \rho\boldsymbol{W})^\top(\boldsymbol{I} - \rho\boldsymbol{W})$ and of $(\boldsymbol{I} - \rho\boldsymbol{W})^\top(\boldsymbol{I} - \rho\boldsymbol{W}) + \sigma_u^2\boldsymbol{\Psi}^{-1}$ through the Woodbury identity; the spatio-temporal and two-fold models compute REML scores, Fisher information and the analytical MSE from $T \times T$, $D \times D$ and low-rank blocks; and the unit-level model works with area-level sufficient statistics, profiling $\boldsymbol{\beta}$ and $\sigma_e^2$ out of the (restricted) likelihood. Bootstrap replicates run in parallel with OpenMP; their random numbers are drawn beforehand from R's generator, so the results depend on the seed but not on the number of threads.
+\CRANpkg{fastsae} was written for analysts in national statistical offices who produce small area statistics routinely: users who know the models, work with data frames of direct estimates and sampling variances, and should not have to program a likelihood or a sampler. The model functions therefore share one calling convention, a formula, the data, the name of the domain column and the sampling variances (`vardir`, a column name, a vector or a one-sided formula), and the choices that differ between models are arguments with documented defaults. Results are S3 objects, as for the modelling functions of base R: a fitted model is a list of class `"fastsae"` with a subclass for its kind of model, and the methods for `print()`, `summary()`, `coef()`, `fitted()`, `residuals()` and `plot()` dispatch on these classes. S3 keeps the results inspectable as ordinary lists; the formal class definitions of S4 and the reference semantics of R6 bring nothing that a fitted model needs. The package imports only \CRANpkg{Rcpp}, \CRANpkg{Matrix}, \CRANpkg{ggplot2}, \CRANpkg{cli}, \CRANpkg{rlang}, \CRANpkg{lifecycle} and base packages; INLA, Python, \CRANpkg{sf} and the reference packages are suggested and needed only by the functions that use them. The test suite of about 500 \CRANpkg{testthat} tests [@wickham2011testthat] checks estimated values, including the agreement with \CRANpkg{sae} and \CRANpkg{emdi} where these are installed, and covers about 96% of the lines of the package.
+
+Table \@ref(tab:functions) lists the main functions. All model functions return objects of class `"fastsae"`, with the estimates, sampling variances, MSEs or posterior summaries and relative standard errors of all areas in one data frame, sampled or not, so the post-estimation functions accept every model. `spatial_test()` tests whether the spatial Fay-Herriot model is needed, by the likelihood ratio test of $\rho = 0$ between the two models fitted by ML, with an optional parametric bootstrap, and reports how much the estimates would change. `diagnose()` computes the goodness-of-fit and bias diagnostics of @brown2001evaluation and residual checks, and `step_sae()` selects covariates by stepwise search, with the information criteria of @marhuenda2014information for EBLUP models and the logarithmic conditional predictive ordinate, WAIC or DIC for HB models. The frequentist functions call C++ code [\CRANpkg{Rcpp}, @eddelbuettel2011rcpp; \CRANpkg{RcppArmadillo}, @eddelbuettel2014rcpparmadillo; \CRANpkg{RcppEigen}, @bates2013fast] that never forms a dense inverse of the marginal covariance matrix. The spatial model works with sparse Cholesky factors of $(\boldsymbol{I} - \rho\boldsymbol{W})^\top(\boldsymbol{I} - \rho\boldsymbol{W})$ and of $(\boldsymbol{I} - \rho\boldsymbol{W})^\top(\boldsymbol{I} - \rho\boldsymbol{W}) + \sigma_u^2\boldsymbol{\Psi}^{-1}$ through the Woodbury identity; the spatio-temporal and two-fold models compute REML scores, Fisher information and the analytical MSE from $T \times T$, $D \times D$ and low-rank blocks; and the unit-level model works with area-level sufficient statistics, profiling $\boldsymbol{\beta}$ and $\sigma_e^2$ out of the (restricted) likelihood. Bootstrap replicates run in parallel with OpenMP; their random numbers are drawn beforehand from R's generator, so the results depend on the seed but not on the number of threads.
 
 The HB functions translate formulas, adjacency information and sampling variances into a model and pass it to an engine object. `inla_engine()` (the default) holds the INLA strategy, the priors and further arguments of `INLA::inla()`; `jax_engine()` holds the device (CPU or GPU), the number of chains and draws and the sampler settings, and runs NumPyro through \CRANpkg{reticulate}. Both engines return the same object, so `print()`, `summary()`, `plot()`, `coef()`, `fitted()` and the post-estimation functions do not depend on how a model was estimated. INLA is not on CRAN and Python is optional, so both are suggested dependencies, as is \CRANpkg{sf} for maps; the frequentist and post-estimation functions need neither INLA nor Python.
 
@@ -273,13 +284,15 @@ The HB functions translate formulas, adjacency information and sampling variance
 fns <- data.frame(
   Function = c("eblup\\_fh(), eblup\\_sfh(), eblup\\_stfh()", "eblup\\_bhf(), eblup\\_twofold()",
                "hb\\_area()", "hb\\_unit(), hb\\_twofold()", "inla\\_engine(), jax\\_engine()",
+               "create\\_weights(), spatial\\_test()",
                "benchmark\\_sae()", "add\\_reliability\\_flags()", "step\\_sae()",
                "diagnose(), autoplot()", "map\\_sae()"),
   Purpose = c("Fay-Herriot, spatial and spatio-temporal EBLUP with analytical or bootstrap MSE",
               "Unit-level and two-fold EBLUP",
-              "Area-level HB models: six likelihoods, spatial, temporal and space-time effects",
+              "Area-level HB models: eight likelihoods, spatial, temporal and space-time effects",
               "Unit-level and two-fold HB models",
               "Estimation engines for the HB functions",
+              "Spatial weight matrices; likelihood ratio test of the spatial Fay-Herriot model",
               "Ratio, difference, MSE-weighted and logit benchmarking at one or two levels",
               "Reliability tiers by relative standard error",
               "Stepwise covariate selection",
@@ -415,7 +428,7 @@ rj_table(e_rows, align = "rrrrr",
          groups = list(list(label = "Gaussian", from = 1, to = k), list(label = "Beta", from = k + 1, to = 2 * k)))
 ```
 
-The same `hb_area()` model can be estimated by INLA or by the No-U-Turn sampler of NumPyro on JAX, on the CPU or a GPU. Table \@ref(tab:engines) compares the engines on Gaussian and beta models with an ICAR area effect on a regular grid with queen adjacency; for the beta model, \CRANpkg{tipsae} was run with its ICAR effect. Each engine ran in its own R process and each fit was run twice on the same data. At $D = `r format(e_ntip, big.mark = ",")`$ INLA fitted the spatial beta model in `r fmt_s(et("beta", "inla", e_ntip))` s, against `r fmt_s(et("beta", "tipsae", e_ntip))` s for \CRANpkg{tipsae} and `r fmt_s(et("beta", "cpu", e_ntip))` s for JAX on the CPU. The JAX engine is a way to check INLA by MCMC rather than a faster alternative to it. Its time grows faster with $D$ than that of INLA, because it represents the ICAR effect through the eigenvectors of the graph Laplacian, which costs $O(D^2)$ per gradient, and for the beta model it runs the sampler twice, once for each stage of the precision. On the CPU it took `r fmt(et("beta", "cpu", e_nmin) / et("beta", "tipsae", e_nmin), 1)` times the time of \CRANpkg{tipsae} at $D = `r e_nmin`$ and `r fmt(et("beta", "cpu", e_ntip) / et("beta", "tipsae", e_ntip), 1)` times at $D = `r format(e_ntip, big.mark = ",")`$. The Apple GPU has a fixed cost of about `r fmt(et("gaussian", "metal", e_nmin) / 60, 0)` minutes per sampler run, as each step of the tree-building loop of NUTS synchronizes GPU and CPU; it pays off only for the largest models. Running NumPyro on Apple GPUs required replacing two operations that \pkg{jax-metal} cannot compile (`popcnt` and `lax.cond` with constant outputs). The posterior means of JAX correlated with those of INLA at $r \ge `r sprintf("%.4f", floor(e_cor_jax * 1e4) / 1e4)`$ with median ratios of posterior standard deviations between `r fmt(e_sd_jax[1], 2)` and `r fmt(e_sd_jax[2], 2)`. The largest split $\hat{R}$ of the JAX fits was `r sprintf("%.3f", e_rhat_jax)`, slightly above the threshold of 1.01 recommended by @vehtari2021rank, so longer chains than these two of 1,000 draws are advisable for inference. Not all \CRANpkg{tipsae} fits converged: the largest $\hat{R}$ was `r sprintf("%.2f", e_rhat_tip)`, at $D = `r format(e_rhat_tip_n, big.mark = ",")`$, in line with the bimodal likelihood described under [Dispersion from the sampling variances](#sec:methods-dispersion), so its times refer to the run length and not to a converged posterior.
+The same `hb_area()` model can be estimated by INLA or by the No-U-Turn sampler of NumPyro on JAX, on the CPU or a GPU. Table \@ref(tab:engines) compares the engines on Gaussian and beta models with an ICAR area effect on a regular grid with queen adjacency; for the beta model, \CRANpkg{tipsae} was run with its ICAR effect. Each engine ran in its own R process and each fit was run twice on the same data. At $D = `r format(e_ntip, big.mark = ",")`$ INLA fitted the spatial beta model in `r fmt_s(et("beta", "inla", e_ntip))` s, against `r fmt_s(et("beta", "tipsae", e_ntip))` s for \CRANpkg{tipsae} and `r fmt_s(et("beta", "cpu", e_ntip))` s for JAX on the CPU. For the likelihoods that INLA supports, the JAX engine is a way to check INLA by MCMC rather than a faster alternative to it; for the extended beta and zero-inflated binomial models it is the only engine. Its time grows faster with $D$ than that of INLA, because it represents the ICAR effect through the eigenvectors of the graph Laplacian, which costs $O(D^2)$ per gradient, and for the beta model it runs the sampler twice, once for each stage of the precision. On the CPU it took `r fmt(et("beta", "cpu", e_nmin) / et("beta", "tipsae", e_nmin), 1)` times the time of \CRANpkg{tipsae} at $D = `r e_nmin`$ and `r fmt(et("beta", "cpu", e_ntip) / et("beta", "tipsae", e_ntip), 1)` times at $D = `r format(e_ntip, big.mark = ",")`$. The Apple GPU has a fixed cost of about `r fmt(et("gaussian", "metal", e_nmin) / 60, 0)` minutes per sampler run, as each step of the tree-building loop of NUTS synchronizes GPU and CPU; it pays off only for the largest models. Running NumPyro on Apple GPUs required replacing two operations that \pkg{jax-metal} cannot compile (`popcnt` and `lax.cond` with constant outputs). The posterior means of JAX correlated with those of INLA at $r \ge `r sprintf("%.4f", floor(e_cor_jax * 1e4) / 1e4)`$ with median ratios of posterior standard deviations between `r fmt(e_sd_jax[1], 2)` and `r fmt(e_sd_jax[2], 2)`. The largest split $\hat{R}$ of the JAX fits was `r sprintf("%.3f", e_rhat_jax)`, slightly above the threshold of 1.01 recommended by @vehtari2021rank, so longer chains than these two of 1,000 draws are advisable for inference. Not all \CRANpkg{tipsae} fits converged: the largest $\hat{R}$ was `r sprintf("%.2f", e_rhat_tip)`, at $D = `r format(e_rhat_tip_n, big.mark = ",")`$, in line with the bimodal likelihood described under [Dispersion from the sampling variances](#sec:methods-dispersion), so its times refer to the run length and not to a converged posterior.
 
 ## Design-based simulation {#sec:mc}
 
@@ -424,7 +437,7 @@ mcs <- mc$summary_table
 lab_mc <- c(Direct = "Direct", FH = "Fay-Herriot EBLUP", SFH = "Spatial Fay-Herriot EBLUP",
             fastsae = "Beta-ICAR, fastsae (INLA)", tipsae = "Beta-ICAR, tipsae (Stan)")
 mc_tab <- data.frame(
-  Estimator = lab_mc[mcs$Estimator],
+  Estimator = unname(lab_mc[mcs$Estimator]),
   RMSE = fmt(mcs$RMSE, 4),
   RRMSE = fmt(mcs$RRMSE, 1),
   MARB = fmt(mcs$MARB, 1),
@@ -441,13 +454,13 @@ tip <- mc$tipsae_settings
 To assess the estimators under repeated sampling from a finite population, we generated a population of `r format(mc$N, big.mark = ",")` individuals in $D = `r mc$D`$ areas on a $20 \times 25$ grid, with a binary outcome that is logistic in two covariates with ICAR and independent area effects, and drew $R = `r mc$R`$ stratified simple random samples of 20 to 50 units per area. The direct estimates were the sample proportions, with a continuity adjustment that keeps them inside $(0, 1)$, and their variances under simple random sampling with the finite population correction. Each sample was fitted by the Fay-Herriot and spatial Fay-Herriot EBLUPs with analytical MSEs (`eblup_fh()`, and `eblup_sfh()` with the row-standardized contiguity matrix), and by beta models with an ICAR area effect and the sampling variances, by `hb_area()` with its defaults and by \CRANpkg{tipsae} (`type_disp = "var"`, `r tip$chains` chains of `r format(tip$iter - tip$warmup, big.mark = ",")` iterations after `r tip$warmup` warm-up iterations). The intervals were $\hat{\theta}_d \pm 1.96\sqrt{\mathrm{mse}_d}$ for the EBLUPs and the 95% credible intervals for the HB fits. The script is `benchmarks/sim_mc_finite_pop_d500.R`.
 
 ```{r mc}
-rj_table(mc_tab, align = "lrrrrrrr", font_size = 9,
+rj_table(mc_tab, align = "lrrrrrrr", font_size = 8,
          caption = sprintf("Design-based simulation ($D = %d$, $R = %d$): root mean squared error, relative RMSE and mean absolute relative bias, averaged over areas; coverage of the 95%% intervals (Monte Carlo standard error across replicates in parentheses) and their mean width; median over areas of the ratio of the mean estimated MSE (posterior variance for the HB fits) to the empirical MSE; and time per fit with %d replicates running in parallel.", mc$D, mc$R, mc$workers))
 ```
 
-All model-based estimators reduced the RMSE of the direct estimator from `r fmt(mrow("Direct")$RMSE, 4)` to between `r fmt(min(mcs$RMSE[-1]), 4)` and `r fmt(max(mcs$RMSE[-1]), 4)` (Table \@ref(tab:mc)). The two beta models were about equally accurate and covered `r fmt(mrow("fastsae")$Coverage, 1)`% and `r fmt(mrow("tipsae")$Coverage, 1)`% of the true proportions. The Fay-Herriot EBLUPs covered `r fmt(mrow("FH")$Coverage, 1)`% (spatial: `r fmt(mrow("SFH")$Coverage, 1)`%), and their analytical MSE estimates were `r fmt(mrow("FH")$MSE_ratio, 2)` and `r fmt(mrow("SFH")$MSE_ratio, 2)` times the empirical MSE in the median area. The largest $\hat{R}$ of the \CRANpkg{tipsae} fits exceeded 1.01 in `r sum(mc$rhat_tip > 1.01)` and 1.05 in `r sum(mc$rhat_tip > 1.05)` of the `r mc$R` replicates. An earlier version of this simulation, with a PC prior on the area standard deviation and the beta precision evaluated at the direct estimates, covered 89.0% with `hb_area()`.
+All model-based estimators reduced the RMSE of the direct estimator from `r fmt(mrow("Direct")$RMSE, 4)` to between `r fmt(min(mcs$RMSE[-1]), 4)` and `r fmt(max(mcs$RMSE[-1]), 4)` (Table \@ref(tab:mc)). The two beta models were about equally accurate and covered `r fmt(mrow("fastsae")$Coverage, 1)`% and `r fmt(mrow("tipsae")$Coverage, 1)`% of the true proportions. The Fay-Herriot EBLUPs covered `r fmt(mrow("FH")$Coverage, 1)`% (spatial: `r fmt(mrow("SFH")$Coverage, 1)`%), and their analytical MSE estimates were `r fmt(mrow("FH")$MSE_ratio, 2)` and `r fmt(mrow("SFH")$MSE_ratio, 2)` times the empirical MSE in the median area. The largest $\hat{R}$ of the \CRANpkg{tipsae} fits exceeded 1.01 in `r sum(mc$rhat_tip > 1.01)` and 1.05 in `r sum(mc$rhat_tip > 1.05)` of the `r mc$R` replicates.
 
-# Example: poverty in Emilia-Romagna {#sec:applications}
+# A complete workflow {#sec:applications}
 
 We illustrate a complete workflow with the head-count poverty ratios of the 38 health districts of the Italian region Emilia-Romagna in 2016, distributed with \CRANpkg{tipsae} [@denicolo2024tipsae]. The data contain the direct estimates `hcr`, their sampling variances `vars`, the sample sizes `n` (10 to 285 households), the populations `pop` and the province `prov` of each district, and a shapefile of the districts. The only covariate, `x`, is artificial, so the example illustrates the software rather than a substantive analysis.
 
@@ -460,21 +473,29 @@ W <- spdep::nb2mat(spdep::poly2nb(shp), style = "B")
 dimnames(W) <- list(emilia_cs$id, emilia_cs$id)
 ```
 
-We fit a Fay-Herriot model and a beta model with a BYM2 area effect, both with the sampling variances of the direct estimates:
+Before choosing a spatial model, `spatial_test()` compares the Fay-Herriot model with the spatial Fay-Herriot model, with the row-standardized contiguity matrix that the latter expects:
+
+```{r spatial-test, echo = TRUE}
+st <- spatial_test(hcr ~ x, vardir = "vars", data = emilia_cs,
+  W = W / rowSums(W), B = 200, seed = 1)
+st$lrt[c("statistic", "p_value", "p_value_boot")]
+```
+
+The likelihood ratio test rejects $\rho = 0$ at the 5% level (asymptotic $p = `r fmt(st$lrt$p_value, 3)`$, bootstrap $p = `r fmt(st$lrt$p_value_boot, 3)`$), so the area effects are spatially correlated. We therefore fit the spatial Fay-Herriot model and, for comparison, a beta model with a BYM2 area effect, which keeps the estimates inside $(0, 1)$ and lets the data decide through its mixing parameter how much of the area variation is spatial; both use the sampling variances of the direct estimates:
 
 ```{r fit, echo = TRUE}
-fit_fh <- eblup_fh(hcr ~ x, vardir = "vars", domain = "id",
-  data = emilia_cs, print_result = FALSE)
+fit_sfh <- eblup_sfh(hcr ~ x, vardir = "vars", domain = "id",
+  data = emilia_cs, W = W / rowSums(W), print_result = FALSE)
 fit_beta <- hb_area(hcr ~ x, data = emilia_cs, domain = "id",
   vardir = "vars", family = "beta", spatial = "bym2", W = W,
   print_result = FALSE)
 ```
 
 ```{r compare}
-cmp <- merge(fit_fh$df_eblup, fit_beta$df_hb, by = "domain")
+cmp <- merge(fit_sfh$df_eblup, fit_beta$df_hb, by = "domain")
 ```
 
-The two sets of estimates are close: they differ by at most `r fmt(max(abs(cmp$eblup - cmp$hb)), 3)`, and the median RSE is `r fmt(median(cmp$rse.x), 1)`% for the Fay-Herriot model and `r fmt(median(cmp$rse.y), 1)`% for the beta model.
+The two sets of estimates are close: they differ by at most `r fmt(max(abs(cmp$eblup - cmp$hb)), 3)`, and the median RSE is `r fmt(median(cmp$rse.x), 1)`% for the spatial Fay-Herriot model and `r fmt(median(cmp$rse.y), 1)`% for the beta model.
 
 The regional poverty ratio, estimated directly from the regional sample, is precise enough to publish, so we benchmark the district estimates to it, and to the provincial direct estimates, with the logit adjustment that keeps them in $(0, 1)$. For the illustration we use population-weighted means of the district direct estimates as targets:
 
@@ -487,31 +508,31 @@ bm <- benchmark_sae(fit_beta, target = prov_target, group = emilia_cs$prov,
 head(bm[, c("domain", "group", "original", "benchmarked")], 4)
 ```
 
-Finally, the estimates are classified by their RSE and mapped (Figure \@ref(fig:map)):
+The result keeps the MSE of the benchmarked estimates (columns `mse_benchmarked` and `rse_benchmarked`), which the reliability classification and the maps use. Finally, the benchmarked estimates are classified by their RSE and mapped (Figure \@ref(fig:map)):
 
 ```{r reliability, echo = TRUE}
-as.data.frame(table(tier = add_reliability_flags(fit_beta)$reliability))
+as.data.frame(table(tier = add_reliability_flags(bm)$reliability))
 ```
 
-```{r map, echo = TRUE, fig.width = 7, fig.height = 3.6, out.width = "100%", fig.cap = "Head-count poverty ratios of the health districts of Emilia-Romagna in 2016 estimated by the beta model with a BYM2 area effect (left) and their relative standard errors (right).", fig.alt = "Two choropleth maps of the 38 health districts of Emilia-Romagna. Left: estimated poverty ratios. Right: relative standard errors in percent."}
-p_est <- map_sae(fit_beta, sf_geom = shp, key = "NAME_DISTRICT",
+```{r map, echo = TRUE, fig.width = 7, fig.height = 3.6, out.width = "100%", fig.cap = "Head-count poverty ratios of the health districts of Emilia-Romagna in 2016 estimated by the beta model with a BYM2 area effect and benchmarked to the provincial and regional targets (left), and their relative standard errors (right).", fig.alt = "Two choropleth maps of the 38 health districts of Emilia-Romagna. Left: benchmarked estimates of the poverty ratio. Right: relative standard errors of the benchmarked estimates in percent."}
+p_est <- map_sae(bm, sf_geom = shp, key = "NAME_DISTRICT",
   type = "estimate", title = "Head-count ratio", subtitle = "")
-p_rse <- map_sae(fit_beta, sf_geom = shp, key = "NAME_DISTRICT",
+p_rse <- map_sae(bm, sf_geom = shp, key = "NAME_DISTRICT",
   type = "rse", title = "RSE (%)", subtitle = "")
 patchwork::wrap_plots(p_est, p_rse)
 ```
 
 # Summary and discussion {#sec:summary}
 
-\CRANpkg{fastsae} brings the frequentist and hierarchical Bayes small area models used in official statistics, and the steps that follow a fit, together in one interface. On the same data, the compiled frequentist implementations reproduce the estimates of \CRANpkg{sae} and fit the spatial Fay-Herriot model with analytical MSE for 1,000 areas in `r fmt_s(med(b_sfh, "fastsae", 1000))` s, against `r fmt_s(med(b_sfh, "sae", 1000))` s for \CRANpkg{sae}. The HB functions fit beta and other non-Gaussian models in seconds with INLA, and the same models can be checked against full MCMC with the JAX engine without rewriting them.
+\CRANpkg{fastsae} brings the frequentist and hierarchical Bayes small area models used in official statistics, and the steps that follow a fit, together in one interface. On the same data, the compiled frequentist implementations reproduce the estimates of \CRANpkg{sae} and fit the spatial Fay-Herriot model with analytical MSE for 1,000 areas in `r fmt_s(med(b_sfh, "fastsae", 1000))` s, against `r fmt_s(med(b_sfh, "sae", 1000))` s for \CRANpkg{sae}. The HB functions fit beta and other non-Gaussian models in seconds with INLA; the same models can be checked against full MCMC with the JAX engine without rewriting them, and the JAX engine also fits the extended beta and zero-inflated binomial models that INLA lacks.
 
 Some limitations should be kept in mind. INLA has a fixed cost per fit, so for small Gaussian models numerical integration as in \CRANpkg{hbsae} is faster: for the Fay-Herriot model with `r max(b_hbn$n)` areas, `hb_area()` took `r fmt_s(med(b_hbn, "fastsae", max(b_hbn$n)))` s and `hbsae::fSAE.Area()` `r fmt_s(med(b_hbn, "hbsae", max(b_hbn$n)))` s (script `benchmarks/bench_hb_normal.R`). The beta and negative binomial dispersions are fixed at first-stage posterior means, and their uncertainty is not propagated; the gamma shape is fixed at the direct estimates. Variance estimates of zero are reported but not prevented, as they would be by adjusted likelihoods [@yoshimori2014new]. INLA is an approximation whose accuracy can deteriorate for non-Gaussian likelihoods with very little information per area; the JAX engine allows such cases to be checked. Our benchmarks were run on a single machine.
 
-Future work will add unit-level models for binary and count outcomes that use unit-level population covariates, as the empirical best predictor of @molina2010small does (the present `hb_unit()` predicts the non-sampled units at the mean covariates, which is approximate for these families), a two-stage shape for the gamma model, zero-inflated beta models for indicators with many zeros, and second-order MSE estimators for benchmarked EBLUPs.
+Future work will add unit-level models for binary and count outcomes that use unit-level population covariates, as the empirical best predictor of @molina2010small does (the present `hb_unit()` predicts the non-sampled units at the mean covariates, which is approximate for these families), a two-stage shape for the gamma model, and second-order MSE estimators for benchmarked EBLUPs.
 
 # Computational details {.unnumbered}
 
-The results were obtained with R 4.6.1, \CRANpkg{fastsae} 1.0.0, \pkg{R-INLA} `r eng$meta$inla`, \CRANpkg{tipsae} 1.0.3, \CRANpkg{sae} 1.3, \CRANpkg{emdi} 2.2.3 and \CRANpkg{hbsae} 1.2; the JAX engine used JAX `r unname(attr(eng$runs[["beta cpu"]], "python")[["jax"]])` and NumPyro `r unname(attr(eng$runs[["beta cpu"]], "python")[["numpyro"]])`. R and the packages are available from CRAN at <https://CRAN.R-project.org/>, \pkg{R-INLA} from <https://www.r-inla.org/>, and the source of \CRANpkg{fastsae}, including the benchmark scripts, from <https://github.com/ridsonap/fastsae>.
+The results were obtained with R 4.6.1 [@R], \CRANpkg{fastsae} 1.0.0, \pkg{R-INLA} `r eng$meta$inla`, \CRANpkg{tipsae} 1.0.3, \CRANpkg{sae} 1.3, \CRANpkg{emdi} 2.2.3 and \CRANpkg{hbsae} 1.2; the JAX engine used JAX `r unname(attr(eng$runs[["beta cpu"]], "python")[["jax"]])` and NumPyro `r unname(attr(eng$runs[["beta cpu"]], "python")[["numpyro"]])`. R and the packages are available from CRAN at <https://CRAN.R-project.org/>. \pkg{R-INLA} is open source but not distributed through CRAN; it is installed from <https://www.r-inla.org/> and is needed only by the HB functions with the default engine. JAX and NumPyro are open-source Python libraries, installed by `setup_numpyro_env()`. The source of \CRANpkg{fastsae}, including the benchmark scripts, is at <https://github.com/ridsonap/fastsae>. The tables and figures of this article are computed from the stored outputs of these scripts; the example runs in less than a minute.
 
 # Acknowledgments {.unnumbered}
 
