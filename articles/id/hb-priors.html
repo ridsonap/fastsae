@@ -175,6 +175,8 @@ yang ditentukan oleh <code>family</code> (lihat <a href="#prior-untuk-likelihood
 <td>
 <em>intercept</em> datar; lainnya
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>
+untuk <a href="#satuan-respons-dan-kovariat">data yang
+distandardisasi</a>
 </td>
 </tr>
 <tr class="even">
@@ -387,8 +389,9 @@ SAR</td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
 </td>
 <td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>;
-<em>intercept</em> datar (INLA) atau hampir datar (JAX)</td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>
+pada skala yang distandardisasi; <em>intercept</em> datar (INLA) atau
+hampir datar (JAX)</td>
 <td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>10</mn><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 10^2)</annotation></semantics></math>
 pada skala yang distandardisasi
@@ -405,8 +408,8 @@ respons unit untuk <code><a href="../../reference/hb_unit.html">hb_unit()</a></c
 yang hampir datar
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>10</mn><mn>6</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 10^6)</annotation></semantics></math>,
 <em>intercept</em>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>10</mn><mn>4</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 10^4)</annotation></semantics></math>)
-agar kovariat benchmarking tidak ikut disusutkan.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>10</mn><mn>4</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 10^4)</annotation></semantics></math>,
+pada skala yang sama) agar kovariat benchmarking tidak ikut disusutkan.
 <code><a href="../../reference/hb_engine.html">inla_engine()</a></code> menuliskan prior half-normal sebagai prior
 <code>expression:</code> pada logaritma presisi
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mi>−</mi><mn>2</mn><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\theta = -2 \log \sigma</annotation></semantics></math>,
@@ -426,6 +429,111 @@ skala global
 dan <em>slab</em>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>c</mi><mn>2</mn></msup><mo>∼</mo></mrow><annotation encoding="application/x-tex">c^2 \sim</annotation></semantics></math>
 Inv-Gamma<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>8</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(2, 8)</annotation></semantics></math>.</p>
+</div>
+<div class="section level2">
+<h2 id="satuan-respons-dan-kovariat">Satuan respons dan kovariat<a class="anchor" aria-label="anchor" href="#satuan-respons-dan-kovariat"></a>
+</h2>
+<p>Estimasi seharusnya tidak berubah ketika pengeluaran dinyatakan dalam
+rupiah alih-alih juta rupiah, atau ketika sebuah kovariat berupa
+persentase alih-alih proporsi. Dengan <code>scale = TRUE</code>, nilai
+bawaan ketiga fungsi, estimasinya memang tidak berubah. Modelnya
+diestimasi pada</p>
+<ul>
+<li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>/</mi><msub><mi>s</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">y / s_y</annotation></semantics></math>
+dengan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>y</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">d</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">s_y = \mathrm{sd}(y)</annotation></semantics></math>
+(dan
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>d</mi></msub><mi>/</mi><msubsup><mi>s</mi><mi>y</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">V_d / s_y^2</annotation></semantics></math>),
+hanya untuk model Gaussian;</li>
+<li>setiap kolom matriks desain yang dibagi dengan simpangan bakunya
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>j</mi></msub><annotation encoding="application/x-tex">s_j</annotation></semantics></math>
+pada baris yang tersampel. Kolom yang hanya memiliki dua nilai dibagi
+dengan selisih keduanya, sehingga <em>dummy</em> 0/1 tidak berubah.
+<code><a href="../../reference/hb_engine.html">jax_engine()</a></code> juga memusatkan kolom yang rata-ratanya
+berjarak lebih dari 10 simpangan baku dari 0, misalnya tahun kalender,
+karena prior <em>intercept</em>-nya tidak sepenuhnya datar.</li>
+</ul>
+<p>Semua hasil kemudian dikembalikan ke satuan data: estimasi, simpangan
+baku, koefisien, varians, DIC, dan WAIC. Pada skala tersebut prior
+koefisiennya adalah
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>,
+yang pada skala aslinya berarti</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mspace width="0.278em"></mspace><mn>1000</mn><mspace width="0.167em"></mspace><mfrac><msubsup><mi>s</mi><mi>y</mi><mn>2</mn></msubsup><msubsup><mi>s</mi><mi>j</mi><mn>2</mn></msubsup></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\beta_j \sim N\left(0,\; 1000\, \frac{s_y^2}{s_j^2}\right).</annotation></semantics></math></p>
+<p>Prior yang mengikuti skala data sudah lazim dipakai: Gelman dkk.
+(2008) menerapkan prior bawaannya pada input yang sudah diskalakan, dan
+rstanarm memakai
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>2.5</mn><mn>2</mn></msup><msubsup><mi>s</mi><mi>y</mi><mn>2</mn></msubsup><mi>/</mi><msubsup><mi>s</mi><mi>j</mi><mn>2</mn></msubsup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 2.5^2 s_y^2 / s_j^2)</annotation></semantics></math>,
+bentuk yang sama tetapi jauh lebih ketat. Gómez-Rubio, Bivand, dan Rue
+(2021) menskalakan kovariat untuk INLA karena alasan numerik.</p>
+<p>Tanpa penskalaan (<code>scale = FALSE</code>) ada dua hal yang
+bergantung pada satuan. INLA memulai pencarian modus dari logaritma
+presisi 4, yaitu simpangan baku 0,14, apa pun responsnya; untuk respons
+dalam satuan besar, varians areanya tidak ditemukan. Selain itu,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>
+pada koefisien mentah menyusutkan koefisien bila respons bersatuan besar
+atau simpangan baku kovariatnya kecil. Dalam simulasi pengeluaran per
+kapita (60 area, 25 himpunan data,
+<code>benchmarks/validation/units_scale.R</code>):</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+</colgroup>
+<thead><tr class="header">
+<th>Satuan <code>y</code>
+</th>
+<th><code>scale</code></th>
+<th>RMSE (juta rupiah)</th>
+<th>Cakupan 95%</th>
+<th>Koefisien / koefisien sebenarnya</th>
+<th>Estimasi yang gagal / memberi peringatan</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>juta rupiah</td>
+<td><code>TRUE</code></td>
+<td>0,078</td>
+<td>0,941</td>
+<td>1,00</td>
+<td>0 / 0</td>
+</tr>
+<tr class="even">
+<td>juta rupiah</td>
+<td><code>FALSE</code></td>
+<td>0,078</td>
+<td>0,941</td>
+<td>1,00</td>
+<td>0 / 0</td>
+</tr>
+<tr class="odd">
+<td>rupiah</td>
+<td><code>TRUE</code></td>
+<td>0,078</td>
+<td>0,941</td>
+<td>1,00</td>
+<td>0 / 0</td>
+</tr>
+<tr class="even">
+<td>rupiah</td>
+<td><code>FALSE</code></td>
+<td>1,21</td>
+<td>0</td>
+<td>0,00</td>
+<td>2 / 6</td>
+</tr>
+</tbody>
+</table>
+<p>EBLUP, yang tidak memakai prior, memiliki RMSE 0,078 pada kedua
+satuan. Pada baris terakhir, 17 dari 25 hasil salah tanpa peringatan apa
+pun.</p>
+<p>Bila skala datanya sudah wajar, <code>scale</code> hampir tidak
+berpengaruh: pada <code>mys</code>, estimasi model Gaussian dengan kedua
+pengaturan berbeda kurang dari 0,01 simpangan baku posterior.</p>
 </div>
 <div class="section level2">
 <h2 id="prior-untuk-likelihood">Prior untuk likelihood<a class="anchor" aria-label="anchor" href="#prior-untuk-likelihood"></a>
@@ -548,10 +656,12 @@ di bawah
 PC<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>0.01</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1, 0.01)</annotation></semantics></math>
 mencakup 94%, 85%, dan 38% rata-rata sebenarnya untuk data yang sama
 dalam tiga satuan (<code>y</code> dikalikan 0,1, 1, dan 10).</p>
-<p>Menskalakan prior terhadap respons menghilangkan ketergantungan pada
-satuan. Di antara prior yang sudah diskalakan, <em>half-normal</em>
-mencapai cakupan setara dengan selang EBLUP, sedangkan prior PC, yang
-menaruh banyak massa peluang di dekat
+<p>Menskalakan prior terhadap respons membuat prior itu tidak bergantung
+pada satuan (koefisien dan pencarian modus oleh INLA memerlukan lebih
+dari itu, lihat <a href="#satuan-respons-dan-kovariat">Satuan respons
+dan kovariat</a>). Di antara prior yang sudah diskalakan,
+<em>half-normal</em> mencapai cakupan setara dengan selang EBLUP,
+sedangkan prior PC, yang menaruh banyak massa peluang di dekat
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sigma = 0</annotation></semantics></math>,
 masih menyusutkan simpangan baku area
 (<code>benchmarks/validation/default_sd_prior.R</code>; 150 ulangan,
@@ -1040,6 +1150,18 @@ bawaan.</p>
 <span>  data <span class="op">=</span> <span class="va">d</span>, family <span class="op">=</span> <span class="st">"nbinomial"</span>, exposure <span class="op">=</span> <span class="st">"E"</span>,</span>
 <span>  engine <span class="op">=</span> <span class="fu"><a href="../../reference/hb_engine.html">inla_engine</a></span><span class="op">(</span>control.family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hyper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>prior <span class="op">=</span> <span class="st">"pc.mgamma"</span>, param <span class="op">=</span> <span class="fl">7</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>Prior yang Anda tetapkan dinyatakan dalam satuan data, juga dengan
+<code>scale = TRUE</code>: <code>prior_prec</code> adalah prior untuk
+presisi suatu efek dalam satuan respons, dan
+<code>control.fixed = list(mean = 0, prec = 1)</code> adalah prior
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1)</annotation></semantics></math>
+untuk koefisien kovariat sesuai satuan yang diberikan. Prior tersebut
+dikonversi untuk model yang diskalakan. Ini berlaku untuk prior
+<code>loggamma</code>, <code>pc.prec</code>, <code>gaussian</code>,
+<code>laplace</code>, <code>logtnormal</code>, <code>flat</code>,
+<code>expression:</code>, dan <code>table:</code>; prior lainnya
+menghasilkan galat pada model Gaussian dan memerlukan
+<code>scale = FALSE</code>.</p>
 <p>Argumen lainnya adalah <code>prior_phi</code> (BYM2),
 <code>prior_rho</code> (Leroux, SAR), <code>prior_prec_time</code> dan
 <code>prior_rho_time</code> (efek temporal), serta
@@ -1058,6 +1180,13 @@ tabel pertama:</p>
 <ul>
 <li>Gelman, A. (2006). Prior distributions for variance parameters in
 hierarchical models. <em>Bayesian Analysis</em>, 1(3), 515-534.</li>
+<li>Gelman, A., Jakulin, A., Pittau, M. G. and Su, Y.-S. (2008). A
+weakly informative default prior distribution for logistic and other
+regression models. <em>The Annals of Applied Statistics</em>, 2(4),
+1360-1383.</li>
+<li>Gómez-Rubio, V., Bivand, R. S. and Rue, H. (2021). Estimating
+spatial econometrics models with integrated nested Laplace
+approximation. <em>Mathematics</em>, 9(17), 2044.</li>
 <li>Janicki, R. (2020). Properties of the beta regression model for
 small area estimation of proportions and application to estimation of
 poverty rates. <em>Communications in Statistics - Theory and

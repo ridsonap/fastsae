@@ -324,12 +324,12 @@ argumen <code><a href="../../reference/eblup_bhf.html">eblup_bhf()</a></code>:</
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hbu</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"samp_size"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain samp_size       hb       sd  ci_lower ci_upper</span></span>
-<span><span class="co">#&gt; 1      1         1 122.7622 8.830117 105.45520 140.0693</span></span>
-<span><span class="co">#&gt; 2      2         1 123.7026 8.683489 106.68301 140.7223</span></span>
-<span><span class="co">#&gt; 3      3         1 112.3200 9.473758  93.75143 130.8886</span></span>
-<span><span class="co">#&gt; 4      4         2 114.8015 7.971418  99.17756 130.4255</span></span>
-<span><span class="co">#&gt; 5      5         3 136.7638 8.586792 119.93371 153.5939</span></span>
-<span><span class="co">#&gt; 6      6         3 108.7913 7.382382  94.32185 123.2608</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      1         1 122.8777 8.959510 105.31710 140.4384</span></span>
+<span><span class="co">#&gt; 2      2         1 123.7892 8.818248 106.50543 141.0730</span></span>
+<span><span class="co">#&gt; 3      3         1 112.1085 9.587295  93.31740 130.8996</span></span>
+<span><span class="co">#&gt; 4      4         2 114.6937 8.075615  98.86547 130.5219</span></span>
+<span><span class="co">#&gt; 5      5         3 137.0954 8.573221 120.29190 153.8989</span></span>
+<span><span class="co">#&gt; 6      6         3 108.9583 7.432195  94.39118 123.5254</span></span></code></pre></div>
 <p>Untuk setiap <em>county</em>, rata-rata posteriornya dekat dengan
 EBLUP:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -342,18 +342,18 @@ EBLUP:</p>
 <span>  sd_hb <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit_hbu</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">sd</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;    County n eblup    hb rmse_eblup sd_hb</span></span>
-<span><span class="co">#&gt; 1       1 1 122.6 122.8        9.0   8.8</span></span>
-<span><span class="co">#&gt; 2       2 1 123.5 123.7        8.4   8.7</span></span>
-<span><span class="co">#&gt; 3       3 1 113.0 112.3        9.0   9.5</span></span>
-<span><span class="co">#&gt; 4       4 2 115.0 114.8        7.3   8.0</span></span>
-<span><span class="co">#&gt; 5       5 3 137.3 136.8        5.7   8.6</span></span>
-<span><span class="co">#&gt; 6       6 3 109.0 108.8        7.7   7.4</span></span>
-<span><span class="co">#&gt; 7       7 3 116.5 116.5        7.0   6.9</span></span>
-<span><span class="co">#&gt; 8       8 3 122.8 122.6        6.6   6.9</span></span>
-<span><span class="co">#&gt; 9       9 4 111.6 111.1        6.2   6.9</span></span>
-<span><span class="co">#&gt; 10     10 5 124.2 124.4        6.2   6.0</span></span>
-<span><span class="co">#&gt; 11     11 5 112.5 113.3        5.0   7.3</span></span>
-<span><span class="co">#&gt; 12     12 6 131.3 131.3        5.3   5.7</span></span></code></pre></div>
+<span><span class="co">#&gt; 1       1 1 122.6 122.9        9.0   9.0</span></span>
+<span><span class="co">#&gt; 2       2 1 123.5 123.8        8.4   8.8</span></span>
+<span><span class="co">#&gt; 3       3 1 113.0 112.1        9.0   9.6</span></span>
+<span><span class="co">#&gt; 4       4 2 115.0 114.7        7.3   8.1</span></span>
+<span><span class="co">#&gt; 5       5 3 137.3 137.1        5.7   8.6</span></span>
+<span><span class="co">#&gt; 6       6 3 109.0 109.0        7.7   7.4</span></span>
+<span><span class="co">#&gt; 7       7 3 116.5 116.4        7.0   7.0</span></span>
+<span><span class="co">#&gt; 8       8 3 122.8 122.7        6.6   7.0</span></span>
+<span><span class="co">#&gt; 9       9 4 111.6 111.3        6.2   7.0</span></span>
+<span><span class="co">#&gt; 10     10 5 124.2 124.3        6.2   6.1</span></span>
+<span><span class="co">#&gt; 11     11 5 112.5 113.0        5.0   7.2</span></span>
+<span><span class="co">#&gt; 12     12 6 131.3 131.2        5.3   5.8</span></span></code></pre></div>
 <p>Kedua himpunan estimasi berselisih paling banyak sekitar 1 hektare
 (kurang dari 1% rata-rata <em>county</em>). Akar MSE bootstrap dan
 simpangan baku posterior adalah dua besaran yang berbeda; di sini
@@ -424,7 +424,7 @@ populasinya, baik oleh <code><a href="../../reference/eblup_bhf.html">eblup_bhf(
 <span><span class="co">#&gt; [1] 1</span></span>
 <span><span class="va">fit_hbu1</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span><span class="va">fit_hbu1</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">domain</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"samp_size"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   domain samp_size       hb       sd</span></span>
-<span><span class="co">#&gt; 1      1         0 119.4854 11.05936</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      1         0 119.4832 11.07135</span></span></code></pre></div>
 <p>Rata-rata populasi di <code>Xpop</code> harus lengkap. Rata-rata yang
 hilang menimbulkan galat, karena prediksi untuk <em>county</em> tersebut
 akan keliru. <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> juga dapat mengestimasi respons

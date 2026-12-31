@@ -171,6 +171,8 @@ set by <code>family</code> (see <a href="#priors-of-the-likelihood">Priors of th
 <td>fixed effects</td>
 <td>intercept flat; others
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>
+for the <a href="#units-of-the-response-and-the-covariates">standardised
+data</a>
 </td>
 </tr>
 <tr class="even">
@@ -381,8 +383,9 @@ SAR
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
 </td>
 <td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>;
-intercept flat (INLA) or nearly flat (JAX)</td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>
+on the standardised scale; intercept flat (INLA) or nearly flat
+(JAX)</td>
 <td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>10</mn><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 10^2)</annotation></semantics></math>
 on the standardised scale
@@ -399,9 +402,9 @@ responses for <code><a href="../reference/hb_unit.html">hb_unit()</a></code>). W
 priors
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>10</mn><mn>6</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 10^6)</annotation></semantics></math>,
 intercept
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>10</mn><mn>4</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 10^4)</annotation></semantics></math>)
-instead, so that the benchmarking covariate is not shrunk.
-<code><a href="../reference/hb_engine.html">inla_engine()</a></code> writes the half-normal prior as an
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>10</mn><mn>4</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 10^4)</annotation></semantics></math>,
+on the same scale) instead, so that the benchmarking covariate is not
+shrunk. <code><a href="../reference/hb_engine.html">inla_engine()</a></code> writes the half-normal prior as an
 <code>expression:</code> prior on the log precision
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mi>−</mi><mn>2</mn><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\theta = -2 \log \sigma</annotation></semantics></math>,
 so that INLA and NumPyro use the same density.</p>
@@ -419,6 +422,109 @@ global scale
 and slab
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>c</mi><mn>2</mn></msup><mo>∼</mo></mrow><annotation encoding="application/x-tex">c^2 \sim</annotation></semantics></math>
 Inv-Gamma<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>8</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(2, 8)</annotation></semantics></math>.</p>
+</div>
+<div class="section level2">
+<h2 id="units-of-the-response-and-the-covariates">Units of the response and the covariates<a class="anchor" aria-label="anchor" href="#units-of-the-response-and-the-covariates"></a>
+</h2>
+<p>A model should not give other estimates when expenditure is in rupiah
+instead of millions of rupiah, or a covariate is a percentage instead of
+a proportion. With <code>scale = TRUE</code>, the default of the three
+functions, it does not. The model is fitted to</p>
+<ul>
+<li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>/</mi><msub><mi>s</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">y / s_y</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>y</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">d</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">s_y = \mathrm{sd}(y)</annotation></semantics></math>
+(and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>d</mi></msub><mi>/</mi><msubsup><mi>s</mi><mi>y</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">V_d / s_y^2</annotation></semantics></math>),
+for Gaussian models only;</li>
+<li>each column of the design matrix divided by its standard deviation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>j</mi></msub><annotation encoding="application/x-tex">s_j</annotation></semantics></math>
+over the sampled rows. A column with two values is divided by their
+difference, so 0/1 dummies stay as they are. <code><a href="../reference/hb_engine.html">jax_engine()</a></code>
+also centres columns whose mean is more than 10 standard deviations from
+0, such as calendar years, because its intercept prior is not completely
+flat.</li>
+</ul>
+<p>All results are then converted back: estimates, SDs, coefficients,
+variances, DIC and WAIC are in the units of the data. On these scales
+the prior of the coefficients is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>,
+which on the original ones is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub><mo>∼</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mspace width="0.278em"></mspace><mn>1000</mn><mspace width="0.167em"></mspace><mfrac><msubsup><mi>s</mi><mi>y</mi><mn>2</mn></msubsup><msubsup><mi>s</mi><mi>j</mi><mn>2</mn></msubsup></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\beta_j \sim N\left(0,\; 1000\, \frac{s_y^2}{s_j^2}\right).</annotation></semantics></math></p>
+<p>Priors that follow the scale of the data are common practice: Gelman
+et al. (2008) put their default prior on rescaled inputs, and rstanarm
+uses
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>2.5</mn><mn>2</mn></msup><msubsup><mi>s</mi><mi>y</mi><mn>2</mn></msubsup><mi>/</mi><msubsup><mi>s</mi><mi>j</mi><mn>2</mn></msubsup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 2.5^2 s_y^2 / s_j^2)</annotation></semantics></math>,
+the same form but much tighter. Gómez-Rubio, Bivand and Rue (2021)
+rescale covariates for INLA for numerical reasons.</p>
+<p>Without scaling (<code>scale = FALSE</code>) two things depend on the
+units. INLA starts its search for the mode at a log precision of 4, an
+SD of 0.14, whatever the response; with a response in large units it
+does not find the area variance. And
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1000)</annotation></semantics></math>
+on the raw coefficients shrinks those of a response in large units or of
+a covariate with a small SD. In a simulation of per-capita expenditure
+(60 areas, 25 data sets,
+<code>benchmarks/validation/units_scale.R</code>):</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+</colgroup>
+<thead><tr class="header">
+<th>Unit of <code>y</code>
+</th>
+<th><code>scale</code></th>
+<th>RMSE (million rupiah)</th>
+<th>Coverage, 95%</th>
+<th>Slope / true slope</th>
+<th>Fits that failed / warned</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>million rupiah</td>
+<td><code>TRUE</code></td>
+<td>0.078</td>
+<td>0.941</td>
+<td>1.00</td>
+<td>0 / 0</td>
+</tr>
+<tr class="even">
+<td>million rupiah</td>
+<td><code>FALSE</code></td>
+<td>0.078</td>
+<td>0.941</td>
+<td>1.00</td>
+<td>0 / 0</td>
+</tr>
+<tr class="odd">
+<td>rupiah</td>
+<td><code>TRUE</code></td>
+<td>0.078</td>
+<td>0.941</td>
+<td>1.00</td>
+<td>0 / 0</td>
+</tr>
+<tr class="even">
+<td>rupiah</td>
+<td><code>FALSE</code></td>
+<td>1.21</td>
+<td>0</td>
+<td>0.00</td>
+<td>2 / 6</td>
+</tr>
+</tbody>
+</table>
+<p>The EBLUP, which has no prior, has an RMSE of 0.078 in both units. In
+the last row 17 of the 25 fits were wrong without any warning.</p>
+<p>When the data are already on a moderate scale, <code>scale</code>
+hardly matters: on <code>mys</code> the estimates of the Gaussian models
+with the two settings differ by less than 0.01 posterior SD.</p>
 </div>
 <div class="section level2">
 <h2 id="priors-of-the-likelihood">Priors of the likelihood<a class="anchor" aria-label="anchor" href="#priors-of-the-likelihood"></a>
@@ -533,9 +639,11 @@ In a Fay-Herriot simulation (30 areas) the 95% intervals under
 PC<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>0.01</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1, 0.01)</annotation></semantics></math>
 covered 94%, 85% and 38% of the true means with the same data in three
 units (<code>y</code> times 0.1, 1 and 10).</p>
-<p>Scaling the prior to the response removes the dependence on the unit.
-Among the scaled priors, the half-normal covered as the EBLUP intervals,
-while the PC priors, which put much mass near
+<p>Scaling the prior to the response makes it independent of the unit
+(the coefficients and INLA’s mode search need more, see <a href="#units-of-the-response-and-the-covariates">Units of the response
+and the covariates</a>). Among the scaled priors, the half-normal
+covered as the EBLUP intervals, while the PC priors, which put much mass
+near
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sigma = 0</annotation></semantics></math>,
 still shrank the area SD
 (<code>benchmarks/validation/default_sd_prior.R</code>; 150 replicates,
@@ -1006,6 +1114,17 @@ hyperparameter. A prior given there replaces the default.</p>
 <span>  data <span class="op">=</span> <span class="va">d</span>, family <span class="op">=</span> <span class="st">"nbinomial"</span>, exposure <span class="op">=</span> <span class="st">"E"</span>,</span>
 <span>  engine <span class="op">=</span> <span class="fu"><a href="../reference/hb_engine.html">inla_engine</a></span><span class="op">(</span>control.family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hyper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>prior <span class="op">=</span> <span class="st">"pc.mgamma"</span>, param <span class="op">=</span> <span class="fl">7</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>Priors that you set are in the units of the data, with
+<code>scale = TRUE</code> as well: <code>prior_prec</code> is a prior on
+the precision of an effect in the unit of the response, and
+<code>control.fixed = list(mean = 0, prec = 1)</code> a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 1)</annotation></semantics></math>
+prior on the coefficients of the covariates as given. They are converted
+for the scaled model. This works for the priors <code>loggamma</code>,
+<code>pc.prec</code>, <code>gaussian</code>, <code>laplace</code>,
+<code>logtnormal</code>, <code>flat</code>, <code>expression:</code> and
+<code>table:</code>; others stop with an error for a Gaussian model and
+need <code>scale = FALSE</code>.</p>
 <p>The other arguments are <code>prior_phi</code> (BYM2),
 <code>prior_rho</code> (Leroux, SAR), <code>prior_prec_time</code> and
 <code>prior_rho_time</code> (temporal effect) and
@@ -1024,6 +1143,13 @@ table:</p>
 <ul>
 <li>Gelman, A. (2006). Prior distributions for variance parameters in
 hierarchical models. <em>Bayesian Analysis</em>, 1(3), 515-534.</li>
+<li>Gelman, A., Jakulin, A., Pittau, M. G. and Su, Y.-S. (2008). A
+weakly informative default prior distribution for logistic and other
+regression models. <em>The Annals of Applied Statistics</em>, 2(4),
+1360-1383.</li>
+<li>Gómez-Rubio, V., Bivand, R. S. and Rue, H. (2021). Estimating
+spatial econometrics models with integrated nested Laplace
+approximation. <em>Mathematics</em>, 9(17), 2044.</li>
 <li>Janicki, R. (2020). Properties of the beta regression model for
 small area estimation of proportions and application to estimation of
 poverty rates. <em>Communications in Statistics - Theory and

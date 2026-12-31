@@ -117,6 +117,7 @@ estimation.</p>
 <span>  trials <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  exposure <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  engine <span class="op">=</span> <span class="st">"inla"</span>,</span>
+<span>  scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  compute_area <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  print_result <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -206,6 +207,15 @@ in INLA's default <code>"compact"</code> mode, as in <code><a href="hb_area.html
 model by MCMC (see the Engines section).</p></dd>
 
 
+<dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
+<dd><p>Logical. If <code>TRUE</code> (default), the model is fitted to the response divided by
+its standard deviation (<code>family = "gaussian"</code> only; the sampling variances accordingly) and to the
+columns of the design matrix divided by theirs, and all results are returned in the units
+of the data, so they do not depend on those units (rupiah or millions of rupiah, a
+proportion or a percentage). <code>FALSE</code> fits the data as they are. See the section Units
+of the data in <code><a href="hb_area.html">hb_area</a></code>.</p></dd>
+
+
 <dt id="arg-compute-area">compute_area<a class="anchor" aria-label="anchor" href="#arg-compute-area"></a></dt>
 <dd><p>Logical. If <code>TRUE</code> (default), computes aggregate primary area-level
 estimates and posterior standard errors: for the Gaussian model with INLA from the exact
@@ -261,8 +271,10 @@ otherwise from joint posterior draws (sampled from the INLA fit, or the MCMC dra
 <li><p><code>method</code>: Description of method.</p></li>
 <li><p><code>convergence</code>: Logical indicating convergence.</p></li>
 <li><p><code>level</code>: <code>"subarea"</code>.</p></li>
-<li><p><code>fit</code>: Raw fitted INLA model object, or the list returned by the Python backend
-    for the JAX engine.</p></li>
+<li><p><code>scaling</code>: Scales of the response (<code>y</code>) and of the design columns (<code>x</code>)
+    used with <code>scale = TRUE</code>, as in <code><a href="hb_area.html">hb_area</a></code>.</p></li>
+<li><p><code>fit</code>: Fitted INLA model object, in the units of the data as described in
+    <code><a href="hb_area.html">hb_area</a></code>, or the list returned by the Python backend for the JAX engine.</p></li>
 <li><p><code>engine</code>, <code>engine_spec</code>: Engine name (<code>"inla"</code> or <code>"jax"</code>) and its
     settings.</p></li>
 <li><p><code>draws</code>, <code>rhat_max</code>, <code>device</code>, <code>elapsed_seconds</code>: With the JAX
@@ -279,7 +291,8 @@ otherwise from joint posterior draws (sampled from the INLA fit, or the MCMC dra
 structure. The standard deviations of the area effect (iid, Besag or BYM2) and of the iid
 sub-area effect have half-normal priors with scale \(s_y\), the standard deviation of the
 sub-area direct estimates, for <code>family = "gaussian"</code>, and scale 1 on the link scale otherwise;
-the BYM2 mixing parameter has INLA's PC prior and the coefficients \(N(0, 1000)\) priors.
+the BYM2 mixing parameter has INLA's PC prior and the coefficients
+\(N(0, 1000)\) priors on the scale of the standardised data (see <code>scale</code>).
 <code>jax_engine(priors = "weakly_informative")</code> uses half-normal(1) standard deviations on
 the standardised scale instead. See <code><a href="../articles/hb-priors.html">vignette("hb-priors", package = "fastsae")</a></code>.
 Under the earlier PC priors of <code><a href="hb_engine.html">inla_engine()</a></code>, on simulated data (20 areas,
@@ -341,40 +354,40 @@ effects and <code>prior_beta = "horseshoe"</code> a regularized horseshoe prior 
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Model</span>: HB-TWOFOLD-GAUSSIAN (Non-spatial)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Engine</span>: inla</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Method</span>: INLA (laplace)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Area effect variance (sigma2_v): 1.263037 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Subarea effect variance (sigma2_u): 0.352749 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Area effect variance (sigma2_v): 1.259061 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Subarea effect variance (sigma2_u): 0.350956 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Spatial mixing fraction (phi): NA </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fixed Effects Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   beta  std.error     zvalue     pvalue   ci_lower ci_upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) 9.1768e-01 3.8577e-01 2.3788e+00 1.7368e-02 1.4672e-01   1.6901</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1          9.4873e-01 1.6723e-01 5.6731e+00 1.4025e-08 6.0891e-01   1.2704</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) 9.1769e-01 3.8574e-01 2.3790e+00 1.7358e-02 1.4677e-01   1.6900</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1          9.4872e-01 1.6724e-01 5.6727e+00 1.4055e-08 6.0889e-01   1.2704</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> HB Estimates (First 6 domains):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   domain subarea         y        hb linear_pred    vardir        sd       mse</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1     1-1 2.5249687 2.5697345   2.5697345 0.5114576 0.5562652 0.3094309</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      1     1-2 2.3333192 2.1251782   2.1251782 0.6419530 0.5815628 0.3382153</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      2     2-1 1.2440865 1.2421251   1.2421251 0.4773757 0.5157411 0.2659888</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      2     2-2 0.9335319 0.8007829   0.8007828 0.7640087 0.5769016 0.3328154</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      2     2-3 2.0476243 2.2346982   2.2346983 0.7869359 0.5897511 0.3478063</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      3     3-1 1.6429514 1.4666019   1.4666019 0.5085271 0.5139411 0.2641354</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1     1-1 2.5249687 2.5696968   2.5696968 0.5114576 0.5562786 0.3094459</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      1     1-2 2.3333192 2.1251855   2.1251854 0.6419530 0.5815872 0.3382437</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      2     2-1 1.2440865 1.2421310   1.2421310 0.4773757 0.5157622 0.2660107</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      2     2-2 0.9335319 0.8008118   0.8008117 0.7640087 0.5769359 0.3328551</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      2     2-3 2.0476243 2.2346664   2.2346665 0.7869359 0.5897849 0.3478462</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      3     3-1 1.6429514 1.4666029   1.4666029 0.5085271 0.5139753 0.2641706</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        rse   ci_lower ci_upper random_effect_area random_effect_subarea</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 21.64679  1.4711497 3.659013         0.21027632          -0.010542229</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 27.36537  0.9925335 3.284346         0.21027632           0.089974467</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 41.52086  0.2270476 2.259164        -0.05803487          -0.001137448</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 72.04219 -0.3246611 1.958577        -0.05803487           0.042063624</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 26.39064  1.0474813 3.380133        -0.05803487          -0.059243479</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 35.04298  0.4640273 2.494332         0.30833185           0.096279472</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 21.64763  1.4711064 3.659026         0.21025982          -0.010540272</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 27.36642  0.9925027 3.284409         0.21025982           0.090037015</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 41.52237  0.2270086 2.259208        -0.05803015          -0.001136502</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 72.04389 -0.3247153 1.958650        -0.05803015           0.042047787</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 26.39253  1.0474091 3.380186        -0.05803015          -0.059242073</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 35.04529  0.4639757 2.494398         0.30829680           0.096356240</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ... and 22 more rows.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Area-Level Aggregates (First 6 areas):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   domain    hb_area   sd_area  mse_area rse_area ci_lower_area ci_upper_area</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1  2.3474564 0.4832030 0.2334852 20.58411    1.40292105     3.2995300</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2  1.4258687 0.4277227 0.1829467 29.99734    0.58607201     2.2648065</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3  1.4775217 0.3967952 0.1574464 26.85546    0.70201841     2.2589277</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      4  3.0259742 0.4045424 0.1636546 13.36900    2.24472209     3.8313988</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      5  0.6768715 0.3570969 0.1275182 52.75697   -0.02280313     1.3784470</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 -0.8734724 0.3886171 0.1510233 44.49106   -1.63854944    -0.1153004</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1  2.3474412 0.4831953 0.2334777 20.58392    1.40293018     3.2995141</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2  1.4258697 0.4277148 0.1829400 29.99677    0.58608504     2.2647932</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3  1.4775014 0.3967912 0.1574432 26.85555    0.70201308     2.2589085</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      4  3.0259735 0.4045764 0.1636821 13.37012    2.24464170     3.8314406</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      5  0.6768555 0.3570958 0.1275174 52.75805   -0.02281261     1.3784356</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      6 -0.8733942 0.3886867 0.1510774 44.50301   -1.63855068    -0.1150411</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   n_subareas</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1          2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2          3</span>
@@ -396,56 +409,56 @@ effects and <code>prior_beta = "horseshoe"</code> a regularized horseshoe prior 
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Method</span>: INLA (laplace)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variance Components:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma2_v (area): 1.263037 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma2_u (subarea): 0.352749 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma2_v (area): 1.259061 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma2_u (subarea): 0.350956 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> phi (spatial fraction): NA </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   beta  std.error     zvalue     pvalue   ci_lower ci_upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) 9.1768e-01 3.8577e-01 2.3788e+00 1.7368e-02 1.4672e-01   1.6901</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1          9.4873e-01 1.6723e-01 5.6731e+00 1.4025e-08 6.0891e-01   1.2704</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) 9.1769e-01 3.8574e-01 2.3790e+00 1.7358e-02 1.4677e-01   1.6900</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1          9.4872e-01 1.6724e-01 5.6727e+00 1.4055e-08 6.0889e-01   1.2704</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hyperparameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                  mean       sd 0.025quant  0.5quant 0.975quant</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Precision for ..area_id..    1.175660 0.804892  0.2753915 0.9720823   3.279762</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Precision for ..subarea_id.. 5.329197 5.725501  0.9068345 3.6434711  20.283151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Precision for ..area_id..    1.178734 0.807154  0.2766485 0.9744473   3.289276</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Precision for ..subarea_id.. 5.378813 5.817959  0.9104607 3.6648276  20.558618</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                   mode</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Precision for ..area_id..    0.6551239</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Precision for ..subarea_id.. 1.9882308</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Precision for ..area_id..    0.6570571</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Precision for ..subarea_id.. 1.9938337</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Goodness of Fit:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $dic</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 76.50282</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 76.5047</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $p_eff_dic</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 16.65466</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 16.65743</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $waic</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 75.47096</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 75.46985</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $p_eff_waic</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 11.83889</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 11.8387</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $mlik</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> log marginal-likelihood (integration) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                             -49.23015 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             -50.04534 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> HB Summary Statistics:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        hb           linear_pred            sd              mse        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Min.   :-1.7358   Min.   :-1.7358   Min.   :0.4117   Min.   :0.1695  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  1st Qu.: 0.2104   1st Qu.: 0.2104   1st Qu.:0.5083   1st Qu.:0.2584  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Median : 1.2595   Median : 1.2595   Median :0.5463   Median :0.2984  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   : 1.0570   Mean   : 1.0570   Mean   :0.5318   Mean   :0.2864  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.: 2.0838   3rd Qu.: 2.0838   3rd Qu.:0.5774   3rd Qu.:0.3334  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   : 3.3670   Max.   : 3.3670   Max.   :0.6495   Max.   :0.4218  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Median : 1.2596   Median : 1.2596   Median :0.5463   Median :0.2984  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   : 1.0570   Mean   : 1.0570   Mean   :0.5318   Mean   :0.2865  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.: 2.0837   3rd Qu.: 2.0837   3rd Qu.:0.5774   3rd Qu.:0.3334  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   : 3.3672   Max.   : 3.3672   Max.   :0.6495   Max.   :0.4218  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       rse         </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Min.   :  15.33  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  1st Qu.:  27.12  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Median :  35.43  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   : 173.43  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Median :  35.44  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   : 173.22  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.:  71.63  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   :2226.29  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   :2223.82  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

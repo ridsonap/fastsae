@@ -26,6 +26,7 @@ hb_twofold(
   trials = NULL,
   exposure = NULL,
   engine = "inla",
+  scale = TRUE,
   compute_area = TRUE,
   print_result = TRUE
 )
@@ -144,6 +145,17 @@ hb_twofold(
   [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)
   samples the same model by MCMC (see the Engines section).
 
+- scale:
+
+  Logical. If `TRUE` (default), the model is fitted to the response
+  divided by its standard deviation (`family = "gaussian"` only; the
+  sampling variances accordingly) and to the columns of the design
+  matrix divided by theirs, and all results are returned in the units of
+  the data, so they do not depend on those units (rupiah or millions of
+  rupiah, a proportion or a percentage). `FALSE` fits the data as they
+  are. See the section Units of the data in
+  [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md).
+
 - compute_area:
 
   Logical. If `TRUE` (default), computes aggregate primary area-level
@@ -244,8 +256,14 @@ containing:
 
 - `level`: `"subarea"`.
 
-- `fit`: Raw fitted INLA model object, or the list returned by the
-  Python backend for the JAX engine.
+- `scaling`: Scales of the response (`y`) and of the design columns
+  (`x`) used with `scale = TRUE`, as in
+  [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md).
+
+- `fit`: Fitted INLA model object, in the units of the data as described
+  in
+  [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md),
+  or the list returned by the Python backend for the JAX engine.
 
 - `engine`, `engine_spec`: Engine name (`"inla"` or `"jax"`) and its
   settings.
@@ -266,9 +284,10 @@ Besag or BYM2) and of the iid sub-area effect have half-normal priors
 with scale \\s_y\\, the standard deviation of the sub-area direct
 estimates, for `family = "gaussian"`, and scale 1 on the link scale
 otherwise; the BYM2 mixing parameter has INLA's PC prior and the
-coefficients \\N(0, 1000)\\ priors.
-`jax_engine(priors = "weakly_informative")` uses half-normal(1) standard
-deviations on the standardised scale instead. See
+coefficients \\N(0, 1000)\\ priors on the scale of the standardised data
+(see `scale`). `jax_engine(priors = "weakly_informative")` uses
+half-normal(1) standard deviations on the standardised scale instead.
+See
 [`vignette("hb-priors", package = "fastsae")`](https://ridsonap.is-a.dev/fastsae/articles/hb-priors.md).
 Under the earlier PC priors of
 [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md),
@@ -340,40 +359,40 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> Model: HB-TWOFOLD-GAUSSIAN (Non-spatial)
 #> Engine: inla
 #> Method: INLA (laplace)
-#> Area effect variance (sigma2_v): 1.263037 
-#> Subarea effect variance (sigma2_u): 0.352749 
+#> Area effect variance (sigma2_v): 1.259061 
+#> Subarea effect variance (sigma2_u): 0.350956 
 #> Spatial mixing fraction (phi): NA 
 #> 
 #> Fixed Effects Coefficients:
 #>                   beta  std.error     zvalue     pvalue   ci_lower ci_upper
-#> (Intercept) 9.1768e-01 3.8577e-01 2.3788e+00 1.7368e-02 1.4672e-01   1.6901
-#> x1          9.4873e-01 1.6723e-01 5.6731e+00 1.4025e-08 6.0891e-01   1.2704
+#> (Intercept) 9.1769e-01 3.8574e-01 2.3790e+00 1.7358e-02 1.4677e-01   1.6900
+#> x1          9.4872e-01 1.6724e-01 5.6727e+00 1.4055e-08 6.0889e-01   1.2704
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain subarea         y        hb linear_pred    vardir        sd       mse
-#> 1      1     1-1 2.5249687 2.5697345   2.5697345 0.5114576 0.5562652 0.3094309
-#> 2      1     1-2 2.3333192 2.1251782   2.1251782 0.6419530 0.5815628 0.3382153
-#> 3      2     2-1 1.2440865 1.2421251   1.2421251 0.4773757 0.5157411 0.2659888
-#> 4      2     2-2 0.9335319 0.8007829   0.8007828 0.7640087 0.5769016 0.3328154
-#> 5      2     2-3 2.0476243 2.2346982   2.2346983 0.7869359 0.5897511 0.3478063
-#> 6      3     3-1 1.6429514 1.4666019   1.4666019 0.5085271 0.5139411 0.2641354
+#> 1      1     1-1 2.5249687 2.5696968   2.5696968 0.5114576 0.5562786 0.3094459
+#> 2      1     1-2 2.3333192 2.1251855   2.1251854 0.6419530 0.5815872 0.3382437
+#> 3      2     2-1 1.2440865 1.2421310   1.2421310 0.4773757 0.5157622 0.2660107
+#> 4      2     2-2 0.9335319 0.8008118   0.8008117 0.7640087 0.5769359 0.3328551
+#> 5      2     2-3 2.0476243 2.2346664   2.2346665 0.7869359 0.5897849 0.3478462
+#> 6      3     3-1 1.6429514 1.4666029   1.4666029 0.5085271 0.5139753 0.2641706
 #>        rse   ci_lower ci_upper random_effect_area random_effect_subarea
-#> 1 21.64679  1.4711497 3.659013         0.21027632          -0.010542229
-#> 2 27.36537  0.9925335 3.284346         0.21027632           0.089974467
-#> 3 41.52086  0.2270476 2.259164        -0.05803487          -0.001137448
-#> 4 72.04219 -0.3246611 1.958577        -0.05803487           0.042063624
-#> 5 26.39064  1.0474813 3.380133        -0.05803487          -0.059243479
-#> 6 35.04298  0.4640273 2.494332         0.30833185           0.096279472
+#> 1 21.64763  1.4711064 3.659026         0.21025982          -0.010540272
+#> 2 27.36642  0.9925027 3.284409         0.21025982           0.090037015
+#> 3 41.52237  0.2270086 2.259208        -0.05803015          -0.001136502
+#> 4 72.04389 -0.3247153 1.958650        -0.05803015           0.042047787
+#> 5 26.39253  1.0474091 3.380186        -0.05803015          -0.059242073
+#> 6 35.04529  0.4639757 2.494398         0.30829680           0.096356240
 #> ... and 22 more rows.
 #> 
 #> Area-Level Aggregates (First 6 areas):
 #>   domain    hb_area   sd_area  mse_area rse_area ci_lower_area ci_upper_area
-#> 1      1  2.3474564 0.4832030 0.2334852 20.58411    1.40292105     3.2995300
-#> 2      2  1.4258687 0.4277227 0.1829467 29.99734    0.58607201     2.2648065
-#> 3      3  1.4775217 0.3967952 0.1574464 26.85546    0.70201841     2.2589277
-#> 4      4  3.0259742 0.4045424 0.1636546 13.36900    2.24472209     3.8313988
-#> 5      5  0.6768715 0.3570969 0.1275182 52.75697   -0.02280313     1.3784470
-#> 6      6 -0.8734724 0.3886171 0.1510233 44.49106   -1.63854944    -0.1153004
+#> 1      1  2.3474412 0.4831953 0.2334777 20.58392    1.40293018     3.2995141
+#> 2      2  1.4258697 0.4277148 0.1829400 29.99677    0.58608504     2.2647932
+#> 3      3  1.4775014 0.3967912 0.1574432 26.85555    0.70201308     2.2589085
+#> 4      4  3.0259735 0.4045764 0.1636821 13.37012    2.24464170     3.8314406
+#> 5      5  0.6768555 0.3570958 0.1275174 52.75805   -0.02281261     1.3784356
+#> 6      6 -0.8733942 0.3886867 0.1510774 44.50301   -1.63855068    -0.1150411
 #>   n_subareas
 #> 1          2
 #> 2          3
@@ -395,56 +414,56 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> Method: INLA (laplace)
 #> 
 #> Variance Components:
-#> sigma2_v (area): 1.263037 
-#> sigma2_u (subarea): 0.352749 
+#> sigma2_v (area): 1.259061 
+#> sigma2_u (subarea): 0.350956 
 #> phi (spatial fraction): NA 
 #> 
 #> Coefficients:
 #>                   beta  std.error     zvalue     pvalue   ci_lower ci_upper
-#> (Intercept) 9.1768e-01 3.8577e-01 2.3788e+00 1.7368e-02 1.4672e-01   1.6901
-#> x1          9.4873e-01 1.6723e-01 5.6731e+00 1.4025e-08 6.0891e-01   1.2704
+#> (Intercept) 9.1769e-01 3.8574e-01 2.3790e+00 1.7358e-02 1.4677e-01   1.6900
+#> x1          9.4872e-01 1.6724e-01 5.6727e+00 1.4055e-08 6.0889e-01   1.2704
 #> 
 #> Hyperparameters:
 #>                                  mean       sd 0.025quant  0.5quant 0.975quant
-#> Precision for ..area_id..    1.175660 0.804892  0.2753915 0.9720823   3.279762
-#> Precision for ..subarea_id.. 5.329197 5.725501  0.9068345 3.6434711  20.283151
+#> Precision for ..area_id..    1.178734 0.807154  0.2766485 0.9744473   3.289276
+#> Precision for ..subarea_id.. 5.378813 5.817959  0.9104607 3.6648276  20.558618
 #>                                   mode
-#> Precision for ..area_id..    0.6551239
-#> Precision for ..subarea_id.. 1.9882308
+#> Precision for ..area_id..    0.6570571
+#> Precision for ..subarea_id.. 1.9938337
 #> 
 #> Goodness of Fit:
 #> $dic
-#> [1] 76.50282
+#> [1] 76.5047
 #> 
 #> $p_eff_dic
-#> [1] 16.65466
+#> [1] 16.65743
 #> 
 #> $waic
-#> [1] 75.47096
+#> [1] 75.46985
 #> 
 #> $p_eff_waic
-#> [1] 11.83889
+#> [1] 11.8387
 #> 
 #> $mlik
 #> log marginal-likelihood (integration) 
-#>                             -49.23015 
+#>                             -50.04534 
 #> 
 #> 
 #> HB Summary Statistics:
 #>        hb           linear_pred            sd              mse        
 #>  Min.   :-1.7358   Min.   :-1.7358   Min.   :0.4117   Min.   :0.1695  
 #>  1st Qu.: 0.2104   1st Qu.: 0.2104   1st Qu.:0.5083   1st Qu.:0.2584  
-#>  Median : 1.2595   Median : 1.2595   Median :0.5463   Median :0.2984  
-#>  Mean   : 1.0570   Mean   : 1.0570   Mean   :0.5318   Mean   :0.2864  
-#>  3rd Qu.: 2.0838   3rd Qu.: 2.0838   3rd Qu.:0.5774   3rd Qu.:0.3334  
-#>  Max.   : 3.3670   Max.   : 3.3670   Max.   :0.6495   Max.   :0.4218  
+#>  Median : 1.2596   Median : 1.2596   Median :0.5463   Median :0.2984  
+#>  Mean   : 1.0570   Mean   : 1.0570   Mean   :0.5318   Mean   :0.2865  
+#>  3rd Qu.: 2.0837   3rd Qu.: 2.0837   3rd Qu.:0.5774   3rd Qu.:0.3334  
+#>  Max.   : 3.3672   Max.   : 3.3672   Max.   :0.6495   Max.   :0.4218  
 #>       rse         
 #>  Min.   :  15.33  
 #>  1st Qu.:  27.12  
-#>  Median :  35.43  
-#>  Mean   : 173.43  
+#>  Median :  35.44  
+#>  Mean   : 173.22  
 #>  3rd Qu.:  71.63  
-#>  Max.   :2226.29  
+#>  Max.   :2223.82  
 #> 
 # }
 ```

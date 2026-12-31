@@ -143,7 +143,7 @@ sel$path
 #> 3 - x3 141.0402
 formula(sel$model)
 #> y ~ x2
-#> <environment: 0x55f03f0b1c20>
+#> <environment: 0x5638e4a7c4d8>
 ```
 
 Select with the model you intend to use. With a spatial model, a

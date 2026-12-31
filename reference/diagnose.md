@@ -271,29 +271,29 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> ✔ Convergence: Yes (INLA mode status 0)
 #> Model: HB-GAUSSIAN (Non-spatial)
 #> Engine: inla
-#> Random effect variance (sigma2_u): 2.829987 
+#> Random effect variance (sigma2_u): 2.829787 
 #> 
 #> Fixed Effects Coefficients:
 #>                   beta  std.error     zvalue     pvalue   ci_lower ci_upper
-#> (Intercept)  3.0715573  0.7909890  3.8831857  0.0001031  1.5330611   4.6544
-#> x1          -0.0041512  0.0094343 -0.4400154  0.6599259 -0.0229833   0.0143
-#> x2           0.0862090  0.0320401  2.6906570  0.0071312  0.0230294   0.1495
+#> (Intercept)  3.0715709  0.7909466  3.8834112  0.0001030  1.5331585   4.6543
+#> x1          -0.0041497  0.0094333 -0.4398946  0.6600134 -0.0229795   0.0143
+#> x2           0.0862028  0.0320368  2.6907441  0.0071293  0.0230291   0.1495
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred        sd       mse      rse ci_lower
-#> 1      1 8.359527 7.590847    7.590847 0.7640229 0.5837309 10.06505 6.107742
-#> 2      2 7.599650 6.775392    6.775392 0.8337953 0.6952146 12.30623 5.161057
-#> 3      3 5.514137 5.245482    5.245482 0.8229081 0.6771778 15.68794 3.640202
-#> 4      4 3.869326 4.247402    4.247402 0.7360699 0.5417990 17.32989 2.794585
-#> 5      5 6.305063 6.352990    6.352990 0.9388750 0.8814863 14.77848 4.508181
-#> 6      6 3.926807 4.091352    4.091352 0.5837764 0.3407948 14.26854 2.943485
+#> 1      1 8.359527 7.590791    7.590791 0.7640374 0.5837532 10.06532 6.107640
+#> 2      2 7.599650 6.775335    6.775335 0.8338047 0.6952303 12.30647 5.160971
+#> 3      3 5.514137 5.245457    5.245457 0.8229007 0.6771655 15.68787 3.640197
+#> 4      4 3.869326 4.247423    4.247423 0.7360661 0.5417934 17.32971 2.794611
+#> 5      5 6.305063 6.352980    6.352980 0.9388600 0.8814581 14.77826 4.508198
+#> 6      6 3.926807 4.091367    4.091367 0.5837735 0.3407915 14.26842 2.943503
 #>   ci_upper random_effect    vardir
-#> 1 9.103080     2.9652277 0.6618838
-#> 2 8.430375     2.5217045 0.8374691
-#> 3 6.869508     0.7726517 0.8822257
-#> 4 5.682178    -1.4762098 0.6581716
-#> 5 8.195014    -0.0988632 1.2788021
-#> 6 5.233334    -1.0817601 0.3878004
+#> 1 9.103029    2.96510331 0.6618838
+#> 2 8.430317    2.52159819 0.8374691
+#> 3 6.869474    0.77263725 0.8822257
+#> 4 5.682187   -1.47612584 0.6581716
+#> 5 8.194976   -0.09882972 1.2788021
+#> 6 5.233341   -1.08173243 0.3878004
 #> ... and 36 more rows.
 #> 
 #> ── fastsae Small Area Estimation Diagnostic Report ─────────────────────────────
@@ -308,14 +308,14 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> ── 2. Brown et al. (2001) Diagnostics ──
 #> 
 #> ✔ Goodness-of-Fit Statistic W: W = 4.51 (df = 32), p-value = 1 [Consistent with direct estimates]
-#> ℹ Bias regression (direct ~ model, descriptive): alpha = -0.7264 (SE 0.3513), beta = 1.1591 (SE 0.0632), R^2 = 0.918
+#> ℹ Bias regression (direct ~ model, descriptive): alpha = -0.7265 (SE 0.3513), beta = 1.1591 (SE 0.0632), R^2 = 0.918
 #> A slope above 1 is expected for shrinkage estimators; see ?diagnose.
 #> 
 #> ── 5. Bayesian Information Criteria & Predictive Diagnostics ──
 #> 
 #> ℹ WAIC: 114.2 (p_eff: 13.09) | DIC: 118.64 (p_eff: 22.2)
 #> ✔ PIT (INLA CPO) in the central 90% band: 90.6% of 32 domains (expected 79.6-100.4%)
-#> ✔ PIT Calibration Test vs Uniform(0,1): D = 0.079, p-value = 0.9802 [Well-calibrated predictive distribution]
+#> ✔ PIT Calibration Test vs Uniform(0,1): D = 0.079, p-value = 0.9801 [Well-calibrated predictive distribution]
 #> ! Leave-One-Out CPO: 2 observation(s) flagged with numerical caution.
 #> ────────────────────────────────────────────────────────────────────────────────
 #> ✖ Final Assessment: WARNING: High proportions of domains with RSE >= threshold.

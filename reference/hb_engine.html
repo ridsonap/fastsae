@@ -169,7 +169,9 @@ response in tenths it moved the estimates by up to 4.1 posterior SD. In simulati
 the 95% intervals covered 93-97% of the true values with the half-normal prior
 against 85-92% with that PC prior (Fay-Herriot, 15-60 areas; EBLUP: 93-96%), and
 93-95% against 92-94% for binomial and beta responses, where the PC prior also
-underestimated the area SD by up to 18%.</p></dd>
+underestimated the area SD by up to 18%. A prior given here is on the precision in the
+unit of the response, also when the model function scales the response
+(<code>scale = TRUE</code>).</p></dd>
 
 
 <dt id="arg-prior-phi">prior_phi<a class="anchor" aria-label="anchor" href="#arg-prior-phi"></a></dt>
@@ -218,7 +220,8 @@ and need no draws.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments passed to <code><a href="https://rdrr.io/pkg/INLA/man/inla.html" class="external-link">INLA::inla()</a></code>, such as
-<code>control.compute</code> or <code>num.threads</code>.</p></dd>
+<code>control.compute</code> or <code>num.threads</code>. The priors of <code>control.fixed</code> are on the
+coefficients in the units of the data (<code><a href="hb_area.html">hb_area()</a></code>, section Units of the data).</p></dd>
 
 
 <dt id="arg-warmup">warmup<a class="anchor" aria-label="anchor" href="#arg-warmup"></a></dt>
@@ -259,11 +262,13 @@ every random-effect standard deviation gets the default of
 models, 1 on the link scale otherwise), the BYM2 mixing parameter
 \(\phi\) INLA's PC prior (\(P(\phi &lt; 0.5) = 0.5\)), the AR(1) correlation INLA's
 \(N(0, 1/0.15)\) prior on \(\log((1 + \rho)/(1 - \rho))\), the Leroux and SAR
-correlations uniform priors, and the coefficients \(N(0, 1000)\). On <code>mys</code> the
+correlations uniform priors, and the coefficients \(N(0, 1000)\) for the standardised
+data (<code>scale = TRUE</code> of the model functions). On <code>mys</code> the
 two engines then agree within 0.03 (iid) and 0.05 (BYM2) posterior SD.
 <code>"weakly_informative"</code>: half-normal standard deviations with scale 1 on the
 standardised response or the link scale, uniform \(\phi\) and AR(1) correlation and
-\(N(0, 10^2)\) coefficients (\(N(0, 2.5^2)\) for logit links). The priors of the
+\(N(0, 10^2)\) coefficients (\(N(0, 2.5^2)\) for logit links), also for the standardised
+covariates. The priors of the
 likelihood are the same as with <code>inla_engine()</code>: half-normal(\(s_y\)) on the
 Gaussian residual SD without <code>vardir</code> (and on the unit errors of
 <code><a href="hb_unit.html">hb_unit()</a></code>), half-normal(10) on the negative binomial size and the gamma shape, and

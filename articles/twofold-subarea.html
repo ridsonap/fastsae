@@ -438,30 +438,30 @@ aggregates come from posterior draws
 <span></span>
 <span><span class="va">fit_hb</span><span class="op">$</span><span class="va">random_effect_var</span></span>
 <span><span class="co">#&gt;  sigma2_v  sigma2_u </span></span>
-<span><span class="co">#&gt; 1.2368827 0.1869415</span></span>
+<span><span class="co">#&gt; 1.2348373 0.1861833</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_hb</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain subarea        y       hb linear_pred   vardir        sd       mse</span></span>
-<span><span class="co">#&gt; 1    A01   A01-1 12.20118 12.39291    12.39291 1.663801 0.6266775 0.3927247</span></span>
-<span><span class="co">#&gt; 2    A01   A01-2 14.48113 14.48306    14.48306 1.105026 0.6021906 0.3626336</span></span>
-<span><span class="co">#&gt; 3    A01   A01-3 15.01471 14.56058    14.56058 1.301555 0.6148579 0.3780502</span></span>
-<span><span class="co">#&gt; 4    A01   A01-4 11.36094 12.20731    12.20731 1.406429 0.6221345 0.3870513</span></span>
-<span><span class="co">#&gt; 5    A02   A02-1 12.02304 12.65289    12.65289 1.986447 0.6498255 0.4222732</span></span>
-<span><span class="co">#&gt; 6    A02   A02-2       NA 10.39838    10.39838 1.268523 0.7104706 0.5047684</span></span>
+<span><span class="co">#&gt; 1    A01   A01-1 12.20118 12.39287    12.39287 1.663801 0.6265847 0.3926083</span></span>
+<span><span class="co">#&gt; 2    A01   A01-2 14.48113 14.48303    14.48303 1.105026 0.6021176 0.3625455</span></span>
+<span><span class="co">#&gt; 3    A01   A01-3 15.01471 14.56049    14.56049 1.301555 0.6147781 0.3779521</span></span>
+<span><span class="co">#&gt; 4    A01   A01-4 11.36094 12.20736    12.20736 1.406429 0.6220556 0.3869531</span></span>
+<span><span class="co">#&gt; 5    A02   A02-1 12.02304 12.65287    12.65287 1.986447 0.6497455 0.4221693</span></span>
+<span><span class="co">#&gt; 6    A02   A02-2       NA 10.39826    10.39826 1.268523 0.7103491 0.5045959</span></span>
 <span><span class="co">#&gt;        rse  ci_lower ci_upper random_effect_area random_effect_subarea</span></span>
-<span><span class="co">#&gt; 1 5.056743 11.151589 13.62601         -0.4211373         -2.072799e-02</span></span>
-<span><span class="co">#&gt; 2 4.157896 13.296756 15.66941         -0.4211373         -1.332861e-03</span></span>
-<span><span class="co">#&gt; 3 4.222757 13.363527 15.78868         -0.4211373          5.682072e-02</span></span>
-<span><span class="co">#&gt; 4 5.096411 10.953962 13.40855         -0.4211373         -9.916925e-02</span></span>
-<span><span class="co">#&gt; 5 5.135788 11.354131 13.91977         -0.8380926         -5.534552e-02</span></span>
-<span><span class="co">#&gt; 6 6.832510  8.993673 11.81460         -0.8380926         -2.506173e-11</span></span>
+<span><span class="co">#&gt; 1 5.056009 11.151715 13.62578         -0.4211939         -2.069931e-02</span></span>
+<span><span class="co">#&gt; 2 4.157399 13.296858 15.66924         -0.4211939         -1.327850e-03</span></span>
+<span><span class="co">#&gt; 3 4.222236 13.363593 15.78845         -0.4211939          5.673728e-02</span></span>
+<span><span class="co">#&gt; 4 5.095742 10.954124 13.40842         -0.4211939         -9.912343e-02</span></span>
+<span><span class="co">#&gt; 5 5.135163 11.354229 13.91956         -0.8381820         -5.526154e-02</span></span>
+<span><span class="co">#&gt; 6 6.831420  8.993765 11.81421         -0.8381820          1.624687e-13</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_area</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain  hb_area   sd_area  mse_area rse_area ci_lower_area ci_upper_area</span></span>
-<span><span class="co">#&gt; 1    A01 13.42840 0.5161905 0.2664526 3.844021      12.41294      14.43824</span></span>
-<span><span class="co">#&gt; 2    A02 11.18137 0.5548771 0.3078886 4.962514      10.08439      12.26192</span></span>
-<span><span class="co">#&gt; 3    A03 14.08161 0.4637541 0.2150678 3.293330      13.17468      14.99396</span></span>
-<span><span class="co">#&gt; 4    A04 16.66042 0.5772648 0.3332347 3.464888      15.53877      17.80382</span></span>
-<span><span class="co">#&gt; 5    A05 13.24774 0.6584824 0.4335991 4.970526      11.94814      14.53390</span></span>
-<span><span class="co">#&gt; 6    A06 12.79909 0.5224744 0.2729795 4.082122      11.77398      13.82416</span></span>
+<span><span class="co">#&gt; 1    A01 13.42837 0.5162081 0.2664708 3.844159      12.41286      14.43824</span></span>
+<span><span class="co">#&gt; 2    A02 11.18133 0.5548984 0.3079122 4.962721      10.08427      12.26189</span></span>
+<span><span class="co">#&gt; 3    A03 14.08165 0.4637658 0.2150787 3.293405      13.17471      14.99404</span></span>
+<span><span class="co">#&gt; 4    A04 16.66061 0.5773439 0.3333259 3.465323      15.53889      17.80425</span></span>
+<span><span class="co">#&gt; 5    A05 13.24781 0.6585117 0.4336377 4.970723      11.94812      14.53400</span></span>
+<span><span class="co">#&gt; 6    A06 12.79905 0.5224767 0.2729819 4.082151      11.77394      13.82413</span></span>
 <span><span class="co">#&gt;   n_subareas</span></span>
 <span><span class="co">#&gt; 1          4</span></span>
 <span><span class="co">#&gt; 2          5</span></span>
@@ -479,7 +479,7 @@ EBLUP, and the posterior variances are smaller than the EBLUP MSEs:</p>
 <span>  median_variance_ratio <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">mse.y</span> <span class="op">/</span> <span class="va">both</span><span class="op">$</span><span class="va">mse.x</span><span class="op">)</span> <span class="co"># posterior variance / MSE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;       mean_difference    max_abs_difference median_variance_ratio </span></span>
-<span><span class="co">#&gt;         -0.0003793144          0.0317910794          0.9498809070</span></span></code></pre></div>
+<span><span class="co">#&gt;         -0.0003738776          0.0314870939          0.9497001009</span></span></code></pre></div>
 <p>The posterior variances are smaller than the EBLUP MSEs. The two are
 not the same quantity, and here the posterior mean of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_u^2</annotation></semantics></math>
@@ -494,7 +494,7 @@ settles it; here the two are practically equal:</p>
 <span>  hb_two_fold <span class="op">=</span> <span class="fu">emp_mse</span><span class="op">(</span><span class="va">fit_hb</span><span class="op">$</span><span class="va">df_hb</span><span class="op">$</span><span class="va">hb</span>, <span class="va">sampled</span> <span class="op">|</span> <span class="va">in_sampled_area</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; eblup_two_fold    hb_two_fold </span></span>
-<span><span class="co">#&gt;      0.5583827      0.5571181</span></span></code></pre></div>
+<span><span class="co">#&gt;      0.5583827      0.5571926</span></span></code></pre></div>
 <p>For counts or proportions, use <code>family = "poisson"</code> with
 <code>exposure</code> or <code>family = "binomial"</code> with
 <code>trials</code>; with <code>spatial = "bym2"</code> and a
@@ -592,37 +592,37 @@ sampling zero and enters the model as such.</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Response `y` appears to be proportions; using `y * trials` as the number of cases (not rounded).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"subarea"</span>, <span class="st">"y"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain subarea          y         hb         sd   ci_lower  ci_upper</span></span>
-<span><span class="co">#&gt; 1      1       1 0.41836735 0.37409698 0.04307312 0.29454161 0.4627798</span></span>
-<span><span class="co">#&gt; 2      1       2 0.05128205 0.13067640 0.03276756 0.07144076 0.1984509</span></span>
-<span><span class="co">#&gt; 3      1       3 0.29310345 0.28807511 0.03513038 0.22249240 0.3603282</span></span>
-<span><span class="co">#&gt; 4      1       4 0.18181818 0.16933142 0.03333468 0.11034710 0.2415791</span></span>
-<span><span class="co">#&gt; 5      1       5 0.07692308 0.08946001 0.02336442 0.05011300 0.1413176</span></span>
-<span><span class="co">#&gt; 6      2       6 0.11009174 0.11499269 0.02219527 0.07582811 0.1629794</span></span>
+<span><span class="co">#&gt; 1      1       1 0.41836735 0.37409687 0.04307304 0.29454161 0.4627795</span></span>
+<span><span class="co">#&gt; 2      1       2 0.05128205 0.13067692 0.03276745 0.07144124 0.1984512</span></span>
+<span><span class="co">#&gt; 3      1       3 0.29310345 0.28807523 0.03513034 0.22249258 0.3603282</span></span>
+<span><span class="co">#&gt; 4      1       4 0.18181818 0.16933166 0.03333464 0.11034747 0.2415792</span></span>
+<span><span class="co">#&gt; 5      1       5 0.07692308 0.08946029 0.02336442 0.05011329 0.1413179</span></span>
+<span><span class="co">#&gt; 6      2       6 0.11009174 0.11499287 0.02219525 0.07582836 0.1629795</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_area</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   domain    hb_area    sd_area     mse_area  rse_area ci_lower_area</span></span>
-<span><span class="co">#&gt; 1      1 0.21368562 0.02102954 0.0004422416  9.841346    0.17544726</span></span>
-<span><span class="co">#&gt; 2      2 0.17879564 0.01825152 0.0003331178 10.208032    0.14510796</span></span>
-<span><span class="co">#&gt; 3      3 0.09158927 0.01079945 0.0001166281 11.791173    0.07157819</span></span>
-<span><span class="co">#&gt; 4      4 0.05061335 0.01078517 0.0001163200 21.308949    0.03198300</span></span>
-<span><span class="co">#&gt; 5      5 0.12943208 0.01795372 0.0003223360 13.871150    0.09692265</span></span>
-<span><span class="co">#&gt; 6      6 0.10547238 0.02022085 0.0004088827 19.171701    0.07000739</span></span>
+<span><span class="co">#&gt;   domain    hb_area    sd_area     mse_area rse_area ci_lower_area</span></span>
+<span><span class="co">#&gt; 1      1 0.21368583 0.02102955 0.0004422419  9.84134    0.17544728</span></span>
+<span><span class="co">#&gt; 2      2 0.17879580 0.01825153 0.0003331183 10.20803    0.14510799</span></span>
+<span><span class="co">#&gt; 3      3 0.09158925 0.01079944 0.0001166280 11.79117    0.07157840</span></span>
+<span><span class="co">#&gt; 4      4 0.05061311 0.01078522 0.0001163209 21.30913    0.03198274</span></span>
+<span><span class="co">#&gt; 5      5 0.12943218 0.01795374 0.0003223368 13.87116    0.09692232</span></span>
+<span><span class="co">#&gt; 6      6 0.10547245 0.02022085 0.0004088830 19.17169    0.07000739</span></span>
 <span><span class="co">#&gt;   ci_upper_area n_subareas</span></span>
-<span><span class="co">#&gt; 1    0.25581880          5</span></span>
-<span><span class="co">#&gt; 2    0.21663223          6</span></span>
-<span><span class="co">#&gt; 3    0.11395470          7</span></span>
-<span><span class="co">#&gt; 4    0.07390927          5</span></span>
-<span><span class="co">#&gt; 5    0.16706513          5</span></span>
-<span><span class="co">#&gt; 6    0.15002854          6</span></span>
+<span><span class="co">#&gt; 1    0.25581836          5</span></span>
+<span><span class="co">#&gt; 2    0.21663260          6</span></span>
+<span><span class="co">#&gt; 3    0.11395475          7</span></span>
+<span><span class="co">#&gt; 4    0.07390845          5</span></span>
+<span><span class="co">#&gt; 5    0.16706479          5</span></span>
+<span><span class="co">#&gt; 6    0.15002910          6</span></span>
 <span><span class="co"># the districts with a direct estimate of 0</span></span>
 <span><span class="va">fit_neff</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span><span class="va">svy</span><span class="op">$</span><span class="va">p_hat</span> <span class="op">==</span> <span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"subarea"</span>, <span class="st">"hb"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    subarea         hb   ci_lower   ci_upper</span></span>
-<span><span class="co">#&gt; 24      24 0.08050269 0.03983260 0.13449961</span></span>
-<span><span class="co">#&gt; 32      32 0.05449968 0.02616676 0.09442679</span></span>
-<span><span class="co">#&gt; 37      37 0.07686591 0.03966424 0.12537196</span></span>
-<span><span class="co">#&gt; 61      61 0.04219223 0.02001826 0.07550155</span></span>
-<span><span class="co">#&gt; 62      62 0.03536540 0.01692675 0.06207824</span></span>
-<span><span class="co">#&gt; 63      63 0.02568138 0.01187179 0.04668596</span></span>
-<span><span class="co">#&gt; 65      65 0.03351554 0.01613048 0.05817568</span></span></code></pre></div>
+<span><span class="co">#&gt; 24      24 0.08050292 0.03983284 0.13449983</span></span>
+<span><span class="co">#&gt; 32      32 0.05449984 0.02616691 0.09442697</span></span>
+<span><span class="co">#&gt; 37      37 0.07686597 0.03966435 0.12537192</span></span>
+<span><span class="co">#&gt; 61      61 0.04219205 0.02001818 0.07550117</span></span>
+<span><span class="co">#&gt; 62      62 0.03536529 0.01692670 0.06207804</span></span>
+<span><span class="co">#&gt; 63      63 0.02568129 0.01187176 0.04668577</span></span>
+<span><span class="co">#&gt; 65      65 0.03351546 0.01613043 0.05817555</span></span></code></pre></div>
 <p>The model is only as good as the design effects: they are not
 estimated by the model, so effective sample sizes that are too large
 give intervals that are too narrow. Design effects of small areas are

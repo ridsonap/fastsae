@@ -152,12 +152,16 @@ take an `engine` object from `R/engine.R`:
 `R/python_env.R`, Python in `inst/python/hb_area_numpyro.py`). Both
 engines share the default priors (half-normal sd(y) for Gaussian SDs,
 half-normal(1) on the link scale otherwise; see
-`vignettes/hb-priors.Rmd`). The helpers in `R/inla_utils.R` handle the
-INLA install check, converting a weight matrix into an INLA graph, and
-pulling posteriors out into `df_hb`. Gaussian models (and Leroux/SAR)
-use INLA’s classic mode, others compact. The old `method` argument and
-INLA arguments passed through `...` were removed before 1.0.0; INLA
-settings go in
+`vignettes/hb-priors.Rmd`). With `scale = TRUE` (default;
+`R/hb_scale.R`) the model is fitted to y / sd(y) (Gaussian) and the
+design columns divided by their SDs, and `.unscale_inla_fit()` puts the
+INLA object back in the units of the data (not `misc`, `.args`, `mode`);
+priors given by the user are converted. The helpers in `R/inla_utils.R`
+handle the INLA install check, converting a weight matrix into an INLA
+graph, and pulling posteriors out into `df_hb`. Gaussian models (and
+Leroux/SAR) use INLA’s classic mode, others compact. The old `method`
+argument and INLA arguments passed through `...` were removed before
+1.0.0; INLA settings go in
 [`inla_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md).
 `hb_area` temporarily sets INLA to single-threaded mode and restores the
 setting on exit.

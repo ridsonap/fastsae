@@ -85,7 +85,9 @@ print(x, ...)
   with the half-normal prior against 85-92% with that PC prior
   (Fay-Herriot, 15-60 areas; EBLUP: 93-96%), and 93-95% against 92-94%
   for binomial and beta responses, where the PC prior also
-  underestimated the area SD by up to 18%.
+  underestimated the area SD by up to 18%. A prior given here is on the
+  precision in the unit of the response, also when the model function
+  scales the response (`scale = TRUE`).
 
 - prior_phi:
 
@@ -144,7 +146,10 @@ print(x, ...)
 
   Further arguments passed to
   [`INLA::inla()`](https://rdrr.io/pkg/INLA/man/inla.html), such as
-  `control.compute` or `num.threads`.
+  `control.compute` or `num.threads`. The priors of `control.fixed` are
+  on the coefficients in the units of the data
+  ([`hb_area()`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md),
+  section Units of the data).
 
 - warmup:
 
@@ -185,14 +190,16 @@ print(x, ...)
   parameter \\\phi\\ INLA's PC prior (\\P(\phi \< 0.5) = 0.5\\), the
   AR(1) correlation INLA's \\N(0, 1/0.15)\\ prior on \\\log((1 +
   \rho)/(1 - \rho))\\, the Leroux and SAR correlations uniform priors,
-  and the coefficients \\N(0, 1000)\\. On `mys` the two engines then
+  and the coefficients \\N(0, 1000)\\ for the standardised data
+  (`scale = TRUE` of the model functions). On `mys` the two engines then
   agree within 0.03 (iid) and 0.05 (BYM2) posterior SD.
   `"weakly_informative"`: half-normal standard deviations with scale 1
   on the standardised response or the link scale, uniform \\\phi\\ and
   AR(1) correlation and \\N(0, 10^2)\\ coefficients (\\N(0, 2.5^2)\\ for
-  logit links). The priors of the likelihood are the same as with
-  `inla_engine()`: half-normal(\\s_y\\) on the Gaussian residual SD
-  without `vardir` (and on the unit errors of
+  logit links), also for the standardised covariates. The priors of the
+  likelihood are the same as with `inla_engine()`: half-normal(\\s_y\\)
+  on the Gaussian residual SD without `vardir` (and on the unit errors
+  of
   [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)),
   half-normal(10) on the negative binomial size and the gamma shape, and
   INLA's log-gamma(1, 0.1) on the log beta precision (\\\phi \sim\\

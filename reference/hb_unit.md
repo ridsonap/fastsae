@@ -23,6 +23,7 @@ hb_unit(
   W = NULL,
   popnmean_xpop = NULL,
   engine = "inla",
+  scale = TRUE,
   print_result = TRUE
 )
 ```
@@ -119,6 +120,17 @@ hb_unit(
   classic was much slower: 72 s against 2.6 s for 4000 binary units);
   `inla_engine(inla.mode = )` selects a mode.
 
+- scale:
+
+  Logical. If `TRUE` (default), the model is fitted to the response
+  divided by its standard deviation (`family = "gaussian"` only) and to
+  the columns of the design matrix divided by theirs, and all results
+  are returned in the units of the data, so they do not depend on those
+  units (rupiah or millions of rupiah, a proportion or a percentage).
+  `FALSE` fits the data as they are. See the section Units of the data
+  in
+  [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md).
+
 - print_result:
 
   Logical. If `TRUE` (default), prints a summary of results.
@@ -185,7 +197,13 @@ containing:
 
 - `unsampled_domains`: Character vector of unsampled domain identifiers.
 
-- `fit`: Raw fitted INLA model object (the NumPyro output for
+- `scaling`: Scales of the response (`y`) and of the design columns
+  (`x`) used with `scale = TRUE`, as in
+  [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md).
+
+- `fit`: Fitted INLA model object, in the units of the data as described
+  in [`hb_area`](https://ridsonap.is-a.dev/fastsae/reference/hb_area.md)
+  (the NumPyro output for
   [`jax_engine()`](https://ridsonap.is-a.dev/fastsae/reference/hb_engine.md)).
 
 - `engine`, `engine_spec`: Engine name (`"inla"` or `"jax"`) and its
@@ -224,10 +242,11 @@ default priors, and return the same structure. The standard deviations
 of the domain effect and, for `"gaussian"`, of the unit errors have
 half-normal priors with scale \\s_y\\, the standard deviation of the
 sampled unit responses (scale 1 on the link scale for `"binomial"` and
-`"poisson"`), and the coefficients \\N(0, 1000)\\ priors.
+`"poisson"`), and the coefficients \\N(0, 1000)\\ priors on the scale of
+the standardised data (see `scale`).
 `jax_engine(priors = "weakly_informative")` uses half-normal(1) standard
 deviations and \\N(0, 10^2)\\ coefficients (\\N(0, 2.5^2)\\ for
-`"binomial"`) on the standardised scale instead. See
+`"binomial"`) on that scale instead. See
 [`vignette("hb-priors", package = "fastsae")`](https://ridsonap.is-a.dev/fastsae/articles/hb-priors.md).
 The domain means, SDs and 2.5%/97.5% quantiles are computed from the
 MCMC draws; with `popsize_var` each draw of the Gaussian domain mean
@@ -312,41 +331,41 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> Model: HB-UNIT-GAUSSIAN (Non-spatial)
 #> Engine: inla
 #> Method: INLA (laplace)
-#> Random effect variance (sigma2_u): 97.99418 
+#> Random effect variance (sigma2_u): 106.0189 
 #> Spatial mixing fraction (phi): NA 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  1.7535e+01  3.2915e+01  5.3274e-01  5.9421e-01 -4.7348e+01
-#> CornPix      3.6679e-01  6.9048e-02  5.3121e+00  1.0838e-07  2.3038e-01
-#> SoyBeansPix -2.9260e-02  7.1722e-02 -4.0797e-01  6.8330e-01 -1.7074e-01
+#> (Intercept)  1.7505e+01  3.2775e+01  5.3409e-01  5.9328e-01 -4.7102e+01
+#> CornPix      3.6698e-01  6.8765e-02  5.3367e+00  9.4630e-08  2.3118e-01
+#> SoyBeansPix -2.9326e-02  7.1418e-02 -4.1062e-01  6.8135e-01 -1.7020e-01
 #>             ci_upper
-#> (Intercept)  82.5215
-#> CornPix       0.5028
-#> SoyBeansPix   0.1123
+#> (Intercept)  82.2019
+#> CornPix       0.5025
+#> SoyBeansPix   0.1116
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred   vardir       sd      mse      rse
-#> 1      1 165.7600 122.7622    122.6833 320.0600 8.830117 77.97096 7.192861
-#> 2      2  96.3200 123.7026    123.7512 320.0600 8.683489 75.40298 7.019647
-#> 3      3  76.0800 112.3200    112.4120 320.0600 9.473758 89.75208 8.434614
-#> 4      4 150.8900 114.8015    114.6305 160.0300 7.971418 63.54351 6.943651
-#> 5      5 158.6233 136.7638    136.6470 106.6867 8.586792 73.73299 6.278555
-#> 6      6 102.5233 108.7913    108.8245 106.6867 7.382382 54.49957 6.785819
+#> 1      1 165.7600 122.8777    122.7990 319.0416 8.959510 80.27282 7.291402
+#> 2      2  96.3200 123.7892    123.8379 319.0416 8.818248 77.76150 7.123601
+#> 3      3  76.0800 112.1085    112.2000 319.0416 9.587295 91.91623 8.551800
+#> 4      4 150.8900 114.6937    114.5221 159.5208 8.075615 65.21555 7.041029
+#> 5      5 158.6233 137.0954    136.9803 106.3472 8.573221 73.50012 6.253470
+#> 6      6 102.5233 108.9583    108.9923 106.3472 7.432195 55.23752 6.821138
 #>    ci_lower ci_upper samp_size sample_mean random_effect pop_size
-#> 1 105.45520 140.0693         1    165.7600      2.452987      545
-#> 2 106.68301 140.7223         1     96.3200      1.704891      566
-#> 3  93.75143 130.8886         1     76.0800     -5.475554      394
-#> 4  99.17756 130.4255         2    150.8900     -2.944848      424
-#> 5 119.93371 153.5939         3    158.6233      7.997054      564
-#> 6  94.32185 123.2608         3    102.5233      4.150850      570
+#> 1 105.31710 140.4384         1    165.7600      2.556636      545
+#> 2 106.50543 141.0730         1     96.3200      1.783689      566
+#> 3  93.31740 130.8996         1     76.0800     -5.667253      394
+#> 4  98.86547 130.5219         2    150.8900     -3.042827      424
+#> 5 120.29190 153.8989         3    158.6233      8.243278      564
+#> 6  94.39118 123.5254         3    102.5233      4.313083      570
 #>   estimated_total
-#> 1        66905.41
-#> 2        70015.70
-#> 3        44254.08
-#> 4        48675.85
-#> 5        77134.80
-#> 6        62011.05
+#> 1        66968.37
+#> 2        70064.68
+#> 3        44170.75
+#> 4        48630.12
+#> 5        77321.81
+#> 6        62106.22
 #> ... and 6 more rows.
 #> 
 #> 
@@ -359,41 +378,41 @@ if (requireNamespace("INLA", quietly = TRUE)) {
 #> Model: HB-UNIT-GAUSSIAN (Non-spatial)
 #> Engine: inla
 #> Method: INLA (laplace)
-#> Random effect variance (sigma2_u): 97.99418 
+#> Random effect variance (sigma2_u): 106.0189 
 #> Spatial mixing fraction (phi): NA 
 #> 
 #> Fixed Effects Coefficients:
 #>                    beta   std.error      zvalue      pvalue    ci_lower
-#> (Intercept)  1.7535e+01  3.2915e+01  5.3274e-01  5.9421e-01 -4.7348e+01
-#> CornPix      3.6679e-01  6.9048e-02  5.3121e+00  1.0838e-07  2.3038e-01
-#> SoyBeansPix -2.9260e-02  7.1722e-02 -4.0797e-01  6.8330e-01 -1.7074e-01
+#> (Intercept)  1.7505e+01  3.2775e+01  5.3409e-01  5.9328e-01 -4.7102e+01
+#> CornPix      3.6698e-01  6.8765e-02  5.3367e+00  9.4630e-08  2.3118e-01
+#> SoyBeansPix -2.9326e-02  7.1418e-02 -4.1062e-01  6.8135e-01 -1.7020e-01
 #>             ci_upper
-#> (Intercept)  82.5215
-#> CornPix       0.5028
-#> SoyBeansPix   0.1123
+#> (Intercept)  82.2019
+#> CornPix       0.5025
+#> SoyBeansPix   0.1116
 #> 
 #> HB Estimates (First 6 domains):
 #>   domain        y       hb linear_pred   vardir       sd      mse      rse
-#> 1      1 165.7600 122.7622    122.6833 320.0600 8.830117 77.97096 7.192861
-#> 2      2  96.3200 123.7026    123.7512 320.0600 8.683489 75.40298 7.019647
-#> 3      3  76.0800 112.3200    112.4120 320.0600 9.473758 89.75208 8.434614
-#> 4      4 150.8900 114.8015    114.6305 160.0300 7.971418 63.54351 6.943651
-#> 5      5 158.6233 136.7638    136.6470 106.6867 8.586792 73.73299 6.278555
-#> 6      6 102.5233 108.7913    108.8245 106.6867 7.382382 54.49957 6.785819
+#> 1      1 165.7600 122.8777    122.7990 319.0416 8.959510 80.27282 7.291402
+#> 2      2  96.3200 123.7892    123.8379 319.0416 8.818248 77.76150 7.123601
+#> 3      3  76.0800 112.1085    112.2000 319.0416 9.587295 91.91623 8.551800
+#> 4      4 150.8900 114.6937    114.5221 159.5208 8.075615 65.21555 7.041029
+#> 5      5 158.6233 137.0954    136.9803 106.3472 8.573221 73.50012 6.253470
+#> 6      6 102.5233 108.9583    108.9923 106.3472 7.432195 55.23752 6.821138
 #>    ci_lower ci_upper samp_size sample_mean random_effect pop_size
-#> 1 105.45520 140.0693         1    165.7600      2.452987      545
-#> 2 106.68301 140.7223         1     96.3200      1.704891      566
-#> 3  93.75143 130.8886         1     76.0800     -5.475554      394
-#> 4  99.17756 130.4255         2    150.8900     -2.944848      424
-#> 5 119.93371 153.5939         3    158.6233      7.997054      564
-#> 6  94.32185 123.2608         3    102.5233      4.150850      570
+#> 1 105.31710 140.4384         1    165.7600      2.556636      545
+#> 2 106.50543 141.0730         1     96.3200      1.783689      566
+#> 3  93.31740 130.8996         1     76.0800     -5.667253      394
+#> 4  98.86547 130.5219         2    150.8900     -3.042827      424
+#> 5 120.29190 153.8989         3    158.6233      8.243278      564
+#> 6  94.39118 123.5254         3    102.5233      4.313083      570
 #>   estimated_total
-#> 1        66905.41
-#> 2        70015.70
-#> 3        44254.08
-#> 4        48675.85
-#> 5        77134.80
-#> 6        62011.05
+#> 1        66968.37
+#> 2        70064.68
+#> 3        44170.75
+#> 4        48630.12
+#> 5        77321.81
+#> 6        62106.22
 #> ... and 6 more rows.
 #> 
 # }
