@@ -21,7 +21,8 @@
 #' @param domain_var Character string specifying the column name for the domain identifier
 #'   in both \code{unit_data} and \code{Xpop}.
 #' @param popsize_var Optional character string specifying the column name for domain population
-#'   sizes (\eqn{N_d}) in \code{Xpop}. If provided, finite population adjustment
+#'   sizes (\eqn{N_d}) in \code{Xpop} (in a unit-level \code{Xpop} the same value in all rows
+#'   of a domain; its rows are not counted). If provided, finite population adjustment
 #'   \eqn{\hat{\bar{Y}}_d = f_d \bar{y}_{d,s} + (1 - f_d) \hat{\mu}_{d,r}} is computed,
 #'   where \eqn{f_d = n_d / N_d}. If \code{NULL}, the superpopulation expectation
 #'   \eqn{\hat{\bar{Y}}_d = \bar{X}_d^\top \hat{\beta} + \hat{u}_d} is reported.
@@ -266,12 +267,7 @@ hb_unit <- function(
   if (length(attr(stats::terms(formula), "term.labels")) == 0) {
     cli::cli_abort("Formula must contain at least one predictor variable.")
   }
-  if (!is.null(attr(stats::terms(formula), "offset"))) {
-    cli::cli_abort(c(
-      "{.fn hb_unit} does not support {.fn offset} in {.arg formula}.",
-      "i" = "For {.code family = \"gaussian\"}, subtract it from the response and add its population mean to the estimates."
-    ))
-  }
+  .check_no_offset(formula)
   # logical covariates are 0/1, so that Xpop can hold their shares
   covariates <- all.vars(stats::delete.response(stats::terms(formula)))
   unit_data <- .logical_to_numeric(unit_data, covariates)
@@ -319,10 +315,10 @@ hb_unit <- function(
   .check_unit_finite(X_s, "unit_data")
   .check_unit_finite(X_p, "Xpop")
 
-  # Population sizes: those in Xpop, or its number of rows per domain if it is unit-level
+  # One row per domain, with the population sizes
   Xpop_domain <- Xpop[match(all_domains, Xpop[[domain_var]]), , drop = FALSE]
-  if (nrow(Xpop) > n_domains && !is.null(popsize_var)) {
-    Xpop_domain[[popsize_var]] <- tabulate(pop_dom_id, n_domains)
+  if (!is.null(popsize_var)) {
+    Xpop_domain[[popsize_var]] <- .domain_sizes(Xpop[[popsize_var]], pop_dom_id, all_domains)
   }
 
   # 5. Spatial matrix preparation
@@ -764,6 +760,24 @@ hb_unit <- function(
   out <- matrix(NA_real_, n_domains, ncol(X), dimnames = list(NULL, colnames(X)))
   out[n > 0, ] <- rowsum(X, id) / n[n > 0]
   out
+}
+
+#' Population size of each domain, given on every row of `Xpop`
+#'
+#' The number of rows of a domain is not used: the frame may be a sample of the population.
+#' @param pop_id Index of the domain of each row.
+#' @noRd
+.domain_sizes <- function(size, pop_id, domains) {
+  sizes <- size[match(seq_along(domains), pop_id)]
+  same <- size == sizes[pop_id] | (is.na(size) & is.na(sizes[pop_id]))
+  differs <- domains[unique(pop_id[!same %in% TRUE])]
+  if (length(differs) > 0) {
+    cli::cli_abort(
+      "The population size {.arg popsize_var} differs between the rows of a domain in {.arg Xpop}: {.val {utils::head(differs, 10)}}.",
+      call = NULL
+    )
+  }
+  as.numeric(sizes)
 }
 
 #' Logical columns `vars` of a data frame as 0/1

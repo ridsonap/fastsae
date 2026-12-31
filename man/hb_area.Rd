@@ -35,7 +35,8 @@ hb_area(
 }
 \arguments{
 \item{formula}{An object of class \code{formula} specifying the fixed-effects model
-(e.g., \code{y ~ x1 + x2}).}
+(e.g., \code{y ~ x1 + x2}). \code{offset()} is not supported; expected counts go in
+\code{exposure}.}
 
 \item{data}{A \code{data.frame} containing the area-level data (one row per area, or per
 area and period). Areas without a direct estimate (unsampled areas) are kept as rows

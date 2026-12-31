@@ -524,25 +524,6 @@ test_that("hb_unit starts INLA's mode search at the REML estimates", {
 # Formulas: the model is that of the design matrix, for the sample and the population
 # ---------------------------------------------------------------------------
 
-# Population of 15 domains x 40 units with a skewed covariate and a factor whose shares
-# differ between domains; 8 units per domain are sampled, none in the last domain
-unit_formula_data <- function(seed = 21) {
-  set.seed(seed)
-  D <- 15
-  N <- 40
-  dom <- rep(seq_len(D), each = N)
-  pop <- data.frame(dom = dom, x = exp(rnorm(D * N, rnorm(D, 0, 0.4)[dom], 0.8)))
-  pop$g <- factor(ifelse(runif(D * N) < runif(D, 0.1, 0.9)[dom], "b", "a"))
-  pop$z <- (1 + dom %% 4)
-  pop$lx <- log(pop$x)
-  pop$gb <- as.numeric(pop$g == "b")
-  pop$y <- 3 + 2 * pop$lx + 4 * pop$gb + rnorm(D, 0, 0.5)[dom] + rnorm(D * N, 0, 0.8)
-  pop$N <- N
-  smp <- pop[(seq_len(D * N) - 1) %% N < 8 & dom < D, ]
-  means <- stats::aggregate(cbind(x, lx, gb, z, N) ~ dom, pop, mean)
-  list(sample = smp, pop = pop, means = means, truth = as.numeric(tapply(pop$y, dom, mean)))
-}
-
 unit_fit <- function(formula, d, Xpop = d$pop, ...) {
   hb_unit(formula, d$sample, Xpop, "dom", popsize_var = "N", print_result = FALSE, ...)
 }
@@ -591,4 +572,23 @@ test_that("hb_unit() uses popnmean_xpop", {
   slope <- fit$estcoef["log(x)", "beta"]
   # f_d ybar_s + (1 - f_d) (...): the population mean enters with weight 1 in all
   expect_equal(fit1$df_hb$hb - fit$df_hb$hb, rep(slope, 15), tolerance = 0.01)
+})
+
+test_that("hb_unit() uses the size column of a unit-level Xpop", {
+  skip_if_no_inla()
+  d <- unit_formula_data()
+  # a frame of 40 units per domain that stands for a larger population
+  d$pop$N <- 1000
+  d$means$N <- 1000
+  units <- unit_fit(y ~ lx, d, d$pop)$df_hb
+  means <- unit_fit(y ~ lx, d, d$means)$df_hb
+  expect_equal(units$pop_size, rep(1000, 15))
+  expect_equal(units$hb, means$hb, tolerance = 1e-4)
+  expect_equal(units$sd, means$sd, tolerance = 1e-3)
+  expect_equal(units$estimated_total, 1000 * units$hb)
+  # one size per domain, also if some rows lack it
+  for (bad in c(999, NA)) {
+    d$pop$N[2] <- bad
+    expect_error(unit_fit(y ~ lx, d, d$pop), "population size .*differs .*: 1")
+  }
 })

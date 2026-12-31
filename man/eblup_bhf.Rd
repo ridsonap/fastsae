@@ -21,24 +21,29 @@ eblup_bhf(
 )
 }
 \arguments{
-\item{formula}{An object of class \code{formula} describing the model.}
+\item{formula}{An object of class \code{formula} describing the model. Factors, interactions,
+transformed covariates such as \code{log(x)} and a model without an intercept (\code{y ~ 0 + x}) are
+allowed, \code{offset()} is not.}
 
 \item{unit_data}{A \code{data.frame} containing the unit-level survey data.}
 
-\item{Xpop}{A \code{data.frame} with one row per domain: the domain identifier
-(\code{domain_var}), the population size (\code{popsize_var}) and the population means of the
-covariates, in columns named as the covariates in \code{formula}. Domains in \code{Xpop} without
-sampled units are predicted synthetically.}
+\item{Xpop}{A \code{data.frame} with the domain identifier (\code{domain_var}), the population size
+(\code{popsize_var}) and the covariates: either one row per domain with their population means,
+in columns named as the covariates in \code{formula}, or one row per population unit. See
+Details for transformed covariates and factors. Every sampled domain must be in \code{Xpop};
+its domains without sampled units are predicted synthetically.}
 
 \item{domain_var}{A character string giving the column name for domain identifier.}
 
-\item{popsize_var}{A character string for population size variable.}
+\item{popsize_var}{A character string for population size variable. In a unit-level \code{Xpop}
+it has the same value in all rows of a domain; its rows are not counted.}
 
 \item{method}{Fitting method: "REML" (default) or "ML".}
 
 \item{popnmean_xpop}{Optional matrix or data frame of the population means of the
-covariates (one row per domain, in the order of \code{Xpop}, columns as in the design matrix,
-with or without the intercept); if \code{NULL}, they are taken from \code{Xpop}.}
+covariates: one row per domain, in the order in which the domains appear in \code{Xpop}, with
+the columns of the design matrix (matched by name if all names are there, otherwise by
+position, with or without the intercept). If \code{NULL} (default), they are taken from \code{Xpop}.}
 
 \item{B}{Number of bootstrap replicates for MSE (if mse_type = "bootstrap").}
 
@@ -85,6 +90,15 @@ one-dimensional maximisation over \eqn{\gamma \ge 0} (including the boundary
 and domain means. The estimates are those of \code{lme4::lmer} and
 \code{sae::eblupBHF} up to the optimiser tolerance of those packages. The
 standard errors in \code{estcoef} are from \eqn{(X'\hat V^{-1}X)^{-1}}.
+
+The model is linear in the columns of the design matrix, so the EBLUP of a domain mean
+needs the population mean of each column: for \code{log(x)} the mean of the logarithms, not the
+logarithm of the mean of \code{x}, and for a factor the share of each level. They are computed if
+\code{Xpop} holds the population units. With one row per domain, \code{Xpop} needs them in columns
+named after the design matrix (such as \code{log(x)}, or \code{regionB} for level B of \code{region}). A
+term is computed from the means of the covariates only if this gives its mean, as for
+\code{I(x / 1000)} or a factor that is constant within the domains; otherwise the function stops
+and names the missing columns.
 
 The bootstrap MSE refits the model in each replicate with the same code and
 runs replicates in parallel (\code{n_threads}); random draws are generated

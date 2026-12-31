@@ -805,3 +805,60 @@ test_that("a random effect variance estimated as 0 is reported with a message", 
   expect_no_message(f <- eblup_fh(y ~ x1 + x2 + x3, vardir = "vardir", data = mys, print_result = FALSE))
   expect_gt(f$random_effect_var, 0)
 })
+
+# ---- offset() -----------------------------------------------------------------
+
+test_that("offset() in a formula is an error, not ignored", {
+  d <- transform(mys, z = 5 * x1)
+  f <- y ~ x1 + offset(z)
+  fits <- list(
+    eblup_fh = function() eblup_fh(f, vardir = "vardir", data = d, print_result = FALSE),
+    eblup_sfh = function() eblup_sfh(f, vardir = "vardir", data = d, W = mys_proxmat, print_result = FALSE),
+    eblup_stfh = function() {
+      eblup_stfh(f,
+        vardir = "vardir", domain = "area", time = "year", W = mys_proxmat,
+        data = transform(mys_panel, z = 5 * x1), print_result = FALSE
+      )
+    },
+    eblup_twofold = function() {
+      eblup_twofold(f, vardir = "vardir", domain = "area", data = transform(twofold_data(), z = x1), print_result = FALSE)
+    },
+    eblup_bhf = function() {
+      b <- bhf_data()
+      eblup_bhf(CornHec ~ CornPix + offset(SoyBeansPix), b$units, b$pop, "CountyIndex", "PopnSegments", print_result = FALSE)
+    },
+    spatial_test = function() spatial_test(f, vardir = "vardir", data = d, W = mys_proxmat),
+    # stops before the scope is fitted
+    step_sae = function() {
+      fit <- eblup_fh(y ~ x1, vardir = "vardir", data = d, print_result = FALSE)
+      step_sae(fit, scope = ~ x1 + x2 + offset(z), trace = FALSE)
+    },
+    step_sae_list = function() {
+      fit <- eblup_fh(y ~ x1, vardir = "vardir", data = d, print_result = FALSE)
+      step_sae(fit, scope = list(upper = ~ x1 + x2 + offset(z)), trace = FALSE)
+    }
+  )
+  for (n in names(fits)) expect_error(fits[[n]](), "offset\\(\\).* not supported", info = n)
+})
+
+test_that("offset() in the formula of an HB model is an error", {
+  skip_if_no_inla()
+  d <- transform(mys, z = 5 * x1, p = plogis(y / 10), n = 50)
+  expect_error(
+    hb_area(y ~ x1 + offset(z), vardir = "vardir", data = d, print_result = FALSE),
+    "offset\\(\\).* not supported in .*formula"
+  )
+  expect_error(
+    hb_area(p ~ x1, trials = "n", family = "zib", zi_formula = ~ offset(z), data = d, engine = "jax", print_result = FALSE),
+    "offset\\(\\).* not supported in .*zi_formula"
+  )
+  expect_error(
+    hb_twofold(y ~ x1 + offset(x1), vardir = "vardir", domain = "area", data = twofold_data(), print_result = FALSE),
+    "offset\\(\\).* not supported"
+  )
+  b <- bhf_data()
+  expect_error(
+    hb_unit(CornHec ~ CornPix + offset(SoyBeansPix), b$units, b$pop, "CountyIndex", print_result = FALSE),
+    "offset\\(\\).* not supported"
+  )
+})

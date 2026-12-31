@@ -305,7 +305,7 @@ Model subarea Torabi dan Rao (2014): efek area `v_i` ditambah efek subarea `u_ij
 | `eblup_sfh` | `.check_proxmat` (atau `create_weights` dari sf) → `.seblup_core` | `eblup_sfh_core.cpp`, `sar_engine.h` | `analytical`, `pbmse` (`.seblup_pbmse`, `eblup_sfh_pbmse.cpp`), `npbmse` (`.seblup_npbmse`, `eblup_sfh_npbmse.cpp`), `none` |
 | `eblup_stfh` | panel diurutkan domain-dulu → `.eblup_stfh_core` | `eblup_stfh_core.cpp`, `eblup_stfh_pbmse.cpp` | `analytical` (g1+g2+2g3−g4), `bootstrap` (`.pbmse_stfh`), `none` |
 | `eblup_twofold` | `.twofold_weights` → `.eblup_twofold_core` | `eblup_twofold.cpp` | `analytical`, `bootstrap`, `none` |
-| `eblup_bhf` | `.bhf_fit` (REML/ML, `.bhf_fit_cpp`) → `.bhf_upred` → `.eblup_bhf_cpp` | `eblup_bhf_core.cpp`, `eblup_unit.cpp` | `bootstrap` (default; `.pbmse_unit` di R, replikasi di `.pbmse_bhf_cpp`), `none` |
+| `eblup_bhf` | `.bhf_data` (sampel, `.unit_design` bersama `hb_unit`, ukuran populasi; domain tersampel lebih dulu) → `.bhf_fit` (REML/ML, `.bhf_fit_cpp`) → `.bhf_upred` → `.eblup_bhf_cpp` | `eblup_bhf_core.cpp`, `eblup_unit.cpp` | `bootstrap` (default; `.pbmse_unit` di R, replikasi di `.pbmse_bhf_cpp`), `none` |
 
 Pola umum:
 
@@ -348,7 +348,7 @@ flowchart LR
 
 `R/utils.R` (dimuat pertama, lihat `Collate`):
 
-- Input: `.get_variable`, `.check_design`, `.check_covariates_na`, `.check_vardir`, `.check_positive`, `.check_area_inputs`, `.check_unique_domain`, `.check_proxmat`, `.pop_means`, `.check_xpop_na`, `.check_thresholds`.
+- Input: `.get_variable`, `.check_design`, `.check_covariates_na`, `.check_vardir`, `.check_positive`, `.check_area_inputs`, `.check_unique_domain`, `.check_proxmat`, `.check_no_offset` (dipakai semua fungsi model, `spatial_test` dan `step_sae`), `.check_xpop_na`, `.check_thresholds`.
 - Benchmarking: `.match_benchmark_target` (nama target dicocokkan dengan grup; dipakai juga oleh `benchmark_sae`), `.setup_self_benchmark`, `.benchmark_adjust`, `.benchmark_type_for_family` (gaussian → difference; binomial/beta/extbeta/zib → logit; count dan gamma → ratio), `.compute_benchmark_summary`.
 - Hasil: `.sae_table`, `.sae_est_col`, `.reliability_tier`, `.row_labels`, `.drop_mse`.
 - Lain-lain: `.with_seed`, `.local_seed`, `.warn_no_convergence`, `.inform_zero_variance`.

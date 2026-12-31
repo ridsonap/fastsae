@@ -36,6 +36,10 @@ estimators of 0.1.0. The changes below are relative to fastsae 0.1.0 on CRAN.
   rows that do not sum to 1 give a warning, since the SAR model with `rho` in (-1, 1) assumes
   a row-standardised `W`, as 'sae' requires); a missing population mean in `eblup_bhf()`
   names the domain. Duplicated `domain` values give a warning.
+* `offset()` in a formula is an error in all models. It was left out of the model without a
+  message.
+* `eblup_bhf()` stops if `Xpop` has one row per domain and does not give the population means of
+  a transformed covariate or a factor (see "Changes to the models of 0.1.0").
 * A fixed `seed` of `eblup_sfh()`, `eblup_stfh()` and `eblup_bhf()` no longer changes the
   random number stream of the session; the bootstrap MSEs are unchanged.
 * `mys_proxmat` is now the row-standardised 4-nearest-neighbour graph of the 42 areas
@@ -390,6 +394,15 @@ estimators of 0.1.0. The changes below are relative to fastsae 0.1.0 on CRAN.
   optimiser tolerance; the bootstrap uses the same random draws as before, `n_threads` runs
   replicates in parallel (results do not depend on it), and it uses the same population means
   (`popnmean_xpop`) as the estimate. Rank-deficient designs give an explicit error.
+* Transformed covariates and factors: the population means are those of the columns of the
+  design matrix. With `log(x)` in the formula, the logarithm of the population mean of `x` was
+  used instead of the mean of the logarithms (in a simulation with a skewed covariate the RMSE
+  was 0.71 instead of 0.26). `Xpop` can now hold the population units, or the means in columns
+  named after the design matrix.
+* `popnmean_xpop` and population sizes given as a vector are read in the order of the domains in
+  `Xpop`. They were read in the order in which the domains appear in `unit_data`, which gave
+  domains the values of others when the two orders differ.
+* Formulas without an intercept (`y ~ 0 + x`) and with only an intercept (`y ~ 1`) can be fitted.
 
 ## Performance
 

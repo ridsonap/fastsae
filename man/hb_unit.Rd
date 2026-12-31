@@ -36,7 +36,8 @@ covariates and factors.}
 in both \code{unit_data} and \code{Xpop}.}
 
 \item{popsize_var}{Optional character string specifying the column name for domain population
-sizes (\eqn{N_d}) in \code{Xpop}. If provided, finite population adjustment
+sizes (\eqn{N_d}) in \code{Xpop} (in a unit-level \code{Xpop} the same value in all rows
+of a domain; its rows are not counted). If provided, finite population adjustment
 \eqn{\hat{\bar{Y}}_d = f_d \bar{y}_{d,s} + (1 - f_d) \hat{\mu}_{d,r}} is computed,
 where \eqn{f_d = n_d / N_d}. If \code{NULL}, the superpopulation expectation
 \eqn{\hat{\bar{Y}}_d = \bar{X}_d^\top \hat{\beta} + \hat{u}_d} is reported.}

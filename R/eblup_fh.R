@@ -167,6 +167,7 @@ eblup_fh <- function(
 
   # model frame & validasi
   mf <- stats::model.frame(formula, data, na.action = stats::na.pass)
+  .check_no_offset(attr(mf, "terms"))
 
   if (inherits(vardir, "gvf_smooth") || inherits(vardir, "fastsae_gvf")) {
     vardir <- vardir$smooth_vardir

@@ -152,6 +152,9 @@ step_sae <- function(object, scope = NULL, direction = c("both", "backward", "fo
   upper <- terms_of(start_formula)
   lower <- character(0)
   if (!is.null(scope)) {
+    for (f in if (is.list(scope)) scope else list(scope)) {
+      if (!is.null(f)) .check_no_offset(f, "scope")
+    }
     if (is.list(scope)) {
       if (!is.null(scope$upper)) upper <- terms_of(scope$upper)
       if (!is.null(scope$lower)) lower <- terms_of(scope$lower)

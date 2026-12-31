@@ -862,39 +862,38 @@ test_that("diagnose returns PASS and WARNING statuses", {
   expect_true(grepl("^WARNING", d_warn$status))
 })
 
-# ── eblup_bhf.R L249 (.pbmse_unit cbind intercept: factor level missing) ──────
-test_that(".pbmse_unit prepends intercept when Xpop drops a factor level", {
+# ── eblup_bhf.R (.pbmse_unit: factor given as one level per domain) ──────────
+test_that(".pbmse_unit needs the shares of the factor levels", {
   suppressMessages(library(sae))
   data(cornsoybean, package = "sae")
   data(cornsoybeanmeans, package = "sae")
-  Xpop <- merge(
-    data.frame(
-      CountyIndex = cornsoybeanmeans$CountyIndex,
-      CornPix = cornsoybeanmeans$MeanCornPixPerSeg
-    ),
-    data.frame(
-      CountyIndex = cornsoybeanmeans$CountyIndex,
-      PopnSegments = cornsoybeanmeans$PopnSegments
-    ),
-    by = "CountyIndex"
+  Xpop <- data.frame(
+    CountyIndex = cornsoybeanmeans$CountyIndex,
+    CornPix = cornsoybeanmeans$MeanCornPixPerSeg,
+    PopnSegments = cornsoybeanmeans$PopnSegments
   )
   df <- cornsoybean
   df$CountyIndex <- df$County
   df$County <- NULL
-  # factor predictor with a level absent from Xpop -> model.matrix(Xpop)
-  # has one column fewer than Xs, triggering the cbind
   df$f <- factor(rep(c("a", "b", "c"), length.out = nrow(df)))
-  # NOTE: keep Xpop levels implicit so model.matrix(Xpop) drops the absent
-  # level "c" and has one column fewer than Xs, triggering the cbind
+  pbmse <- function(Xpop) {
+    fastsae:::.pbmse_unit(
+      CornHec ~ CornPix + f,
+      unit_data = df, Xpop = Xpop,
+      domain_var = "CountyIndex", popsize_var = "PopnSegments",
+      method = "REML", B = 3, seed = 1
+    )
+  }
+  # one level per domain is not the mean of a factor that varies within the domains
   Xpop$f <- factor(rep(c("a", "b"), length.out = nrow(Xpop)))
-  res <- fastsae:::.pbmse_unit(
-    CornHec ~ CornPix + f,
-    unit_data = df, Xpop = Xpop,
-    domain_var = "CountyIndex", popsize_var = "PopnSegments",
-    method = "REML", B = 3, seed = 1
-  )
+  expect_error(pbmse(Xpop), "population means of .*fb")
+  Xpop$f <- NULL
+  Xpop$fb <- 0.3
+  Xpop$fc <- 0.4
+  res <- pbmse(Xpop)
   expect_type(res, "list")
   expect_true(all(c("eblup", "mse", "B") %in% names(res)))
+  expect_true(all(res$mse > 0))
 })
 
 # ── hb_twofold.R L394 (posterior sample names mismatch -> FALSE) ─────────────

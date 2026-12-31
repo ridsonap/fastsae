@@ -24,7 +24,8 @@ hb_twofold(
 }
 \arguments{
 \item{formula}{An object of class \code{formula} specifying the fixed-effects model
-(e.g., \code{y ~ x1 + x2}).}
+(e.g., \code{y ~ x1 + x2}). \code{offset()} is not supported; expected counts go in
+\code{exposure}.}
 
 \item{vardir}{Character string or vector specifying direct sampling variances
 (\eqn{\psi_{ij}}) for continuous (Gaussian) responses. Required when \code{family = "gaussian"}.}

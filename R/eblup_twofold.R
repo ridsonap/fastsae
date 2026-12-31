@@ -147,6 +147,7 @@ eblup_twofold <- function(
 
   # model frame & validasi
   mf <- stats::model.frame(formula, data, na.action = stats::na.pass)
+  .check_no_offset(attr(mf, "terms"))
   vardir <- .get_variable(data, vardir)
 
   if (nrow(mf) != length(vardir)) {
