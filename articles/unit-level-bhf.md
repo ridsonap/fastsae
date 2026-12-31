@@ -204,12 +204,12 @@ fit_hbu <- hb_unit(
 
 head(fit_hbu$df_hb[, c("domain", "samp_size", "hb", "sd", "ci_lower", "ci_upper")])
 #>   domain samp_size       hb       sd  ci_lower ci_upper
-#> 1      1         1 122.8777 8.959510 105.31710 140.4384
-#> 2      2         1 123.7892 8.818248 106.50543 141.0730
-#> 3      3         1 112.1085 9.587295  93.31740 130.8996
-#> 4      4         2 114.6937 8.075615  98.86547 130.5219
-#> 5      5         3 137.0954 8.573221 120.29190 153.8989
-#> 6      6         3 108.9583 7.432195  94.39118 123.5254
+#> 1      1         1 122.8755 8.950376 105.33275 140.4182
+#> 2      2         1 123.7875 8.808976 106.52187 141.0531
+#> 3      3         1 112.1130 9.579655  93.33688 130.8891
+#> 4      4         2 114.6960 8.068596  98.88156 130.5105
+#> 5      5         3 137.0883 8.570449 120.29020 153.8864
+#> 6      6         3 108.9547 7.427856  94.39607 123.5133
 ```
 
 County by county, the posterior means are close to the EBLUP:
@@ -313,15 +313,15 @@ fit_hbu1$df_hb[fit_hbu1$df_hb$domain == 1, c("domain", "samp_size", "hb", "sd")]
 
 The population means in `Xpop` must be complete: a missing mean is an
 error, since the prediction of that county would be wrong.
-[`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
-predicts at the means of the columns of the design matrix: for `log(x)`
-in the formula it needs the population mean of `log(x)`, not the
-logarithm of the mean, and for a factor the share of each level. It
-computes them if `Xpop` holds the population units; otherwise `Xpop`
-needs them in columns named after the design matrix (such as `log(x)`),
+[`eblup_bhf()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_bhf.md)
 and
 [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
-stops if they are missing.
+predict at the means of the columns of the design matrix: for `log(x)`
+in the formula they need the population mean of `log(x)`, not the
+logarithm of the mean, and for a factor the share of each level. They
+compute them if `Xpop` holds the population units; otherwise `Xpop`
+needs them in columns named after the design matrix (such as `log(x)`),
+and both functions stop if they are missing.
 [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
 also fits binomial and Poisson responses (`family`) and a spatial county
 effect (`spatial = "bym2"` or `"besag"` with a proximity matrix `W`).

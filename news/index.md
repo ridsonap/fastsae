@@ -80,6 +80,12 @@ relative to fastsae 0.1.0 on CRAN.
   row-standardised `W`, as ‘sae’ requires); a missing population mean in
   [`eblup_bhf()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_bhf.md)
   names the domain. Duplicated `domain` values give a warning.
+- [`offset()`](https://rdrr.io/r/stats/offset.html) in a formula is an
+  error in all models. It was left out of the model without a message.
+- [`eblup_bhf()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_bhf.md)
+  stops if `Xpop` has one row per domain and does not give the
+  population means of a transformed covariate or a factor (see “Changes
+  to the models of 0.1.0”).
 - A fixed `seed` of
   [`eblup_sfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_sfh.md),
   [`eblup_stfh()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_stfh.md)
@@ -609,6 +615,18 @@ relative to fastsae 0.1.0 on CRAN.
   `n_threads` runs replicates in parallel (results do not depend on it),
   and it uses the same population means (`popnmean_xpop`) as the
   estimate. Rank-deficient designs give an explicit error.
+- Transformed covariates and factors: the population means are those of
+  the columns of the design matrix. With `log(x)` in the formula, the
+  logarithm of the population mean of `x` was used instead of the mean
+  of the logarithms (in a simulation with a skewed covariate the RMSE
+  was 0.71 instead of 0.26). `Xpop` can now hold the population units,
+  or the means in columns named after the design matrix.
+- `popnmean_xpop` and population sizes given as a vector are read in the
+  order of the domains in `Xpop`. They were read in the order in which
+  the domains appear in `unit_data`, which gave domains the values of
+  others when the two orders differ.
+- Formulas without an intercept (`y ~ 0 + x`) and with only an intercept
+  (`y ~ 1`) can be fitted.
 
 ### Performance
 

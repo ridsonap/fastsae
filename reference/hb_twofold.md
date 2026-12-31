@@ -37,7 +37,8 @@ hb_twofold(
 - formula:
 
   An object of class `formula` specifying the fixed-effects model (e.g.,
-  `y ~ x1 + x2`).
+  `y ~ x1 + x2`). [`offset()`](https://rdrr.io/r/stats/offset.html) is
+  not supported; expected counts go in `exposure`.
 
 - vardir:
 

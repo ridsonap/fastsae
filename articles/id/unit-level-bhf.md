@@ -214,12 +214,12 @@ fit_hbu <- hb_unit(
 
 head(fit_hbu$df_hb[, c("domain", "samp_size", "hb", "sd", "ci_lower", "ci_upper")])
 #>   domain samp_size       hb       sd  ci_lower ci_upper
-#> 1      1         1 122.8777 8.959510 105.31710 140.4384
-#> 2      2         1 123.7892 8.818248 106.50543 141.0730
-#> 3      3         1 112.1085 9.587295  93.31740 130.8996
-#> 4      4         2 114.6937 8.075615  98.86547 130.5219
-#> 5      5         3 137.0954 8.573221 120.29190 153.8989
-#> 6      6         3 108.9583 7.432195  94.39118 123.5254
+#> 1      1         1 122.8755 8.950376 105.33275 140.4182
+#> 2      2         1 123.7875 8.808976 106.52187 141.0531
+#> 3      3         1 112.1130 9.579655  93.33688 130.8891
+#> 4      4         2 114.6960 8.068596  98.88156 130.5105
+#> 5      5         3 137.0883 8.570449 120.29020 153.8864
+#> 6      6         3 108.9547 7.427856  94.39607 123.5133
 ```
 
 Untuk setiap *county*, rata-rata posteriornya dekat dengan EBLUP:
@@ -331,15 +331,16 @@ fit_hbu1$df_hb[fit_hbu1$df_hb$domain == 1, c("domain", "samp_size", "hb", "sd")]
 
 Rata-rata populasi di `Xpop` harus lengkap. Rata-rata yang hilang
 menimbulkan galat, karena prediksi untuk *county* tersebut akan keliru.
+[`eblup_bhf()`](https://ridsonap.is-a.dev/fastsae/reference/eblup_bhf.md)
+dan
 [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
 memprediksi pada rata-rata kolom matriks desain: untuk `log(x)` di
 formula, yang dibutuhkan adalah rata-rata populasi dari `log(x)`, bukan
 logaritma dari rata-ratanya, dan untuk faktor adalah proporsi setiap
 kategori. Nilai-nilai ini dihitung otomatis bila `Xpop` berisi unit
 populasi. Bila tidak, `Xpop` harus memuatnya dalam kolom dengan nama
-seperti di matriks desain (misalnya `log(x)`), dan
-[`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
-berhenti dengan galat bila kolom tersebut tidak ada.
+seperti di matriks desain (misalnya `log(x)`), dan kedua fungsi berhenti
+dengan galat bila kolom tersebut tidak ada.
 [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
 juga dapat mengestimasi respons binomial dan Poisson (`family`) serta
 efek *county* spasial (`spatial = "bym2"` atau `"besag"` dengan matriks

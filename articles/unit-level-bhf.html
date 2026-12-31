@@ -312,12 +312,12 @@ only run when INLA is installed. The arguments are those of
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hbu</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"samp_size"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain samp_size       hb       sd  ci_lower ci_upper</span></span>
-<span><span class="co">#&gt; 1      1         1 122.8777 8.959510 105.31710 140.4384</span></span>
-<span><span class="co">#&gt; 2      2         1 123.7892 8.818248 106.50543 141.0730</span></span>
-<span><span class="co">#&gt; 3      3         1 112.1085 9.587295  93.31740 130.8996</span></span>
-<span><span class="co">#&gt; 4      4         2 114.6937 8.075615  98.86547 130.5219</span></span>
-<span><span class="co">#&gt; 5      5         3 137.0954 8.573221 120.29190 153.8989</span></span>
-<span><span class="co">#&gt; 6      6         3 108.9583 7.432195  94.39118 123.5254</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      1         1 122.8755 8.950376 105.33275 140.4182</span></span>
+<span><span class="co">#&gt; 2      2         1 123.7875 8.808976 106.52187 141.0531</span></span>
+<span><span class="co">#&gt; 3      3         1 112.1130 9.579655  93.33688 130.8891</span></span>
+<span><span class="co">#&gt; 4      4         2 114.6960 8.068596  98.88156 130.5105</span></span>
+<span><span class="co">#&gt; 5      5         3 137.0883 8.570449 120.29020 153.8864</span></span>
+<span><span class="co">#&gt; 6      6         3 108.9547 7.427856  94.39607 123.5133</span></span></code></pre></div>
 <p>County by county, the posterior means are close to the EBLUP:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -408,15 +408,15 @@ county 1:</p>
 <span><span class="co">#&gt; 1      1         0 119.4832 11.07135</span></span></code></pre></div>
 <p>The population means in <code>Xpop</code> must be complete: a missing
 mean is an error, since the prediction of that county would be wrong.
-<code><a href="../reference/hb_unit.html">hb_unit()</a></code> predicts at the means of the columns of the
-design matrix: for <code>log(x)</code> in the formula it needs the
-population mean of <code>log(x)</code>, not the logarithm of the mean,
-and for a factor the share of each level. It computes them if
-<code>Xpop</code> holds the population units; otherwise
+<code><a href="../reference/eblup_bhf.html">eblup_bhf()</a></code> and <code><a href="../reference/hb_unit.html">hb_unit()</a></code> predict at the means
+of the columns of the design matrix: for <code>log(x)</code> in the
+formula they need the population mean of <code>log(x)</code>, not the
+logarithm of the mean, and for a factor the share of each level. They
+compute them if <code>Xpop</code> holds the population units; otherwise
 <code>Xpop</code> needs them in columns named after the design matrix
-(such as <code>log(x)</code>), and <code><a href="../reference/hb_unit.html">hb_unit()</a></code> stops if they
-are missing. <code><a href="../reference/hb_unit.html">hb_unit()</a></code> also fits binomial and Poisson
-responses (<code>family</code>) and a spatial county effect
+(such as <code>log(x)</code>), and both functions stop if they are
+missing. <code><a href="../reference/hb_unit.html">hb_unit()</a></code> also fits binomial and Poisson responses
+(<code>family</code>) and a spatial county effect
 (<code>spatial = "bym2"</code> or <code>"besag"</code> with a proximity
 matrix <code>W</code>). For binomial and Poisson responses the county
 means are predicted at the mean covariates, which is biased for a

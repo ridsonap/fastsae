@@ -324,12 +324,12 @@ argumen <code><a href="../../reference/eblup_bhf.html">eblup_bhf()</a></code>:</
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_hbu</span><span class="op">$</span><span class="va">df_hb</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"domain"</span>, <span class="st">"samp_size"</span>, <span class="st">"hb"</span>, <span class="st">"sd"</span>, <span class="st">"ci_lower"</span>, <span class="st">"ci_upper"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   domain samp_size       hb       sd  ci_lower ci_upper</span></span>
-<span><span class="co">#&gt; 1      1         1 122.8777 8.959510 105.31710 140.4384</span></span>
-<span><span class="co">#&gt; 2      2         1 123.7892 8.818248 106.50543 141.0730</span></span>
-<span><span class="co">#&gt; 3      3         1 112.1085 9.587295  93.31740 130.8996</span></span>
-<span><span class="co">#&gt; 4      4         2 114.6937 8.075615  98.86547 130.5219</span></span>
-<span><span class="co">#&gt; 5      5         3 137.0954 8.573221 120.29190 153.8989</span></span>
-<span><span class="co">#&gt; 6      6         3 108.9583 7.432195  94.39118 123.5254</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      1         1 122.8755 8.950376 105.33275 140.4182</span></span>
+<span><span class="co">#&gt; 2      2         1 123.7875 8.808976 106.52187 141.0531</span></span>
+<span><span class="co">#&gt; 3      3         1 112.1130 9.579655  93.33688 130.8891</span></span>
+<span><span class="co">#&gt; 4      4         2 114.6960 8.068596  98.88156 130.5105</span></span>
+<span><span class="co">#&gt; 5      5         3 137.0883 8.570449 120.29020 153.8864</span></span>
+<span><span class="co">#&gt; 6      6         3 108.9547 7.427856  94.39607 123.5133</span></span></code></pre></div>
 <p>Untuk setiap <em>county</em>, rata-rata posteriornya dekat dengan
 EBLUP:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -427,21 +427,22 @@ populasinya, baik oleh <code><a href="../../reference/eblup_bhf.html">eblup_bhf(
 <span><span class="co">#&gt; 1      1         0 119.4832 11.07135</span></span></code></pre></div>
 <p>Rata-rata populasi di <code>Xpop</code> harus lengkap. Rata-rata yang
 hilang menimbulkan galat, karena prediksi untuk <em>county</em> tersebut
-akan keliru. <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> memprediksi pada rata-rata kolom
-matriks desain: untuk <code>log(x)</code> di formula, yang dibutuhkan
-adalah rata-rata populasi dari <code>log(x)</code>, bukan logaritma dari
-rata-ratanya, dan untuk faktor adalah proporsi setiap kategori.
-Nilai-nilai ini dihitung otomatis bila <code>Xpop</code> berisi unit
-populasi. Bila tidak, <code>Xpop</code> harus memuatnya dalam kolom
-dengan nama seperti di matriks desain (misalnya <code>log(x)</code>),
-dan <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> berhenti dengan galat bila kolom tersebut
-tidak ada. <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> juga dapat mengestimasi respons
-binomial dan Poisson (<code>family</code>) serta efek <em>county</em>
-spasial (<code>spatial = "bym2"</code> atau <code>"besag"</code> dengan
-matriks kedekatan <code>W</code>). Untuk respons binomial dan Poisson,
-rata-rata <em>county</em> diprediksi pada rata-rata kovariatnya. Cara
-ini bias bila fungsi link-nya nonlinear (sebesar -8% dan -16% dalam
-sebuah simulasi; lihat <code><a href="../../reference/hb_unit.html">?hb_unit</a></code>), dan fungsi ini memberi
+akan keliru. <code><a href="../../reference/eblup_bhf.html">eblup_bhf()</a></code> dan <code><a href="../../reference/hb_unit.html">hb_unit()</a></code>
+memprediksi pada rata-rata kolom matriks desain: untuk
+<code>log(x)</code> di formula, yang dibutuhkan adalah rata-rata
+populasi dari <code>log(x)</code>, bukan logaritma dari rata-ratanya,
+dan untuk faktor adalah proporsi setiap kategori. Nilai-nilai ini
+dihitung otomatis bila <code>Xpop</code> berisi unit populasi. Bila
+tidak, <code>Xpop</code> harus memuatnya dalam kolom dengan nama seperti
+di matriks desain (misalnya <code>log(x)</code>), dan kedua fungsi
+berhenti dengan galat bila kolom tersebut tidak ada.
+<code><a href="../../reference/hb_unit.html">hb_unit()</a></code> juga dapat mengestimasi respons binomial dan
+Poisson (<code>family</code>) serta efek <em>county</em> spasial
+(<code>spatial = "bym2"</code> atau <code>"besag"</code> dengan matriks
+kedekatan <code>W</code>). Untuk respons binomial dan Poisson, rata-rata
+<em>county</em> diprediksi pada rata-rata kovariatnya. Cara ini bias
+bila fungsi link-nya nonlinear (sebesar -8% dan -16% dalam sebuah
+simulasi; lihat <code><a href="../../reference/hb_unit.html">?hb_unit</a></code>), dan fungsi ini memberi
 peringatan tentang hal tersebut.</p>
 </div>
 </div>

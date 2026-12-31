@@ -111,7 +111,9 @@ proposed by Battese, Harter, and Fuller (1988), which combines survey data
 
 
 <dl><dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>An object of class <code>formula</code> describing the model.</p></dd>
+<dd><p>An object of class <code>formula</code> describing the model. Factors, interactions,
+transformed covariates such as <code>log(x)</code> and a model without an intercept (<code>y ~ 0 + x</code>) are
+allowed, <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> is not.</p></dd>
 
 
 <dt id="arg-unit-data">unit_data<a class="anchor" aria-label="anchor" href="#arg-unit-data"></a></dt>
@@ -119,10 +121,11 @@ proposed by Battese, Harter, and Fuller (1988), which combines survey data
 
 
 <dt id="arg-xpop">Xpop<a class="anchor" aria-label="anchor" href="#arg-xpop"></a></dt>
-<dd><p>A <code>data.frame</code> with one row per domain: the domain identifier
-(<code>domain_var</code>), the population size (<code>popsize_var</code>) and the population means of the
-covariates, in columns named as the covariates in <code>formula</code>. Domains in <code>Xpop</code> without
-sampled units are predicted synthetically.</p></dd>
+<dd><p>A <code>data.frame</code> with the domain identifier (<code>domain_var</code>), the population size
+(<code>popsize_var</code>) and the covariates: either one row per domain with their population means,
+in columns named as the covariates in <code>formula</code>, or one row per population unit. See
+Details for transformed covariates and factors. Every sampled domain must be in <code>Xpop</code>;
+its domains without sampled units are predicted synthetically.</p></dd>
 
 
 <dt id="arg-domain-var">domain_var<a class="anchor" aria-label="anchor" href="#arg-domain-var"></a></dt>
@@ -130,7 +133,8 @@ sampled units are predicted synthetically.</p></dd>
 
 
 <dt id="arg-popsize-var">popsize_var<a class="anchor" aria-label="anchor" href="#arg-popsize-var"></a></dt>
-<dd><p>A character string for population size variable.</p></dd>
+<dd><p>A character string for population size variable. In a unit-level <code>Xpop</code>
+it has the same value in all rows of a domain; its rows are not counted.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -139,8 +143,9 @@ sampled units are predicted synthetically.</p></dd>
 
 <dt id="arg-popnmean-xpop">popnmean_xpop<a class="anchor" aria-label="anchor" href="#arg-popnmean-xpop"></a></dt>
 <dd><p>Optional matrix or data frame of the population means of the
-covariates (one row per domain, in the order of <code>Xpop</code>, columns as in the design matrix,
-with or without the intercept); if <code>NULL</code>, they are taken from <code>Xpop</code>.</p></dd>
+covariates: one row per domain, in the order in which the domains appear in <code>Xpop</code>, with
+the columns of the design matrix (matched by name if all names are there, otherwise by
+position, with or without the intercept). If <code>NULL</code> (default), they are taken from <code>Xpop</code>.</p></dd>
 
 
 <dt id="arg-b">B<a class="anchor" aria-label="anchor" href="#arg-b"></a></dt>
@@ -197,6 +202,14 @@ one-dimensional maximisation over \(\gamma \ge 0\) (including the boundary
 and domain means. The estimates are those of <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lme4::lmer</a></code> and
 <code><a href="https://rdrr.io/pkg/sae/man/eblupBHF.html" class="external-link">sae::eblupBHF</a></code> up to the optimiser tolerance of those packages. The
 standard errors in <code>estcoef</code> are from \((X'\hat V^{-1}X)^{-1}\).</p>
+<p>The model is linear in the columns of the design matrix, so the EBLUP of a domain mean
+needs the population mean of each column: for <code>log(x)</code> the mean of the logarithms, not the
+logarithm of the mean of <code>x</code>, and for a factor the share of each level. They are computed if
+<code>Xpop</code> holds the population units. With one row per domain, <code>Xpop</code> needs them in columns
+named after the design matrix (such as <code>log(x)</code>, or <code>regionB</code> for level B of <code>region</code>). A
+term is computed from the means of the covariates only if this gives its mean, as for
+<code>I(x / 1000)</code> or a factor that is constant within the domains; otherwise the function stops
+and names the missing columns.</p>
 <p>The bootstrap MSE refits the model in each replicate with the same code and
 runs replicates in parallel (<code>n_threads</code>); random draws are generated
 sequentially from R's RNG, so a given <code>seed</code> gives the same result for

@@ -28,7 +28,10 @@ eblup_bhf(
 
 - formula:
 
-  An object of class `formula` describing the model.
+  An object of class `formula` describing the model. Factors,
+  interactions, transformed covariates such as `log(x)` and a model
+  without an intercept (`y ~ 0 + x`) are allowed,
+  [`offset()`](https://rdrr.io/r/stats/offset.html) is not.
 
 - unit_data:
 
@@ -36,11 +39,12 @@ eblup_bhf(
 
 - Xpop:
 
-  A `data.frame` with one row per domain: the domain identifier
-  (`domain_var`), the population size (`popsize_var`) and the population
-  means of the covariates, in columns named as the covariates in
-  `formula`. Domains in `Xpop` without sampled units are predicted
-  synthetically.
+  A `data.frame` with the domain identifier (`domain_var`), the
+  population size (`popsize_var`) and the covariates: either one row per
+  domain with their population means, in columns named as the covariates
+  in `formula`, or one row per population unit. See Details for
+  transformed covariates and factors. Every sampled domain must be in
+  `Xpop`; its domains without sampled units are predicted synthetically.
 
 - domain_var:
 
@@ -48,7 +52,9 @@ eblup_bhf(
 
 - popsize_var:
 
-  A character string for population size variable.
+  A character string for population size variable. In a unit-level
+  `Xpop` it has the same value in all rows of a domain; its rows are not
+  counted.
 
 - method:
 
@@ -57,9 +63,10 @@ eblup_bhf(
 - popnmean_xpop:
 
   Optional matrix or data frame of the population means of the
-  covariates (one row per domain, in the order of `Xpop`, columns as in
-  the design matrix, with or without the intercept); if `NULL`, they are
-  taken from `Xpop`.
+  covariates: one row per domain, in the order in which the domains
+  appear in `Xpop`, with the columns of the design matrix (matched by
+  name if all names are there, otherwise by position, with or without
+  the intercept). If `NULL` (default), they are taken from `Xpop`.
 
 - B:
 
@@ -118,6 +125,17 @@ of [`lme4::lmer`](https://rdrr.io/pkg/lme4/man/lmer.html) and
 [`sae::eblupBHF`](https://rdrr.io/pkg/sae/man/eblupBHF.html) up to the
 optimiser tolerance of those packages. The standard errors in `estcoef`
 are from \\(X'\hat V^{-1}X)^{-1}\\.
+
+The model is linear in the columns of the design matrix, so the EBLUP of
+a domain mean needs the population mean of each column: for `log(x)` the
+mean of the logarithms, not the logarithm of the mean of `x`, and for a
+factor the share of each level. They are computed if `Xpop` holds the
+population units. With one row per domain, `Xpop` needs them in columns
+named after the design matrix (such as `log(x)`, or `regionB` for level
+B of `region`). A term is computed from the means of the covariates only
+if this gives its mean, as for `I(x / 1000)` or a factor that is
+constant within the domains; otherwise the function stops and names the
+missing columns.
 
 The bootstrap MSE refits the model in each replicate with the same code
 and runs replicates in parallel (`n_threads`); random draws are
