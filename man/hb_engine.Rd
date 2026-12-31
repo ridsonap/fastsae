@@ -66,7 +66,9 @@ response in tenths it moved the estimates by up to 4.1 posterior SD. In simulati
 the 95\% intervals covered 93-97\% of the true values with the half-normal prior
 against 85-92\% with that PC prior (Fay-Herriot, 15-60 areas; EBLUP: 93-96\%), and
 93-95\% against 92-94\% for binomial and beta responses, where the PC prior also
-underestimated the area SD by up to 18\%.}
+underestimated the area SD by up to 18\%. A prior given here is on the precision in the
+unit of the response, also when the model function scales the response
+(\code{scale = TRUE}).}
 
 \item{prior_phi}{Prior for the mixing parameter of \code{spatial = "bym2"}.
 \code{NULL} (default): the PC prior \code{list(prior = "pc", param = c(0.5, 0.5))}.}
@@ -99,7 +101,8 @@ and need no draws.}
 \item{seed}{Random seed of the sampler. Default 42.}
 
 \item{...}{Further arguments passed to \code{INLA::inla()}, such as
-\code{control.compute} or \code{num.threads}.}
+\code{control.compute} or \code{num.threads}. The priors of \code{control.fixed} are on the
+coefficients in the units of the data (\code{hb_area()}, section Units of the data).}
 
 \item{warmup}{Number of warmup (adaptation) iterations per chain. Default 500.}
 
@@ -128,11 +131,13 @@ every random-effect standard deviation gets the default of
 models, 1 on the link scale otherwise), the BYM2 mixing parameter
 \eqn{\phi} INLA's PC prior (\eqn{P(\phi < 0.5) = 0.5}), the AR(1) correlation INLA's
 \eqn{N(0, 1/0.15)} prior on \eqn{\log((1 + \rho)/(1 - \rho))}, the Leroux and SAR
-correlations uniform priors, and the coefficients \eqn{N(0, 1000)}. On \code{mys} the
+correlations uniform priors, and the coefficients \eqn{N(0, 1000)} for the standardised
+data (\code{scale = TRUE} of the model functions). On \code{mys} the
 two engines then agree within 0.03 (iid) and 0.05 (BYM2) posterior SD.
 \code{"weakly_informative"}: half-normal standard deviations with scale 1 on the
 standardised response or the link scale, uniform \eqn{\phi} and AR(1) correlation and
-\eqn{N(0, 10^2)} coefficients (\eqn{N(0, 2.5^2)} for logit links). The priors of the
+\eqn{N(0, 10^2)} coefficients (\eqn{N(0, 2.5^2)} for logit links), also for the standardised
+covariates. The priors of the
 likelihood are the same as with \code{inla_engine()}: half-normal(\eqn{s_y}) on the
 Gaussian residual SD without \code{vardir} (and on the unit errors of
 \code{hb_unit()}), half-normal(10) on the negative binomial size and the gamma shape, and

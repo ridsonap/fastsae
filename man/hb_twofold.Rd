@@ -17,6 +17,7 @@ hb_twofold(
   trials = NULL,
   exposure = NULL,
   engine = "inla",
+  scale = TRUE,
   compute_area = TRUE,
   print_result = TRUE
 )
@@ -82,6 +83,13 @@ in INLA's default \code{"compact"} mode, as in \code{\link{hb_area}};
 \code{inla_engine(inla.mode = )} selects a mode. \code{jax_engine()} samples the same
 model by MCMC (see the Engines section).}
 
+\item{scale}{Logical. If \code{TRUE} (default), the model is fitted to the response divided by
+its standard deviation (\code{family = "gaussian"} only; the sampling variances accordingly) and to the
+columns of the design matrix divided by theirs, and all results are returned in the units
+of the data, so they do not depend on those units (rupiah or millions of rupiah, a
+proportion or a percentage). \code{FALSE} fits the data as they are. See the section Units
+of the data in \code{\link{hb_area}}.}
+
 \item{compute_area}{Logical. If \code{TRUE} (default), computes aggregate primary area-level
 estimates and posterior standard errors: for the Gaussian model with INLA from the exact
 posterior of the weighted sums of the sub-area predictors (INLA linear combinations),
@@ -138,8 +146,10 @@ An object of class \code{c("fastsae_hb_twofold", "fastsae_hb", "fastsae")} conta
   \item \code{method}: Description of method.
   \item \code{convergence}: Logical indicating convergence.
   \item \code{level}: \code{"subarea"}.
-  \item \code{fit}: Raw fitted INLA model object, or the list returned by the Python backend
-    for the JAX engine.
+  \item \code{scaling}: Scales of the response (\code{y}) and of the design columns (\code{x})
+    used with \code{scale = TRUE}, as in \code{\link{hb_area}}.
+  \item \code{fit}: Fitted INLA model object, in the units of the data as described in
+    \code{\link{hb_area}}, or the list returned by the Python backend for the JAX engine.
   \item \code{engine}, \code{engine_spec}: Engine name (\code{"inla"} or \code{"jax"}) and its
     settings.
   \item \code{draws}, \code{rhat_max}, \code{device}, \code{elapsed_seconds}: With the JAX
@@ -165,7 +175,8 @@ Both engines fit the same model with the same default priors and return the same
 structure. The standard deviations of the area effect (iid, Besag or BYM2) and of the iid
 sub-area effect have half-normal priors with scale \eqn{s_y}, the standard deviation of the
 sub-area direct estimates, for \code{family = "gaussian"}, and scale 1 on the link scale otherwise;
-the BYM2 mixing parameter has INLA's PC prior and the coefficients \eqn{N(0, 1000)} priors.
+the BYM2 mixing parameter has INLA's PC prior and the coefficients
+\eqn{N(0, 1000)} priors on the scale of the standardised data (see \code{scale}).
 \code{jax_engine(priors = "weakly_informative")} uses half-normal(1) standard deviations on
 the standardised scale instead. See \code{vignette("hb-priors", package = "fastsae")}.
 Under the earlier PC priors of \code{inla_engine()}, on simulated data (20 areas,

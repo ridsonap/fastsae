@@ -26,7 +26,11 @@
 .post_mean_variance <- function(fit, row_name, prec_mean) {
   marg <- fit$marginals.hyperpar[[row_name]]
   v <- if (!is.null(marg)) {
-    tryCatch(INLA::inla.emarginal(function(x) 1 / x, marg), error = function(e) NA_real_)
+    # around 1: inla.emarginal() has absolute tolerances, and the precision of a response
+    # in large units is tiny
+    u <- if (isTRUE(prec_mean > 0)) prec_mean else 1
+    marg <- cbind(x = marg[, 1] / u, y = marg[, 2] * u)
+    tryCatch(INLA::inla.emarginal(function(x) 1 / x, marg) / u, error = function(e) NA_real_)
   } else {
     NA_real_
   }
@@ -641,10 +645,7 @@
 .posterior_benchmark <- function(res, sb_info, family, n_draws = 1000, seed = 0L, link = NULL) {
   n <- nrow(res$df_hb)
   smp <- .inla_draws(res$fit, n_draws, seed)
-  rn <- rownames(smp[[1]]$latent)
-  pred_rows <- grep("^Predictor:", rn)[seq_len(n)]
-  eta <- vapply(smp, function(s) s$latent[pred_rows, 1], numeric(n))
-  theta <- .inla_inv_link(eta, family, link)
+  theta <- .inla_inv_link(.inla_eta(smp, n, res$scaling$y), family, link)
   theta_bm <- .benchmark_adjust(theta, sb_info, .benchmark_type_for_family(family))
   df <- res$df_hb
   df$hb_unbenchmarked <- df$hb

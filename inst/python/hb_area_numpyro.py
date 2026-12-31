@@ -444,6 +444,31 @@ def mcmc_diagnostics(samples, num_chains, hb_rows=None, max_trace_beta=8):
     trace = {"names": [names[i] for i in trace_idx], "draws": x[:, :, trace_idx]}
     return table, trace
 
+def standardisation(X, scale, rows, int_mask, far=10.0):
+    """Centres and scales of the columns of X: 0 and 1 without `scale`.
+
+    A column is centred at its mean over `rows` if that is more than `far` scales from 0 and
+    the design has an intercept (int_mask 1), which takes up the shift. For such a column
+    (calendar years) the intercept is a long extrapolation, and its N(0, 1000) prior shrank
+    the coefficient: 0.32 instead of 1.40 with a mean of 250 SDs, at a normal R-hat. Columns
+    nearer to 0 are left alone: centring them gave NUTS larger steps, and an AR(1) effect of
+    5 periods then had 44-201 divergent transitions of 4000 instead of 3-17."""
+    P = X.shape[1]
+    if scale is None:
+        return np.zeros(P), np.ones(P)
+    scale = np.atleast_1d(np.asarray(scale, dtype=np.float64))
+    if not np.any(int_mask) or len(rows) == 0:
+        return np.zeros(P), scale
+    centre = np.mean(X[rows], axis=0) * (1.0 - int_mask)
+    return np.where(np.abs(centre) > far * scale, centre, 0.0), scale
+
+
+def unstandardise(draws, centre, scale, int_mask):
+    """Coefficient draws (S x P) for (x - centre) / scale as coefficients for x."""
+    b = np.asarray(draws, dtype=np.float64) / scale
+    return b - np.outer(b @ centre, int_mask)
+
+
 def fit_numpyro_hb(
     y,
     X,
@@ -494,7 +519,9 @@ def fit_numpyro_hb(
     progress_bar=True,
     max_tree_depth=10,
     target_accept_prob=0.85,
-    fixed_sd=None
+    fixed_sd=None,
+    x_scale=None,
+    zi_scale=None
 ):
     jax, jnp, numpyro, dist, MCMC, NUTS, init_to_median, dev_str = init_jax_environment(device)
 
@@ -525,6 +552,12 @@ def fit_numpyro_hb(
     int_mask = np.zeros(P)
     if len(int_cols) > 0:
         int_mask[int_cols[0]] = 1.0
+    # scale = TRUE in R: sample on (x - x_c) / x_d, with the scales x_d of .hb_scaling(), so the
+    # priors of the coefficients do not depend on the units. Mapped back after sampling.
+    x_c, x_d = standardisation(X_np, x_scale, obs_idx, int_mask)
+    if x_scale is not None:
+        X_np = (X_np - x_c) / x_d
+        X_jnp = jnp.asarray(X_np, dtype=jnp.float32)
     y_c, y_s = 0.0, 1.0
     if family == "gaussian" and len(obs_idx) > 1:
         if len(int_cols) > 0:
@@ -587,8 +620,8 @@ def fit_numpyro_hb(
     me_init = {}
     if me_cols is not None:
         for k, col in enumerate(np.atleast_1d(np.asarray(me_cols, dtype=np.int64))):
-            w_k = np.atleast_1d(np.asarray(me_w[k], dtype=np.float64))
-            c_k = np.atleast_1d(np.asarray(me_var[k], dtype=np.float64))
+            w_k = (np.atleast_1d(np.asarray(me_w[k], dtype=np.float64)) - x_c[int(col)]) / x_d[int(col)]
+            c_k = np.atleast_1d(np.asarray(me_var[k], dtype=np.float64)) / x_d[int(col)] ** 2
             w_sd = float(np.std(X_np[:, int(col)], ddof=1))
             if not np.isfinite(w_sd) or w_sd <= 0:
                 w_sd = 1.0
@@ -629,9 +662,15 @@ def fit_numpyro_hb(
     zi_slope_cols = np.zeros(0, dtype=np.int64)
     if family == "zib":
         zi_np = np.asarray(zi_X, dtype=np.float64).reshape(N, -1)
-        zi_jnp = jnp.asarray(zi_np, dtype=jnp.float32)
         zi_ones = np.where(np.all(zi_np == 1.0, axis=0))[0]
         zi_int_col = int(zi_ones[0]) if len(zi_ones) > 0 else None
+        zi_mask = np.zeros(zi_np.shape[1])
+        if zi_int_col is not None:
+            zi_mask[zi_int_col] = 1.0
+        # always centred: the Logistic(0, 1) prior of the intercept is a uniform pi at the mean
+        # covariates; at z = 0, with a mean of 10 SDs, it shrank a slope of 1.27 to 0.12
+        zi_c, zi_d = standardisation(zi_np, zi_scale, obs_idx, zi_mask, far=0.0)
+        zi_jnp = jnp.asarray((zi_np - zi_c) / zi_d, dtype=jnp.float32)
         zi_slope_cols = np.array([j for j in range(zi_np.shape[1]) if j != zi_int_col], dtype=np.int64)
     from jax.scipy.special import gammaln as jgammaln
 
@@ -678,6 +717,9 @@ def fit_numpyro_hb(
             # INLA: N(0, 1000) on the original scale (its flat intercept also gets it:
             # a wider one let chains drift with the area effects on the centred scale)
             beta_scale = np.sqrt(1000.0) / y_s
+            if x_scale is not None:
+                # scale = TRUE: N(0, 1000) on the coefficients of y / sd(y) on x / x_d
+                beta_scale = np.sqrt(1000.0) * sd_scale / y_s
         else:
             beta_scale = 2.5 if family in ("beta", "extbeta", "binomial", "zib") else 10.0
         if prior_beta == "horseshoe" and len(pen_idx) > 0:
@@ -1084,6 +1126,15 @@ def fit_numpyro_hb(
     # flattened chain-major, like get_samples(): the differences must stay within a chain
     energy_bfmi = ebfmi(np.asarray(extra["energy"]).reshape(num_chains, -1)) if "energy" in extra else None
 
+    if x_scale is not None:
+        samples = {k: np.asarray(v) for k, v in samples.items()}
+        samples["beta"] = unstandardise(samples["beta"], x_c, x_d, int_mask)
+        if "mu_x" in samples:
+            cols = np.atleast_1d(np.asarray(me_cols, dtype=np.int64))
+            samples["mu_x"] = x_c[cols] + x_d[cols] * samples["mu_x"]
+            samples["sigma2_x"] = x_d[cols] ** 2 * samples["sigma2_x"]
+    if "gamma_zi" in samples and zi_scale is not None:
+        samples["gamma_zi"] = unstandardise(samples["gamma_zi"], zi_c, zi_d, zi_mask)
     if y_c != 0.0 or y_s != 1.0:
         samples = {k: np.asarray(v) for k, v in samples.items()}
         samples["hb_est"] = y_c + y_s * samples["hb_est"]

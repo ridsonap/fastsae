@@ -77,7 +77,9 @@ $\mu_d = E(y_d)$:
 $$\beta_0 \propto 1, \qquad \beta_j \sim N(0, 1000), \quad j = 1, \ldots, p$$
 
 *Intercept* memakai prior datar bawaan INLA, sedangkan koefisien lainnya memakai prior normal
-dengan varians 1000, yang hampir datar pada skala sebagian besar kovariat.
+dengan varians 1000, yang hampir datar, untuk kovariat (dan respons Gaussian) yang dibagi dengan
+simpangan bakunya. Dengan nilai bawaan `scale = TRUE`, hal ini dilakukan di dalam fungsi dan hasilnya
+tetap dalam satuan data; lihat [artikel prior bawaan](hb-priors.html).
 
 ### Tingkat 3: Prior untuk Efek Acak
 

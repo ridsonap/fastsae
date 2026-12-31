@@ -22,12 +22,14 @@
   weight,
   compute_area,
   engine,
+  scale,
   call
 ) {
   X_mat <- stats::model.matrix(attr(mf, "terms"), mf)
   y_fit <- as.numeric(y)
   n <- length(y_fit)
   obs <- !is.na(y_fit)
+  sc <- .hb_scaling(scale, y_fit, X_mat, family)
 
   # binomial cases may be non-integer (effective sample sizes); hb_area() and
   # hb_twofold() have checked them against trials
@@ -51,6 +53,7 @@
   run <- .run_numpyro(
     engine,
     X = X_mat,
+    x_scale = .jax_x_scale(scale, sc, X_mat),
     y = y_fit,
     domain_idx = match(domain_vec, unique_domains) - 1L,
     subarea_idx = seq_len(n) - 1L,
@@ -141,6 +144,7 @@
     fit = fit_py,
     engine = "jax",
     engine_spec = engine,
+    scaling = sc,
     call = call
   )
   if (isTRUE(engine$keep_draws)) result$draws <- draws

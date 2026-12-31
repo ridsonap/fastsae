@@ -91,8 +91,8 @@
 #'     attenuation that the moment estimator of Ybarra and Lohr removes.
 #' }
 #' The coefficients of these covariates get the prior of the other coefficients (with INLA
-#' \code{control.fixed}, \eqn{N(0, 1000)} by default; \code{prior_beta} of
-#' \code{jax_engine()}). A variance of 0 marks a value without error. Rows of the same domain
+#' \code{control.fixed}, \eqn{N(0, 1000)} by default for the standardised data, see
+#' \code{scale}; \code{prior_beta} of \code{jax_engine()}). A variance of 0 marks a value without error. Rows of the same domain
 #' with the same observed value and variance share one true value (an estimate used in several
 #' periods); every other row has its own.
 #'
@@ -208,7 +208,9 @@
 #'       \eqn{\pi_i} in areas without a direct estimate (draws from \code{seed} of the
 #'       engine). Its posterior can therefore have mass at 0. The intercept of
 #'       \code{zi_formula} has a Logistic(0, 1) prior (a uniform prior on \eqn{\pi} when it is
-#'       the only term), the other coefficients N(0, 2.5^2): standardize their covariates.
+#'       the only term; for its covariates at their means with \code{scale = TRUE}), the other
+#'       coefficients N(0, 2.5^2) for the standardized covariates (for the covariates as they
+#'       are with \code{scale = FALSE}).
 #'       With small samples, structural and sampling zeros (no eligible unit in the sample)
 #'       are only weakly told apart: on data without structural zeros (5 simulated data sets
 #'       of 100 areas, 45-54\% zeros, \code{benchmarks/validation/zib_sampling_zeros.R}) the
@@ -280,6 +282,12 @@
 #' @param engine Estimation engine: \code{\link{inla_engine}()} or \code{\link{jax_engine}()},
 #'   or the strings \code{"inla"} (default) and \code{"jax"} for their default settings.
 #'   See the Engines section.
+#' @param scale Logical. If \code{TRUE} (default), the model is fitted to the response divided by
+#'   its standard deviation (\code{family = "gaussian"} only; the sampling variances accordingly) and to the
+#'   columns of the design matrix divided by theirs, and all results are returned in the units
+#'   of the data, so they do not depend on those units (rupiah or millions of rupiah, a
+#'   proportion or a percentage). \code{FALSE} fits the data as they are. See the section Units
+#'   of the data.
 #' @param time Vector, column name, or one-sided formula referencing the time period
 #'   identifier in \code{data} (e.g. \code{time = "year"} or \code{~year}). Required
 #'   when \code{temporal != "none"}.
@@ -404,8 +412,14 @@
 #'   \item \code{st_interaction}: Spatio-temporal interaction type used.
 #'   \item \code{self_benchmark}: Logical indicating whether self-benchmarking was active.
 #'   \item \code{benchmark_summary}: Summary table of benchmark calibration (if self-benchmarking).
-#'   \item \code{fit}: Raw fitted model object (\code{inla}, or the list returned by the
-#'     Python backend for the JAX engine).
+#'   \item \code{scaling}: The scales of \code{scale = TRUE}: \code{y} (the standard deviation of
+#'     the response, 1 for the other families) and \code{x} (one per column of the design
+#'     matrix without the intercept); all 1 with \code{scale = FALSE}.
+#'   \item \code{fit}: Fitted model object (\code{inla}, or the list returned by the
+#'     Python backend for the JAX engine). With \code{scale = TRUE} the summaries, marginals and
+#'     criteria of an \code{inla} object are in the units of the data as well, but \code{.args},
+#'     \code{mode}, \code{model.matrix} and \code{misc} (from which
+#'     \code{INLA::inla.posterior.sample()} draws) are those of the scaled model.
 #'   \item \code{engine}: Name of the estimation engine (\code{"inla"} or \code{"jax"});
 #'     \code{engine_spec} holds its settings (\code{\link{inla_engine}()} or
 #'     \code{\link{jax_engine}()} object).
@@ -416,12 +430,49 @@
 #'   \item \code{call}: Matched function call.
 #' }
 #'
+#' @section Units of the data:
+#' With \code{scale = TRUE}, the response of a Gaussian model is divided by \eqn{s_y}, the
+#' standard deviation of the observed direct estimates (and \code{vardir} by \eqn{s_y^2}), and
+#' column \eqn{j} of the design matrix by \eqn{s_j}, its standard deviation over the areas with a
+#' direct estimate; a column with two values, such as a dummy, is divided by the difference
+#' between them (1 for a 0/1 dummy; Gelman et al., 2008, also let binary inputs differ by 1). The other families have no scale of the response to remove: proportions and counts
+#' have no unit, and a unit of a gamma response only moves the intercept. The covariates are not
+#' centred, except by \code{jax_engine()} when their mean is more than 10 standard deviations
+#' from 0 (such as calendar years): its nearly flat prior on the intercept, unlike the flat one of
+#' INLA, would otherwise shrink their coefficients. Everything is returned in the units of the
+#' data.
+#'
+#' Two things depend on the units otherwise:
+#' \itemize{
+#'   \item INLA starts the search for the mode at a log precision of 4 (a standard deviation of
+#'     0.14) for every random effect. With a response in rupiah it did not find the area
+#'     variance: \eqn{\sigma_u^2} came out near 0 and the 95\% intervals covered none of the true
+#'     means, in 30 of 50 simulated data sets without a warning, while the same data in millions
+#'     of rupiah gave the results of the EBLUP (\code{benchmarks/validation/units_scale.R} in the
+#'     source repository).
+#'   \item The default prior on the coefficients, \eqn{N(0, 1000)}. On the raw data it is
+#'     informative for a covariate with a small standard deviation (a proportion) or a response in
+#'     large units, and shrinks the coefficient towards 0. For the scaled data it is
+#'     \eqn{\beta_j \sim N(0, 1000\, s_y^2 / s_j^2)}, the form of the default prior of
+#'     'rstanarm', which is much tighter (\eqn{2.5^2} instead of 1000).
+#' }
+#' Priors that you set keep their meaning with \code{scale = TRUE}: \code{prior_prec},
+#' \code{prior_prec_time} and \code{control.family} of \code{\link{inla_engine}()} are priors on
+#' precisions in the unit of the response, and \code{control.fixed} on the coefficients of the
+#' covariates as given; they are converted for the scaled model. A prior that cannot be converted
+#' stops with an error that points to \code{scale = FALSE}, as do the INLA arguments
+#' \code{lincomb}, \code{selection} and (Gaussian) \code{control.mode}, which refer to the model
+#' in the units of the data.
+#'
 #' @references
 #' \enumerate{
 #'   \item Rao, J. N. K., and Molina, I. (2015). \emph{Small Area Estimation}. John Wiley & Sons.
 #'   \item Besag, J., York, J., and Mollie, A. (1991). Bayesian image restoration, with two
 #'     applications in spatial statistics. \emph{Annals of the Institute of Statistical
 #'     Mathematics}, 43(1), 1-20.
+#'   \item Gelman, A., Jakulin, A., Pittau, M. G., and Su, Y.-S. (2008). A weakly informative
+#'     default prior distribution for logistic and other regression models. \emph{The Annals of
+#'     Applied Statistics}, 2(4), 1360-1383. \doi{10.1214/08-AOAS191}
 #'   \item Janicki, R. (2020). Properties of the beta regression model for small area estimation
 #'     of proportions and application to estimation of poverty rates. \emph{Communications in
 #'     Statistics - Theory and Methods}, 49(9), 2264-2284.
@@ -577,6 +628,7 @@ hb_area <- function(
   var_x = NULL,
   me_model = c("structural", "functional"),
   engine = "inla",
+  scale = TRUE,
   self_benchmark = FALSE,
   benchmark_weight = NULL,
   benchmark_target = NULL,
@@ -585,6 +637,7 @@ hb_area <- function(
   print_result = TRUE
 ) {
   call_matched <- match.call()
+  .check_flag(scale, "scale")
   benchmark_method <- match.arg(benchmark_method)
   family <- match.arg(tolower(family), choices = c("gaussian", "binomial", "poisson", "nbinomial", "beta", "gamma", "extbeta", "zib"))
   if (!is.null(households) && family != "extbeta") {
@@ -738,6 +791,11 @@ hb_area <- function(
   exposure_vec <- if (!is.null(exposure)) .get_variable(data, exposure) else NULL
   households_vec <- if (!is.null(households)) .get_variable(data, households) else NULL
 
+  # A transformed response such as log(y): the models below read a column of the data
+  if (length(formula) == 3 && !is.name(formula[[2]])) {
+    data$..y.. <- as.numeric(y)
+    formula[[2]] <- quote(..y..)
+  }
   response_var <- all.vars(formula)[1]
 
   if (family == "beta" && !is.null(vardir_vec) && !is.null(trials_vec)) {
@@ -864,6 +922,7 @@ hb_area <- function(
       zi_X = zi_X,
       me = me,
       engine = engine,
+      scale = scale,
       sb_info = sb_info,
       benchmark_weight = benchmark_weight,
       benchmark_target = benchmark_target,
@@ -889,6 +948,7 @@ hb_area <- function(
         trials = trials_vec,
         exposure = exposure_vec,
         me = me,
+        scale_xy = scale,
         strategy = engine$strategy,
         link = engine$link,
         scale_model = engine$scale_model,
@@ -937,6 +997,7 @@ hb_area <- function(
   trials = NULL,
   exposure = NULL,
   me = NULL,
+  scale_xy = TRUE,
   strategy = "laplace",
   link = NULL,
   scale_model = TRUE,
@@ -1007,14 +1068,33 @@ hb_area <- function(
   # enter through their 'mec' terms below, not as fixed effects
   response_var <- all.vars(formula)[1]
   terms_fixed <- setdiff(attr(stats::terms(formula), "term.labels"), me$cov)
-  fixed_str <- if (length(terms_fixed) > 0) paste(terms_fixed, collapse = " + ") else "1"
 
   rho_range <- NULL
+
+  # Units of the response and the covariates; the priors below are given in the unit of the
+  # response and enter the formula converted (`y` stays in the unit of the data).
+  # WFQ self-benchmarking: diffuse fixed-effects prior so the augmented covariate is not shrunk
+  mf_fit <- stats::model.frame(formula, data, na.action = stats::na.pass)
+  X_fit <- stats::model.matrix(attr(mf_fit, "terms"), mf_fit)
+  sc <- .hb_scaling(scale_xy, y, X_fit, family)
+  design <- .inla_design(scale_xy, X_fit, sc, skip = me$cov)
+  .check_scaled_inla_args(list(...), sc, design)
+  fixed_str <- .inla_fixed_str(formula, if (scale_xy) design$cols else terms_fixed)
+  control_fixed <- list(...)$control.fixed
+  if (is.null(control_fixed) && identical(sb_info$method, "wfq")) {
+    control_fixed <- .scale_control_fixed(list(mean = 0), sc, design, prec = 1e-6)
+    control_fixed[c("mean.intercept", "prec.intercept")] <- list(0, 1e-4)
+    if (!scale_xy) control_fixed$prec <- 1e-6
+  } else {
+    control_fixed <- .scale_control_fixed(control_fixed, sc, design)
+  }
+  prior_prec <- .scale_prec_prior(prior_prec, sc$y, "prior_prec")
 
   # Setup temporal prior hyperparameters
   if (is.null(prior_prec_time)) {
     prior_prec_time <- list(prior = "pc.prec", param = c(1, 0.01))
   }
+  prior_prec_time <- .scale_prec_prior(prior_prec_time, sc$y, "prior_prec_time")
   hyper_time <- list(prec = prior_prec_time)
   if (temporal == "ar1" && !is.null(prior_rho_time)) {
     hyper_time$rho <- prior_rho_time
@@ -1186,17 +1266,14 @@ hb_area <- function(
     }
   }
 
+  inla_data[names(design$data)] <- design$data
+
   # 3. Covariates measured with error (see .me_inla_terms()); their coefficients
   # get the prior of the other coefficients (control.fixed, WFQ's diffuse one)
   me_inla <- NULL
   if (!is.null(me)) {
-    control_fixed <- list(...)$control.fixed
-    if (is.null(control_fixed) && !is.null(sb_info) && identical(sb_info$method, "wfq")) {
-      control_fixed <- list(mean = 0, prec = 1e-6)
-    }
-    mf_me <- stats::model.frame(formula, data, na.action = stats::na.pass)
     me_inla <- .me_inla_terms(me,
-      y = y, X = stats::model.matrix(attr(mf_me, "terms"), mf_me), family = family,
+      y = y / sc$y, X = X_fit, family = family,
       trials = trials, exposure = exposure, link = .check_inla_link(link, family),
       control_fixed = control_fixed
     )
@@ -1285,18 +1362,7 @@ hb_area <- function(
   if (use_classic && "inla.mode" %in% names(formals(INLA::inla))) inla_args$inla.mode <- "classic"
   # User settings (inla_engine(...)) override; control.* lists are merged
   inla_args <- utils::modifyList(inla_args, list(...))
-
-  # WFQ self-benchmarking: diffuse fixed-effects prior so the augmented covariate is not shrunk
-  if (!is.null(sb_info) && identical(sb_info$method, "wfq")) {
-    if (is.null(inla_args$control.fixed)) {
-      inla_args$control.fixed <- list(
-        mean.intercept = 0,
-        prec.intercept = 1e-4,
-        mean = 0,
-        prec = 1e-6
-      )
-    }
-  }
+  inla_args$control.fixed <- control_fixed
 
   # Respect CRAN core limits and testing environments
   if (is.null(inla_args$num.threads)) {
@@ -1393,6 +1459,7 @@ hb_area <- function(
   }
 
   # Run INLA fitting
+  inla_args <- .scale_inla_args(inla_args, sc, response_var)
   fit <- tryCatch(
     do.call(INLA::inla, inla_args),
     error = function(e) {
@@ -1402,6 +1469,8 @@ hb_area <- function(
       ))
     }
   )
+
+  fit <- .unscale_inla_fit(fit, sc, design)
 
   # Extract formatted results
   res <- .extract_inla_results(
@@ -1426,6 +1495,7 @@ hb_area <- function(
     beta_phi = if (family == "beta" && !is.null(vardir)) inla_args$scale,
     me = me_inla
   )
+  res$scaling <- sc
 
   if (!is.null(sb_info)) {
     if (identical(sb_info$method, "posterior")) {

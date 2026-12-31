@@ -79,8 +79,10 @@ $\mu_d = E(y_d)$:
 
 $$\beta_0 \propto 1, \qquad \beta_j \sim N(0, 1000), \quad j = 1, \ldots, p$$
 
-The intercept has INLA's flat prior and the other coefficients a normal prior with
-variance 1000, which is nearly flat on the scale of most covariates.
+The intercept has INLA's flat prior and the other coefficients a normal prior with variance
+1000, nearly flat, for covariates (and a Gaussian response) divided by their standard deviation.
+With the default `scale = TRUE` this is done inside the function and the results are in the units
+of the data; see `vignette("hb-priors")`.
 
 ### Level 3: Prior on Random Effects
 

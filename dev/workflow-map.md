@@ -147,15 +147,17 @@ File: `R/hb_area.R` (worker) dan `R/inla_utils.R` (fungsi bantu).
 ``` mermaid
 flowchart TD
   A[".fit_inla_area()"] --> B["batas thread (CRAN / test)<br/>kolom indeks ..domain_id.., ..time_id.."]
-  B --> C["bagian tetap: kovariat dikurangi me$cov"]
+  B --> C["scale = TRUE: .hb_scaling(), .inla_design() (kolom desain / SD, nama ..x1..),<br/>prior dikonversi (.scale_prec_prior, .scale_control_fixed); kolom me$cov dikeluarkan"]
   C --> D["1. suku spasial: iid / bym2 / bym / besag / generic1 / slm(sar)"]
   D --> E["2. suku temporal dan ruang-waktu<br/>.st_generic0() untuk tipe Knorr-Held, .n_hyper_st()"]
   E --> F["3. galat pengukuran: .me_inla_terms() → f(.., model = 'mec')"]
   F --> G["kontrol: compute (DIC/WAIC/config), predictor (link)<br/>mode classic untuk Gaussian, Leroux, SAR dan model galat pengukuran<br/>prior half-normal (.half_normal_prec / .half_normal_size)"]
   G --> H["inla_args pengguna digabung terakhir (list control.* digabung)<br/>WFQ → control.fixed difus"]
   H --> I["pengaturan family: vardir / exposure / trials / link<br/>size (nbinomial) atau presisi (beta) dua tahap"]
-  I --> J["INLA::inla()"]
-  J --> K[".extract_inla_results()<br/>estcoef, hyperpar, efek acak, df_hb, goodness, konvergensi"]
+  I --> I2[".scale_inla_args(): y / sd(y), prior control.family"]
+  I2 --> J["INLA::inla()"]
+  J --> J2[".unscale_inla_fit(): kembali ke satuan data dan nama asli"]
+  J2 --> K[".extract_inla_results()<br/>estcoef, hyperpar, efek acak, df_hb, goodness, konvergensi"]
   K --> L{"self-benchmark?"}
   L -->|posterior| L1[".posterior_benchmark()<br/>(.inla_draws → .benchmark_adjust)"]
   L -->|wfq| L2["kembalikan y asli"]
@@ -360,6 +362,13 @@ flowchart LR
 - Tarikan: `.inla_draws`, `.inla_predictor_draws`, `.posterior_benchmark`.
 - Galat pengukuran: `.me_inla_terms`, `.me_beta_prior`, `.me_jitter_ties`, `.me_initial_beta`, `.me_inla_summary`, `.me_x_mode`.
 
+`R/hb_scale.R` (argumen `scale` ketiga model HB):
+
+- `.hb_scaling()` (skala y dan kolom desain; semua 1 bila `scale = FALSE`), `.inla_design()`, `.inla_fixed_str()`.
+- Prior pengguna tetap dalam satuan data dan dikonversi oleh `.scale_prec_prior()` (`prior_prec*`, `control.family`) dan `.scale_control_fixed()`; argumen INLA yang merujuk model asli ditolak oleh `.check_scaled_inla_args()`.
+- `.scale_inla_args()` sebelum dan `.unscale_inla_fit()` sesudah `INLA::inla()`. `fit$misc`, `.args`, dan `mode` tetap pada skala model, jadi tarikan prediktor harus lewat `.inla_eta(smp, n, scaling$y)`.
+- JAX: `.jax_x_scale()` mengirim `x_scale` / `zi_scale`; `standardisation()` dan `unstandardise()` di Python.
+
 `R/engine.R`: konstruktor engine, `.resolve_inla_engine`, prior (`.prior_sd_scale`, `.half_normal_prec`, `.half_normal_size`, `.default_prior_prec`), cek argumen (`.check_flag`, `.check_count`, `.check_fixed_sd`).
 
 ## 12. Test per modul
@@ -371,6 +380,7 @@ flowchart LR
 | `setup_numpyro_env` | `test_python_env.R` (reticulate di-mock, tidak memasang apa pun), `test_sim_data.R` (`check_only`) |
 | `hb_unit` | `test_hb_unit.R`, `test_hb_unit_engine.R` |
 | `hb_twofold` | `test_hb_twofold.R`, `test_hb_twofold_engine.R` |
+| Argumen `scale` (satuan data) | `test_hb_scale.R` (INLA), `test_hb_scale_engine.R` (JAX) |
 | EBLUP | `test_eblup_fh.R`, `test_log_fh.R`, `test_eblup_sfh.R`, `test_pbmse_sfh.R`, `test_npbmse_sfh.R`, `test_eblup_stfh.R`, `test_stfh_analytical_mse.R`, `test_pbmse_stfh.R`, `test-eblup_stfh_unsampled.R`, `test_eblup_twofold.R`, `test_eblup_twofold_area.R`, `test_eblup_bhf.R` |
 | Benchmarking | `test_self_benchmark.R`, `test_benchmark.R`, `test_benchmark_hierarchical.R` |
 | Pasca-estimasi | `test_methods.R`, `test_plot.R`, `test_map_sae.R`, `test_diagnose.R`, `test_step_sae.R`, `test_reliability.R` |

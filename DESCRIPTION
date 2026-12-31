@@ -93,6 +93,7 @@ Collate:
     eblup_twofold.R
     eblup_bhf.R
     engine.R
+    hb_scale.R
     hb_area.R
     hb_area_jax.R
     python_env.R
