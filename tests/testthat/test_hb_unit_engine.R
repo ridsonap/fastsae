@@ -147,6 +147,141 @@ test_that("hb_unit(engine = 'jax') draws the finite population mean", {
   expect_equal(fit$df_hb$estimated_total, fit$df_hb$hb * d$pop$N)
 })
 
+# Design matrix that hb_unit() passes to the backend, for units of 5 domains and a population
+# with a factor, a covariate that is constant within the domains (z) and a logical
+unit_design_data <- function(seed = 5) {
+  set.seed(seed)
+  pop <- data.frame(dom = rep(1:5, each = 12))
+  pop$x <- exp(rnorm(60, pop$dom / 5))
+  pop$g <- factor(sample(c("a", "b", "c"), 60, TRUE))
+  pop$z <- c(2, 5, 3, 8, 4)[pop$dom]
+  pop$urban <- pop$dom %% 2 == 0
+  pop$own <- runif(60) < 0.5
+  pop$y <- rnorm(60)
+  smp <- pop[(seq_len(60) - 1) %% 12 < 5 & pop$dom < 5, ]
+  # the sample has all levels in all domains but one
+  smp$g[] <- rep(c("a", "b", "c"), length.out = 20)
+  pop$g[(seq_len(60) - 1) %% 12 < 5 & pop$dom < 5] <- smp$g
+  list(sample = smp, pop = pop, means = stats::aggregate(cbind(x, z, own) ~ dom, pop, mean))
+}
+
+backend_design <- function(formula, sample, Xpop, ...) {
+  env <- new.env()
+  local_fake_unit_backend(env, frame = environment())
+  suppressMessages(hb_unit(formula, sample, Xpop, "dom",
+    engine = jax_engine(device = "cpu"), print_result = FALSE, ...
+  ))
+  env$args$X
+}
+
+test_that("hb_unit() predicts at the population means of the design columns", {
+  d <- unit_design_data()
+  formulas <- list(
+    y ~ x, y ~ 0 + x, y ~ log(x), y ~ x + g, y ~ 0 + g, y ~ x * g, y ~ poly(x, 2),
+    y ~ x + I(x^2), y ~ log(x):z, y ~ own + urban
+  )
+  for (f in formulas) {
+    X <- backend_design(f, d$sample, d$pop)
+    num <- function(data) {
+      data[c("own", "urban")] <- lapply(data[c("own", "urban")], as.numeric)
+      data
+    }
+    mf <- stats::model.frame(f, num(d$sample))
+    tt <- stats::delete.response(stats::terms(mf))
+    ref_s <- stats::model.matrix(tt, mf)
+    ref_p <- stats::model.matrix(tt, stats::model.frame(tt, num(d$pop)))
+    ref_p <- apply(ref_p, 2, function(v) tapply(v, d$pop$dom, mean))
+    expect_equal(X, rbind(ref_s, ref_p), ignore_attr = c("dimnames", "assign", "contrasts"), info = deparse(f))
+    expect_equal(colnames(X), colnames(ref_s), info = deparse(f))
+  }
+})
+
+test_that("hb_unit() predicts the non-sampled units at their means of the design columns", {
+  d <- unit_design_data()
+  d$pop$N <- 12
+  X <- backend_design(y ~ log(x) + g, d$sample, d$pop, popsize_var = "N")
+  rest <- d$pop[!rownames(d$pop) %in% rownames(d$sample), ]
+  mean_rest <- function(v) as.numeric(tapply(v, rest$dom, mean))
+  expect_equal(X[21:25, "log(x)"], mean_rest(log(rest$x)), ignore_attr = TRUE)
+  expect_equal(X[21:25, "gb"], mean_rest(rest$g == "b"), ignore_attr = TRUE)
+  expect_equal(X[21:25, "(Intercept)"], rep(1, 5), ignore_attr = TRUE)
+})
+
+test_that("domain-level Xpop: transformed covariates and factors need their own means", {
+  d <- unit_design_data()
+  # not the log of the mean, nor one level for a domain
+  expect_error(backend_design(y ~ log(x), d$sample, d$means), "population means of .*log\\(x\\)")
+  expect_error(
+    backend_design(y ~ x + g, d$sample, transform(d$means, g = "a")),
+    "population means of .*gb.*gc"
+  )
+  expect_error(backend_design(y ~ x + g, d$sample, d$means), "population means of .*gb.*gc")
+  expect_error(backend_design(y ~ x + nope, transform(d$sample, nope = x^2), d$means), "nope")
+
+  # given in columns with the names of the design
+  own <- d$means
+  own[["log(x)"]] <- as.numeric(tapply(log(d$pop$x), d$pop$dom, mean))
+  own$gb <- as.numeric(tapply(d$pop$g == "b", d$pop$dom, mean))
+  own$gc <- as.numeric(tapply(d$pop$g == "c", d$pop$dom, mean))
+  ref <- backend_design(y ~ log(x) + g, d$sample, d$pop)
+  # the order of the domains is that of Xpop
+  expect_equal(backend_design(y ~ log(x) + g, d$sample, own), ref)
+  expect_equal(backend_design(y ~ log(x) + g, d$sample, own[5:1, ])[21:25, ], ref[25:21, ])
+
+  # terms that are linear in what varies within the domains: the means are enough
+  ref <- backend_design(y ~ I(x / 10 - 1) + log(z) + x:z + urban, d$sample, d$pop)
+  area <- transform(d$means, urban = dom %% 2 == 0)
+  expect_equal(backend_design(y ~ I(x / 10 - 1) + log(z) + x:z + urban, d$sample, area), ref)
+  # a factor that is constant within the domains
+  d$sample$region <- c("n", "s")[1 + d$sample$dom %% 2]
+  area$region <- factor(c("n", "s")[1 + area$dom %% 2])
+  X <- backend_design(y ~ x + region, d$sample, area)
+  expect_equal(X[21:25, "regions"], c(1, 0, 1, 0, 1), ignore_attr = TRUE)
+  # only the terms without their own column are computed, and x is not needed for them
+  ref <- backend_design(y ~ log(x) + log(z), d$sample, d$pop)
+  expect_equal(backend_design(y ~ log(x) + log(z), d$sample, own[names(own) != "x"]), ref)
+  expect_error(backend_design(y ~ log(x) + log(z), d$sample, d$means["dom"]), "means of .*log\\(x\\).*log\\(z\\)")
+  k <- 10 # not a covariate
+  expect_equal(backend_design(y ~ I(x / k), d$sample, d$means)[21:25, 2], d$means$x / 10, ignore_attr = TRUE)
+  d$sample$size <- rep(1:2, 10)
+  expect_error(
+    backend_design(y ~ factor(size), d$sample, transform(d$means, size = 1.5)),
+    "population means of .*factor\\(size\\)2"
+  )
+  # a share for a logical covariate
+  expect_equal(backend_design(y ~ own, d$sample, d$means)[21:25, "own"], d$means$own, ignore_attr = TRUE)
+})
+
+test_that("hb_unit() takes the population means from popnmean_xpop", {
+  d <- unit_design_data()
+  ids <- d$means["dom"]
+  P <- cbind(x = 1:5, z = 11:15)
+  X <- function(m) backend_design(y ~ x + z, d$sample, ids, popnmean_xpop = m)[21:25, ]
+  expect_equal(X(P), cbind(1, P), ignore_attr = TRUE)
+  expect_equal(X(as.data.frame(P)), cbind(1, P), ignore_attr = TRUE)
+  expect_equal(X(cbind(1, P)), cbind(1, P), ignore_attr = TRUE)
+  expect_equal(X(unname(P)), cbind(1, P), ignore_attr = TRUE)
+  # by name if all names match
+  expect_equal(X(cbind(dom = 1:5, P[, 2:1])), cbind(1, P), ignore_attr = TRUE)
+  expect_error(X(P[1:4, ]), "popnmean_xpop.*one row per domain")
+  expect_error(X(unname(P[, 1, drop = FALSE])), "popnmean_xpop.*columns")
+  expect_error(X(replace(P, 2, NA)), "NA values")
+})
+
+test_that("hb_unit() stops on formulas it cannot fit", {
+  d <- unit_design_data()
+  expect_error(backend_design(y ~ x + offset(z), d$sample, d$pop), "offset")
+  new_level <- d$pop
+  levels(new_level$g) <- c("a", "b", "d")
+  expect_error(backend_design(y ~ g, d$sample, new_level), "Xpop.*new level")
+  # not a variable x of the calling environment
+  x <- d$pop$x
+  expect_error(backend_design(y ~ x + z, d$sample, d$pop[names(d$pop) != "x"]), "x.* not found in .*Xpop")
+  zero <- d$sample
+  zero$x[3] <- 0
+  expect_error(backend_design(y ~ log(x), zero, d$pop), "Infinite values of .*log\\(x\\).*unit_data")
+})
+
 test_that("hb_unit(engine = 'jax') passes Bernoulli trials and the spatial structure", {
   env <- new.env()
   local_fake_unit_backend(env)
@@ -269,4 +404,22 @@ test_that("hb_unit(engine = 'jax') agrees with hbsae and INLA", {
     sd_ratio <- fit_jax$df_hb$sd / fit_inla$df_hb$sd
     expect_true(all(sd_ratio > 0.85 & sd_ratio < 1.2), label = k)
   }
+})
+
+test_that("hb_unit() without an intercept: jax and INLA agree", {
+  skip_if_no_numpyro_unit()
+  skip_if_no_inla()
+  d <- readRDS(test_path("fixtures", "hbunit-stan.rds"))$data
+  fit <- function(engine) {
+    suppressMessages(hb_unit(y_gauss ~ 0 + x1,
+      unit_data = d$sample, Xpop = d$pop, domain_var = "dom",
+      popsize_var = "N", engine = engine, print_result = FALSE
+    ))
+  }
+  jax <- fit(jax_engine(warmup = 500, samples = 1000, chains = 2, device = "cpu", progress = FALSE))
+  inla <- fit("inla")
+  expect_equal(rownames(jax$estcoef), "x1")
+  expect_equal(rownames(inla$estcoef), "x1")
+  expect_lt(abs(jax$estcoef$beta - inla$estcoef$beta) / inla$estcoef$std.error, 0.2)
+  expect_lt(max(abs(jax$df_hb$hb - inla$df_hb$hb) / inla$df_hb$sd), 0.3)
 })

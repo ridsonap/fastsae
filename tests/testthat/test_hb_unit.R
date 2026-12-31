@@ -508,16 +508,87 @@ test_that("hb_unit starts INLA's mode search at the REML estimates", {
     unit_data = df_sample, Xpop = df_pop,
     domain_var = "CountyIndex", popsize_var = "PopnSegments", print_result = FALSE
   )
-  mf <- stats::model.frame(CornHec ~ CornPix + SoyBeansPix, df_sample)
+  X_s <- stats::model.matrix(CornHec ~ CornPix + SoyBeansPix, df_sample)
   dom_id <- match(df_sample$CountyIndex, df_pop$CountyIndex)
-  theta0 <- fastsae:::.hb_unit_reml_start(
-    mf, c("CornPix", "SoyBeansPix"), df_sample$CornHec, dom_id, nrow(df_pop)
-  )
+  theta0 <- fastsae:::.hb_unit_reml_start(X_s, df_sample$CornHec, dom_id, nrow(df_pop))
   # log precisions: Gaussian likelihood first, then the domain effect
   expect_length(theta0, 2)
   expect_equal(theta0[2], -log(fe$random_effect_var), tolerance = 1e-6)
   expect_equal(theta0[1], -log(fe$fit$sigma2_e), tolerance = 1e-6)
 
   # a failed REML fit leaves INLA's default start
-  expect_null(fastsae:::.hb_unit_reml_start(mf, "nonexistent", df_sample$CornHec, dom_id, nrow(df_pop)))
+  expect_null(fastsae:::.hb_unit_reml_start(cbind(X_s, X_s), df_sample$CornHec, dom_id, nrow(df_pop)))
+})
+
+# ---------------------------------------------------------------------------
+# Formulas: the model is that of the design matrix, for the sample and the population
+# ---------------------------------------------------------------------------
+
+# Population of 15 domains x 40 units with a skewed covariate and a factor whose shares
+# differ between domains; 8 units per domain are sampled, none in the last domain
+unit_formula_data <- function(seed = 21) {
+  set.seed(seed)
+  D <- 15
+  N <- 40
+  dom <- rep(seq_len(D), each = N)
+  pop <- data.frame(dom = dom, x = exp(rnorm(D * N, rnorm(D, 0, 0.4)[dom], 0.8)))
+  pop$g <- factor(ifelse(runif(D * N) < runif(D, 0.1, 0.9)[dom], "b", "a"))
+  pop$z <- (1 + dom %% 4)
+  pop$lx <- log(pop$x)
+  pop$gb <- as.numeric(pop$g == "b")
+  pop$y <- 3 + 2 * pop$lx + 4 * pop$gb + rnorm(D, 0, 0.5)[dom] + rnorm(D * N, 0, 0.8)
+  pop$N <- N
+  smp <- pop[(seq_len(D * N) - 1) %% N < 8 & dom < D, ]
+  means <- stats::aggregate(cbind(x, lx, gb, z, N) ~ dom, pop, mean)
+  list(sample = smp, pop = pop, means = means, truth = as.numeric(tapply(pop$y, dom, mean)))
+}
+
+unit_fit <- function(formula, d, Xpop = d$pop, ...) {
+  hb_unit(formula, d$sample, Xpop, "dom", popsize_var = "N", print_result = FALSE, ...)
+}
+
+test_that("hb_unit() fits a formula without an intercept", {
+  skip_if_no_inla()
+  d <- unit_formula_data()
+  for (scale in c(TRUE, FALSE)) {
+    fit <- unit_fit(y ~ 0 + x, d, scale = scale)
+    expect_equal(rownames(fit$estcoef), "x")
+    # warns about the unsampled domain
+    ref <- suppressWarnings(eblup_bhf(y ~ 0 + x, d$sample, d$means, "dom", "N",
+      popnmean_xpop = as.matrix(d$means["x"]), mse_type = "none", print_result = FALSE
+    ))
+    expect_equal(fit$estcoef$beta, ref$estcoef$beta, tolerance = 0.02)
+    # EBLUP: domains in the order of the sample, then the unsampled one
+    expect_lt(max(abs(fit$df_hb$hb - ref$df_eblup$eblup) / fit$df_hb$sd), 0.1)
+  }
+})
+
+test_that("hb_unit() averages transformed covariates and factors over the population units", {
+  skip_if_no_inla()
+  d <- unit_formula_data()
+  by_hand <- unit_fit(y ~ lx + gb, d)
+  # a synthetic estimate with log(mean(x)) or a reference-level factor is far off
+  expect_lt(sqrt(mean((by_hand$df_hb$hb - d$truth)^2)), 0.4)
+  for (scale in c(TRUE, FALSE)) {
+    expect_no_warning(fit <- unit_fit(y ~ log(x) + g, d, scale = scale))
+    expect_equal(rownames(fit$estcoef), c("(Intercept)", "log(x)", "gb"))
+    expect_equal(fit$estcoef$beta, by_hand$estcoef$beta, tolerance = 2e-3)
+    expect_equal(fit$df_hb$hb, by_hand$df_hb$hb, tolerance = 2e-3)
+    expect_equal(fit$df_hb$sd, by_hand$df_hb$sd, tolerance = 0.02)
+  }
+})
+
+test_that("hb_unit() uses popnmean_xpop", {
+  skip_if_no_inla()
+  d <- unit_formula_data()
+  ref <- unit_fit(y ~ lx + gb, d, d$means)
+  # Xpop then needs only the domains and their sizes
+  sizes <- d$means[c("dom", "N")]
+  fit <- unit_fit(y ~ log(x) + g, d, sizes, popnmean_xpop = as.matrix(d$means[c("lx", "gb")]))
+  expect_equal(fit$df_hb$hb, ref$df_hb$hb, tolerance = 2e-3)
+  shifted <- transform(d$means[c("lx", "gb")], lx = lx + 1)
+  fit1 <- unit_fit(y ~ log(x) + g, d, sizes, popnmean_xpop = shifted)
+  slope <- fit$estcoef["log(x)", "beta"]
+  # f_d ybar_s + (1 - f_d) (...): the population mean enters with weight 1 in all
+  expect_equal(fit1$df_hb$hb - fit$df_hb$hb, rep(slope, 15), tolerance = 0.01)
 })

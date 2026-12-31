@@ -10,11 +10,14 @@
 #' population adjustments.
 #'
 #' @param formula An object of class \code{formula} specifying the unit-level
-#'   fixed-effects model (e.g., \code{y ~ x1 + x2}).
+#'   fixed-effects model (e.g., \code{y ~ x1 + x2}). Factors, interactions, transformed
+#'   covariates such as \code{log(x)} and a model without an intercept (\code{y ~ 0 + x}) are
+#'   allowed, \code{offset()} is not.
 #' @param unit_data A \code{data.frame} containing the unit-level survey sample data.
 #' @param Xpop A \code{data.frame} containing auxiliary population information for all
 #'   domains (either domain population means or unit-level population records). Must contain
-#'   the domain identifier specified by \code{domain_var}.
+#'   the domain identifier specified by \code{domain_var}. See Details for transformed
+#'   covariates and factors.
 #' @param domain_var Character string specifying the column name for the domain identifier
 #'   in both \code{unit_data} and \code{Xpop}.
 #' @param popsize_var Optional character string specifying the column name for domain population
@@ -39,8 +42,11 @@
 #' @param W Proximity or spatial adjacency matrix. Can be a square \code{matrix},
 #'   \code{Matrix}, or \code{spdep} \code{nb} or \code{listw} object. Dimensions must
 #'   match the total number of unique domains in \code{Xpop}. Required when \code{spatial != "none"}.
-#' @param popnmean_xpop Optional matrix or data frame of auxiliary population means per domain.
-#'   If \code{NULL} (default), means are extracted directly from \code{Xpop}.
+#' @param popnmean_xpop Optional matrix or data frame of the population means of the
+#'   covariates: one row per domain, in the order in which the domains appear in \code{Xpop},
+#'   with the columns of the design matrix (matched by name if all names are there, otherwise by
+#'   position, with or without the intercept). If \code{NULL} (default), they are taken from
+#'   \code{Xpop}.
 #' @param engine Estimation engine: \code{"inla"} (default) or an \code{\link{inla_engine}()}
 #'   object, or \code{"jax"} or a \code{\link{jax_engine}()} object for MCMC (see the section
 #'   Engines). An \code{inla_engine()} holds the approximation strategy, the priors (\code{prior_prec}, default
@@ -103,6 +109,15 @@
 #' }
 #'
 #' @details
+#' \strong{Population means.} The domain means are predicted at the population means of the
+#' columns of the design matrix (Battese, Harter and Fuller, 1988). For a transformed covariate
+#' this is the mean of \code{log(x)}, not the logarithm of the mean of \code{x}, and for a factor
+#' the share of each level. With unit-level records in \code{Xpop} they are computed from
+#' the records. With one row per domain, \code{Xpop} needs a column with the name of each such
+#' column (\code{`log(x)`}, \code{gb} for level \code{b} of \code{g}); a term is computed from the
+#' covariates in \code{Xpop} only if this gives its mean, as for \code{I(x / 1000)} or a factor
+#' that is constant within the domains, and is an error otherwise.
+#'
 #' \strong{Non-Gaussian families.} The non-sampled part of a domain mean is predicted at the
 #' mean covariates of the non-sampled units, \eqn{g^{-1}(\bar x_{d,r}^\top\beta + u_d)}. For the
 #' identity link of \code{"gaussian"} this is the mean of \eqn{x_j^\top\beta + u_d} over the
@@ -248,11 +263,28 @@ hb_unit <- function(
   }
 
   # 3. Process unit sample data
-  formuladata_s <- stats::model.frame(formula, na.action = stats::na.omit, data = unit_data)
-  dom_s <- unit_data[[domain_var]]
-  if (!is.null(attr(formuladata_s, "na.action"))) {
-    dom_s <- dom_s[-attr(formuladata_s, "na.action")]
+  if (length(attr(stats::terms(formula), "term.labels")) == 0) {
+    cli::cli_abort("Formula must contain at least one predictor variable.")
   }
+  if (!is.null(attr(stats::terms(formula), "offset"))) {
+    cli::cli_abort(c(
+      "{.fn hb_unit} does not support {.fn offset} in {.arg formula}.",
+      "i" = "For {.code family = \"gaussian\"}, subtract it from the response and add its population mean to the estimates."
+    ))
+  }
+  # logical covariates are 0/1, so that Xpop can hold their shares
+  covariates <- all.vars(stats::delete.response(stats::terms(formula)))
+  unit_data <- .logical_to_numeric(unit_data, covariates)
+  Xpop <- .logical_to_numeric(Xpop, covariates)
+
+  formuladata_s <- stats::model.frame(
+    formula,
+    na.action = stats::na.omit, data = unit_data, drop.unused.levels = TRUE
+  )
+  if (!is.null(attr(formuladata_s, "na.action"))) {
+    unit_data <- unit_data[-attr(formuladata_s, "na.action"), , drop = FALSE]
+  }
+  dom_s <- unit_data[[domain_var]]
 
   y_s <- stats::model.response(formuladata_s)
   n_sample <- nrow(formuladata_s)
@@ -262,13 +294,8 @@ hb_unit <- function(
   if (family == "poisson" && any(y_s < 0 | y_s %% 1 != 0)) {
     cli::cli_abort("For {.code family = \"poisson\"} the unit responses must be non-negative integer counts.")
   }
-  term_labels <- attr(stats::terms(formula), "term.labels")
 
-  if (length(term_labels) == 0) {
-    cli::cli_abort("Formula must contain at least one predictor variable.")
-  }
-
-  # 4. Process population data (domain-level aggregation)
+  # 4. Domains and population means of the design columns
   all_domains <- unique(Xpop[[domain_var]])
   n_domains <- length(all_domains)
 
@@ -283,32 +310,20 @@ hb_unit <- function(
   # Unsampled domains
   unsampled_domains <- setdiff(all_domains, unique(dom_s))
 
-  # If Xpop is unit-level (more rows than unique domains), aggregate to domain means
-  if (nrow(Xpop) > n_domains) {
-    agg_formula <- stats::as.formula(paste("cbind(", paste(term_labels, collapse = ", "), ") ~", domain_var))
-    Xpop_domain <- stats::aggregate(agg_formula, data = Xpop, FUN = mean, na.rm = TRUE)
-    if (!is.null(popsize_var)) {
-      pop_sizes <- as.integer(table(factor(Xpop[[domain_var]], levels = all_domains)))
-      Xpop_domain[[popsize_var]] <- pop_sizes
-    }
-  } else {
-    Xpop_domain <- Xpop
-  }
+  unit_dom_id <- match(as.character(dom_s), as.character(all_domains))
+  pop_dom_id <- match(Xpop[[domain_var]], all_domains)
+  design_s <- .unit_design(formuladata_s, unit_data, unit_dom_id, Xpop, pop_dom_id, n_domains, popnmean_xpop)
+  X_s <- design_s$sample
+  X_p <- design_s$population
+  .check_xpop_na(X_p, all_domains)
+  .check_unit_finite(X_s, "unit_data")
+  .check_unit_finite(X_p, "Xpop")
 
-  # Sort Xpop_domain to match all_domains
-  Xpop_domain <- Xpop_domain[match(all_domains, Xpop_domain[[domain_var]]), , drop = FALSE]
-
-  # Matrix of population means
-  if (is.null(popnmean_xpop)) {
-    formula_noy <- stats::reformulate(term_labels)
-    meanxpop <- .pop_means(formula_noy, Xpop_domain)
-  } else {
-    meanxpop <- as.matrix(popnmean_xpop)
-    if (ncol(meanxpop) == length(term_labels)) {
-      meanxpop <- cbind(`(Intercept)` = 1, meanxpop)
-    }
+  # Population sizes: those in Xpop, or its number of rows per domain if it is unit-level
+  Xpop_domain <- Xpop[match(all_domains, Xpop[[domain_var]]), , drop = FALSE]
+  if (nrow(Xpop) > n_domains && !is.null(popsize_var)) {
+    Xpop_domain[[popsize_var]] <- tabulate(pop_dom_id, n_domains)
   }
-  .check_xpop_na(meanxpop, all_domains)
 
   # 5. Spatial matrix preparation
   adj_graph <- NULL
@@ -317,19 +332,7 @@ hb_unit <- function(
     adj_graph <- adj_res$graph
   }
 
-  # 6. Build combined INLA data frame
-  dom_levels <- as.character(all_domains)
-  unit_dom_id <- match(as.character(dom_s), dom_levels)
-  pred_dom_id <- 1:n_domains
-
-  # Sample covariates data frame
-  df_s <- as.data.frame(formuladata_s[, term_labels, drop = FALSE])
-  df_s$y <- y_s
-  df_s$..dom_id.. <- unit_dom_id
-
-  # Prediction rows (1 per domain, response = NA)
-  df_p <- as.data.frame(Xpop_domain[, term_labels, drop = FALSE])
-
+  # 6. Sampled units, then one prediction row per domain (response NA)
   # With a finite population (popsize_var), the domain mean is
   #   Ybar_d = f_d * ybar_{d,s} + (1 - f_d) * Ybar_{d,r},
   # and Ybar_{d,r} must be predicted at the NON-SAMPLED covariate mean
@@ -337,26 +340,22 @@ hb_unit <- function(
   # not at the population mean Xbar_d (cf. the BHF EBLUP in eblup_bhf()).
   if (!is.null(popsize_var)) {
     N_pop <- as.numeric(Xpop_domain[[popsize_var]])
-    n_samp <- as.numeric(table(factor(dom_s, levels = all_domains)))
+    n_samp <- tabulate(unit_dom_id, n_domains)
     has_r <- n_samp > 0 & !is.na(N_pop) & N_pop > n_samp
-    for (v in term_labels) {
-      if (!is.numeric(df_p[[v]]) || !v %in% names(formuladata_s)) next
-      xbar_s <- as.numeric(tapply(formuladata_s[[v]], factor(dom_s, levels = all_domains), mean))
-      x_r <- df_p[[v]]
-      x_r[has_r] <- (N_pop[has_r] * df_p[[v]][has_r] - n_samp[has_r] * xbar_s[has_r]) /
-        (N_pop[has_r] - n_samp[has_r])
-      df_p[[v]] <- x_r
-    }
+    xbar_s <- .domain_means(X_s, unit_dom_id, n_domains)
+    X_p[has_r, ] <- (N_pop[has_r] * X_p[has_r, ] - n_samp[has_r] * xbar_s[has_r, ]) /
+      (N_pop[has_r] - n_samp[has_r])
   }
-  df_p$y <- rep(NA_real_, n_domains)
-  df_p$..dom_id.. <- pred_dom_id
-
-  combined_df <- rbind(df_s, df_p)
+  X_fit <- rbind(X_s, X_p)
+  combined_df <- data.frame(
+    y = c(as.numeric(y_s), rep(NA_real_, n_domains)),
+    ..dom_id.. = c(unit_dom_id, seq_len(n_domains))
+  )
 
   if (engine$name == "jax") {
     cl <- match.call()
     result <- .fit_jax_unit(
-      formula = formula, term_labels = term_labels, combined_df = combined_df,
+      formula = formula, X_mat = X_fit, combined_df = combined_df,
       n_sample = n_sample, y_s = y_s, dom_s = dom_s, all_domains = all_domains,
       Xpop_domain = Xpop_domain, popsize_var = popsize_var, family = family,
       spatial = spatial, adj_graph = adj_graph, unsampled_domains = unsampled_domains,
@@ -372,17 +371,16 @@ hb_unit <- function(
   }
 
   # Units of the response and the covariates (sampled units); the priors are given in the
-  # unit of the response
-  rhs <- stats::reformulate(term_labels)
-  X_fit <- stats::model.matrix(rhs, stats::model.frame(rhs, combined_df, na.action = stats::na.pass))
+  # unit of the response. INLA gets the columns of the design, also with scale = FALSE: the
+  # prediction rows are means of these columns, not values of the covariates.
   sc <- .hb_scaling(scale, combined_df$y, X_fit, family)
-  design <- .inla_design(scale, X_fit, sc)
-  .check_scaled_inla_args(engine$inla_args, sc, design)
+  design <- .inla_design(scale, X_fit, sc, always = TRUE)
+  if (scale) .check_scaled_inla_args(engine$inla_args, sc, design)
   combined_df[names(design$data)] <- design$data
   prior_prec <- .scale_prec_prior(prior_prec, sc$y, "prior_prec")
 
   # 7. Construct INLA formula
-  fixed_str <- paste(if (scale) design$cols else term_labels, collapse = " + ")
+  fixed_str <- .inla_fixed_str(formula, design$cols)
   rand_str <- switch(spatial,
     "none" = "f(..dom_id.., model = 'iid', hyper = list(prec = prior_prec))",
     "bym2" = paste0(
@@ -417,7 +415,7 @@ hb_unit <- function(
   # (it did under the earlier vague log-gamma prior), on which INLA's mode search can stall (sigma_u^2 ~ 1 instead of ~ 60 on
   # cornsoybean, depending on threads); start it at the REML estimates.
   if (family == "gaussian" && spatial == "none") {
-    theta0 <- .hb_unit_reml_start(formuladata_s, term_labels, y_s, unit_dom_id, n_domains)
+    theta0 <- .hb_unit_reml_start(X_s, y_s, unit_dom_id, n_domains)
     if (!is.null(theta0)) inla_args$control.mode <- list(theta = theta0 + 2 * log(sc$y), restart = TRUE)
   }
   # INLA's default "compact" mode gave different county means and SDs on
@@ -644,6 +642,148 @@ hb_unit <- function(
   return(invisible(result))
 }
 
+#' Design matrices of a unit-level model: sampled units and population means
+#'
+#' On the link scale the model is linear in the columns of the design matrix, so a domain
+#' needs the mean of each column over its population units (Battese, Harter and Fuller,
+#' 1988): the mean of log(x), not the log of the mean of x, and the share of each level of a
+#' factor. They come from `popnmean_xpop`, from a unit-level `Xpop` (the columns averaged by
+#' domain) or from a domain-level one: its columns with the names of the design columns, and
+#' for other terms their value at the means, if that is the mean of the term (see
+#' `.keeps_means()`).
+#'
+#' @param mf_s Model frame of the sampled units (rows of `unit_data`, without NA).
+#' @param dom_id,pop_id Index of the domain of each row of `unit_data` and `Xpop`.
+#' @return List of `sample` (units x columns) and `population` (domains x columns).
+#' @noRd
+.unit_design <- function(mf_s, unit_data, dom_id, Xpop, pop_id, n_domains, popnmean_xpop) {
+  # the terms of the model frame keep the basis of poly(), scale(), ... of the sample
+  terms_x <- stats::delete.response(attr(mf_s, "terms"))
+  X_s <- stats::model.matrix(terms_x, mf_s)
+  cols <- colnames(X_s)
+  covariates <- intersect(all.vars(terms_x), names(unit_data))
+  design_of <- function(data) {
+    mf <- stats::model.frame(terms_x, data, na.action = stats::na.pass, xlev = stats::.getXlevels(terms_x, mf_s))
+    stats::.checkMFClasses(attr(terms_x, "dataClasses"), mf)
+    stats::model.matrix(terms_x, mf, contrasts.arg = attr(X_s, "contrasts"))
+  }
+  design_xpop <- function() {
+    tryCatch(design_of(Xpop), error = function(e) {
+      cli::cli_abort(c(
+        "The auxiliary variables of {.arg formula} cannot be computed from {.arg Xpop}.",
+        "x" = conditionMessage(e)
+      ), call = NULL)
+    })
+  }
+
+  if (!is.null(popnmean_xpop)) {
+    X_p <- .popnmean_design(popnmean_xpop, cols, n_domains)
+  } else if (nrow(Xpop) > n_domains) {
+    absent <- setdiff(covariates, names(Xpop))
+    if (length(absent) > 0) {
+      cli::cli_abort("Covariate{?s} {.val {absent}} not found in {.arg Xpop}.", call = NULL)
+    }
+    X_p <- design_xpop()
+    ok <- stats::complete.cases(X_p)
+    X_p <- .domain_means(X_p[ok, , drop = FALSE], pop_id[ok], n_domains)
+  } else {
+    X_p <- matrix(1, n_domains, length(cols), dimnames = list(NULL, cols))
+    given <- intersect(cols, names(Xpop)[vapply(Xpop, is.numeric, logical(1))])
+    X_p[, given] <- as.matrix(Xpop[given])
+    other <- setdiff(cols, c("(Intercept)", given))
+    if (length(other) > 0) {
+      # covariates of the terms of these columns that are not in Xpop
+      term <- attr(terms_x, "term.labels")[attr(X_s, "assign")[match(other, cols)]]
+      absent <- setdiff(covariates, names(Xpop))
+      lacks <- vapply(term, function(l) any(all.vars(str2lang(l)) %in% absent), logical(1))
+      no_mean <- other[lacks | !.keeps_means(design_of, X_s, unit_data, dom_id, covariates)[other]]
+      if (length(no_mean) > 0) {
+        cli::cli_abort(c(
+          "{.arg Xpop} does not give the population means of {.val {no_mean}}.",
+          "x" = "With one row per domain, a transformed covariate or an interaction needs the mean of its values (not its value at the mean), and a factor the share of each level.",
+          "i" = "Add columns with these names to {.arg Xpop}, use a unit-level {.arg Xpop}, or set {.arg popnmean_xpop}."
+        ), call = NULL)
+      }
+      Xpop[absent] <- unit_data[rep(1, n_domains), absent] # not used by these columns
+      X_p[, other] <- design_xpop()[, other]
+    }
+  }
+  list(sample = X_s, population = X_p)
+}
+
+#' Which design columns, computed at the domain means of the covariates, are domain means?
+#'
+#' True for terms that are linear in the covariates that vary within the domains: x,
+#' I(x / 1000), log(z) and x:z with z constant in each domain, a factor for the region of
+#' the domain. Checked on the sample, with the first value of a non-numeric covariate.
+#' @return Logical vector named by the columns of `X_s`.
+#' @noRd
+.keeps_means <- function(design_of, X_s, unit_data, dom_id, covariates) {
+  sampled <- sort(unique(dom_id))
+  at_mean <- unit_data[match(sampled, dom_id), , drop = FALSE]
+  for (v in covariates) {
+    if (is.numeric(unit_data[[v]])) at_mean[[v]] <- as.numeric(tapply(unit_data[[v]], dom_id, mean))
+  }
+  X_m <- tryCatch(design_of(at_mean), error = function(e) NULL) # factor(x) at the mean of x
+  if (is.null(X_m)) {
+    return(stats::setNames(rep(FALSE, ncol(X_s)), colnames(X_s)))
+  }
+  gap <- abs(X_m - .domain_means(X_s, dom_id, max(dom_id))[sampled, , drop = FALSE])
+  ok <- apply(gap, 2, max) <= 1e-8 * apply(abs(X_s), 2, max)
+  ok & !is.na(ok) # x / z at 0 / 0
+}
+
+#' Population means given by the user as a design matrix with the columns `cols`
+#'
+#' Matched by name if all names are there, otherwise by position, with or without the
+#' column of the intercept.
+#' @noRd
+.popnmean_design <- function(popnmean_xpop, cols, n_domains) {
+  X_p <- as.matrix(popnmean_xpop)
+  slopes <- setdiff(cols, "(Intercept)")
+  if (all(slopes %in% colnames(X_p))) {
+    X_p <- X_p[, slopes, drop = FALSE]
+  }
+  if (ncol(X_p) == length(slopes) && length(slopes) < length(cols)) {
+    X_p <- cbind(1, X_p)
+  }
+  if (!is.numeric(X_p) || nrow(X_p) != n_domains || ncol(X_p) != length(cols)) {
+    cli::cli_abort(c(
+      "{.arg popnmean_xpop} must be numeric with one row per domain ({n_domains}) and the columns {.val {slopes}}.",
+      "x" = "It has {nrow(X_p)} row{?s} and {ncol(as.matrix(popnmean_xpop))} column{?s}."
+    ), call = NULL)
+  }
+  dimnames(X_p) <- list(NULL, cols)
+  X_p
+}
+
+#' Means of the columns of `X` by domain, NA for domains without rows
+#' @noRd
+.domain_means <- function(X, id, n_domains) {
+  n <- tabulate(id, n_domains)
+  out <- matrix(NA_real_, n_domains, ncol(X), dimnames = list(NULL, colnames(X)))
+  out[n > 0, ] <- rowsum(X, id) / n[n > 0]
+  out
+}
+
+#' Logical columns `vars` of a data frame as 0/1
+#' @noRd
+.logical_to_numeric <- function(data, vars) {
+  vars <- vars[vapply(vars, function(v) is.logical(data[[v]]), logical(1))]
+  data[vars] <- lapply(data[vars], as.numeric)
+  data
+}
+
+#' Stop on infinite design columns, such as log(0)
+#' @noRd
+.check_unit_finite <- function(X, arg) {
+  bad <- colnames(X)[!is.finite(colSums(X))]
+  if (length(bad) > 0) {
+    cli::cli_abort("Infinite values of {.val {bad}} in {.arg {arg}}.", call = NULL)
+  }
+  invisible(TRUE)
+}
+
 #' Sampling variance of the domain sample means
 #'
 #' sigma2_e / n_d for the Gaussian model, the binomial and Poisson variances of
@@ -668,12 +808,9 @@ hb_unit <- function(
 #' Gaussian likelihood first, then the domain effect. NULL when REML fails or
 #' sits on the boundary sigma_u^2 = 0, leaving INLA's default start.
 #' @noRd
-.hb_unit_reml_start <- function(formuladata_s, term_labels, y_s, unit_dom_id, n_domains) {
+.hb_unit_reml_start <- function(X_s, y_s, unit_dom_id, n_domains) {
   fit <- tryCatch(
-    {
-      Xs <- stats::model.matrix(stats::reformulate(term_labels), formuladata_s)
-      .bhf_fit(Xs, y_s, unit_dom_id - 1L, n_domains, "REML")
-    },
+    .bhf_fit(X_s, y_s, unit_dom_id - 1L, n_domains, "REML"),
     error = function(e) NULL
   )
   if (is.null(fit)) {

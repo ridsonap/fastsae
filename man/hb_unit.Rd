@@ -21,13 +21,16 @@ hb_unit(
 }
 \arguments{
 \item{formula}{An object of class \code{formula} specifying the unit-level
-fixed-effects model (e.g., \code{y ~ x1 + x2}).}
+fixed-effects model (e.g., \code{y ~ x1 + x2}). Factors, interactions, transformed
+covariates such as \code{log(x)} and a model without an intercept (\code{y ~ 0 + x}) are
+allowed, \code{offset()} is not.}
 
 \item{unit_data}{A \code{data.frame} containing the unit-level survey sample data.}
 
 \item{Xpop}{A \code{data.frame} containing auxiliary population information for all
 domains (either domain population means or unit-level population records). Must contain
-the domain identifier specified by \code{domain_var}.}
+the domain identifier specified by \code{domain_var}. See Details for transformed
+covariates and factors.}
 
 \item{domain_var}{Character string specifying the column name for the domain identifier
 in both \code{unit_data} and \code{Xpop}.}
@@ -58,8 +61,11 @@ Details.}
 \code{Matrix}, or \code{spdep} \code{nb} or \code{listw} object. Dimensions must
 match the total number of unique domains in \code{Xpop}. Required when \code{spatial != "none"}.}
 
-\item{popnmean_xpop}{Optional matrix or data frame of auxiliary population means per domain.
-If \code{NULL} (default), means are extracted directly from \code{Xpop}.}
+\item{popnmean_xpop}{Optional matrix or data frame of the population means of the
+covariates: one row per domain, in the order in which the domains appear in \code{Xpop},
+with the columns of the design matrix (matched by name if all names are there, otherwise by
+position, with or without the intercept). If \code{NULL} (default), they are taken from
+\code{Xpop}.}
 
 \item{engine}{Estimation engine: \code{"inla"} (default) or an \code{\link{inla_engine}()}
 object, or \code{"jax"} or a \code{\link{jax_engine}()} object for MCMC (see the section
@@ -135,6 +141,15 @@ with optional spatial random effect structures (BYM2, Besag) and finite
 population adjustments.
 }
 \details{
+\strong{Population means.} The domain means are predicted at the population means of the
+columns of the design matrix (Battese, Harter and Fuller, 1988). For a transformed covariate
+this is the mean of \code{log(x)}, not the logarithm of the mean of \code{x}, and for a factor
+the share of each level. With unit-level records in \code{Xpop} they are computed from
+the records. With one row per domain, \code{Xpop} needs a column with the name of each such
+column (\code{`log(x)`}, \code{gb} for level \code{b} of \code{g}); a term is computed from the
+covariates in \code{Xpop} only if this gives its mean, as for \code{I(x / 1000)} or a factor
+that is constant within the domains, and is an error otherwise.
+
 \strong{Non-Gaussian families.} The non-sampled part of a domain mean is predicted at the
 mean covariates of the non-sampled units, \eqn{g^{-1}(\bar x_{d,r}^\top\beta + u_d)}. For the
 identity link of \code{"gaussian"} this is the mean of \eqn{x_j^\top\beta + u_d} over the

@@ -10,7 +10,7 @@
 #' @noRd
 .fit_jax_unit <- function(
   formula,
-  term_labels,
+  X_mat,
   combined_df,
   n_sample,
   y_s,
@@ -27,12 +27,6 @@
   call
 ) {
   n_domains <- length(all_domains)
-  rhs <- stats::reformulate(term_labels)
-  mf <- stats::model.frame(rhs, combined_df, na.action = stats::na.pass)
-  X_mat <- stats::model.matrix(rhs, mf)
-  if (nrow(X_mat) != nrow(combined_df) || anyNA(X_mat)) {
-    cli::cli_abort("The covariates of the sample and of {.arg Xpop} must be complete.")
-  }
   sc <- .hb_scaling(scale, combined_df$y, X_mat, family)
   pred_rows <- n_sample + seq_len(n_domains)
 
