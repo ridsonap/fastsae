@@ -23,14 +23,17 @@
   adj_graph,
   unsampled_domains,
   engine,
+  scale,
   call
 ) {
   n_domains <- length(all_domains)
   rhs <- stats::reformulate(term_labels)
-  X_mat <- stats::model.matrix(rhs, stats::model.frame(rhs, combined_df, na.action = stats::na.pass))
+  mf <- stats::model.frame(rhs, combined_df, na.action = stats::na.pass)
+  X_mat <- stats::model.matrix(rhs, mf)
   if (nrow(X_mat) != nrow(combined_df) || anyNA(X_mat)) {
     cli::cli_abort("The covariates of the sample and of {.arg Xpop} must be complete.")
   }
+  sc <- .hb_scaling(scale, combined_df$y, X_mat, family)
   pred_rows <- n_sample + seq_len(n_domains)
 
   spec <- NULL
@@ -44,6 +47,7 @@
   run <- .run_numpyro(
     engine,
     X = X_mat,
+    x_scale = .jax_x_scale(scale, sc, X_mat),
     y = as.numeric(combined_df$y),
     domain_idx = combined_df$..dom_id.. - 1L,
     trials = if (family == "binomial") rep(1, nrow(combined_df)) else NULL,
@@ -155,6 +159,7 @@
     fit = fit_py,
     engine = "jax",
     engine_spec = engine,
+    scaling = sc,
     call = call
   )
   if (isTRUE(engine$keep_draws)) result$draws <- theta

@@ -24,6 +24,7 @@ hb_area(
   var_x = NULL,
   me_model = c("structural", "functional"),
   engine = "inla",
+  scale = TRUE,
   self_benchmark = FALSE,
   benchmark_weight = NULL,
   benchmark_target = NULL,
@@ -131,7 +132,9 @@ Options:
     \eqn{\pi_i} in areas without a direct estimate (draws from \code{seed} of the
     engine). Its posterior can therefore have mass at 0. The intercept of
     \code{zi_formula} has a Logistic(0, 1) prior (a uniform prior on \eqn{\pi} when it is
-    the only term), the other coefficients N(0, 2.5^2): standardize their covariates.
+    the only term; for its covariates at their means with \code{scale = TRUE}), the other
+    coefficients N(0, 2.5^2) for the standardized covariates (for the covariates as they
+    are with \code{scale = FALSE}).
     With small samples, structural and sampling zeros (no eligible unit in the sample)
     are only weakly told apart: on data without structural zeros (5 simulated data sets
     of 100 areas, 45-54\% zeros, \code{benchmarks/validation/zib_sampling_zeros.R}) the
@@ -260,6 +263,13 @@ with error.}
 or the strings \code{"inla"} (default) and \code{"jax"} for their default settings.
 See the Engines section.}
 
+\item{scale}{Logical. If \code{TRUE} (default), the model is fitted to the response divided by
+its standard deviation (\code{family = "gaussian"} only; the sampling variances accordingly) and to the
+columns of the design matrix divided by theirs, and all results are returned in the units
+of the data, so they do not depend on those units (rupiah or millions of rupiah, a
+proportion or a percentage). \code{FALSE} fits the data as they are. See the section Units
+of the data.}
+
 \item{self_benchmark}{Logical. If \code{TRUE}, the weighted aggregate of the area
 estimates is made to match the direct survey aggregate or \code{benchmark_target}; see
 \code{benchmark_method}.}
@@ -343,8 +353,14 @@ An object of class \code{c("fastsae_hb_area", "fastsae_hb", "fastsae")} containi
   \item \code{st_interaction}: Spatio-temporal interaction type used.
   \item \code{self_benchmark}: Logical indicating whether self-benchmarking was active.
   \item \code{benchmark_summary}: Summary table of benchmark calibration (if self-benchmarking).
-  \item \code{fit}: Raw fitted model object (\code{inla}, or the list returned by the
-    Python backend for the JAX engine).
+  \item \code{scaling}: The scales of \code{scale = TRUE}: \code{y} (the standard deviation of
+    the response, 1 for the other families) and \code{x} (one per column of the design
+    matrix without the intercept); all 1 with \code{scale = FALSE}.
+  \item \code{fit}: Fitted model object (\code{inla}, or the list returned by the
+    Python backend for the JAX engine). With \code{scale = TRUE} the summaries, marginals and
+    criteria of an \code{inla} object are in the units of the data as well, but \code{.args},
+    \code{mode}, \code{model.matrix} and \code{misc} (from which
+    \code{INLA::inla.posterior.sample()} draws) are those of the scaled model.
   \item \code{engine}: Name of the estimation engine (\code{"inla"} or \code{"jax"});
     \code{engine_spec} holds its settings (\code{\link{inla_engine}()} or
     \code{\link{jax_engine}()} object).
@@ -449,8 +465,8 @@ the true values replace the observed ones in the linear predictor:
     attenuation that the moment estimator of Ybarra and Lohr removes.
 }
 The coefficients of these covariates get the prior of the other coefficients (with INLA
-\code{control.fixed}, \eqn{N(0, 1000)} by default; \code{prior_beta} of
-\code{jax_engine()}). A variance of 0 marks a value without error. Rows of the same domain
+\code{control.fixed}, \eqn{N(0, 1000)} by default for the standardised data, see
+\code{scale}; \code{prior_beta} of \code{jax_engine()}). A variance of 0 marks a value without error. Rows of the same domain
 with the same observed value and variance share one true value (an estimate used in several
 periods); every other row has its own.
 
@@ -474,6 +490,42 @@ and the SDs within 0.97-1.02 times with one such covariate (Gaussian and binomia
 30-100 areas); with two, the means were within 0.11 SD and the posterior SDs of the
 coefficients 0.87-0.98 times those of Stan. As two more hyperparameters, \eqn{\mu_k} and
 \eqn{\sigma_k} moved the means by up to 0.22 SD. The JAX engine samples them.
+}
+
+\section{Units of the data}{
+
+With \code{scale = TRUE}, the response of a Gaussian model is divided by \eqn{s_y}, the
+standard deviation of the observed direct estimates (and \code{vardir} by \eqn{s_y^2}), and
+column \eqn{j} of the design matrix by \eqn{s_j}, its standard deviation over the areas with a
+direct estimate; a column with two values, such as a dummy, is divided by the difference
+between them (1 for a 0/1 dummy; Gelman et al., 2008, also let binary inputs differ by 1). The other families have no scale of the response to remove: proportions and counts
+have no unit, and a unit of a gamma response only moves the intercept. The covariates are not
+centred, except by \code{jax_engine()} when their mean is more than 10 standard deviations
+from 0 (such as calendar years): its nearly flat prior on the intercept, unlike the flat one of
+INLA, would otherwise shrink their coefficients. Everything is returned in the units of the
+data.
+
+Two things depend on the units otherwise:
+\itemize{
+  \item INLA starts the search for the mode at a log precision of 4 (a standard deviation of
+    0.14) for every random effect. With a response in rupiah it did not find the area
+    variance: \eqn{\sigma_u^2} came out near 0 and the 95\% intervals covered none of the true
+    means, in 30 of 50 simulated data sets without a warning, while the same data in millions
+    of rupiah gave the results of the EBLUP (\code{benchmarks/validation/units_scale.R} in the
+    source repository).
+  \item The default prior on the coefficients, \eqn{N(0, 1000)}. On the raw data it is
+    informative for a covariate with a small standard deviation (a proportion) or a response in
+    large units, and shrinks the coefficient towards 0. For the scaled data it is
+    \eqn{\beta_j \sim N(0, 1000\, s_y^2 / s_j^2)}, the form of the default prior of
+    'rstanarm', which is much tighter (\eqn{2.5^2} instead of 1000).
+}
+Priors that you set keep their meaning with \code{scale = TRUE}: \code{prior_prec},
+\code{prior_prec_time} and \code{control.family} of \code{\link{inla_engine}()} are priors on
+precisions in the unit of the response, and \code{control.fixed} on the coefficients of the
+covariates as given; they are converted for the scaled model. A prior that cannot be converted
+stops with an error that points to \code{scale = FALSE}, as do the INLA arguments
+\code{lincomb}, \code{selection} and (Gaussian) \code{control.mode}, which refer to the model
+in the units of the data.
 }
 
 \examples{
@@ -563,6 +615,9 @@ if (setup_numpyro_env(check_only = TRUE)) {
   \item Besag, J., York, J., and Mollie, A. (1991). Bayesian image restoration, with two
     applications in spatial statistics. \emph{Annals of the Institute of Statistical
     Mathematics}, 43(1), 1-20.
+  \item Gelman, A., Jakulin, A., Pittau, M. G., and Su, Y.-S. (2008). A weakly informative
+    default prior distribution for logistic and other regression models. \emph{The Annals of
+    Applied Statistics}, 2(4), 1360-1383. \doi{10.1214/08-AOAS191}
   \item Janicki, R. (2020). Properties of the beta regression model for small area estimation
     of proportions and application to estimation of poverty rates. \emph{Communications in
     Statistics - Theory and Methods}, 49(9), 2264-2284.

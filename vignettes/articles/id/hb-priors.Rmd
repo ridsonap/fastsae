@@ -34,7 +34,7 @@ dengan likelihood $f$, dispersinya $\psi_d$, dan fungsi link $g$ yang ditentukan
 
 | Suku | Argumen | Model | Prior bawaan |
 |---|---|---|---|
-| $\beta$ | `formula` | efek tetap | *intercept* datar; lainnya $N(0, 1000)$ |
+| $\beta$ | `formula` | efek tetap | *intercept* datar; lainnya $N(0, 1000)$ untuk [data yang distandardisasi](#satuan-respons-dan-kovariat) |
 | $u_d$ | `spatial = "none"` | iid $N(0, \sigma_u^2)$ | $\sigma_u \sim$ half-normal$(s)$ |
 | | `"besag"` | CAR intrinsik (ICAR) pada graf `W`, terskala | $\sigma_u \sim$ half-normal$(s)$ |
 | | `"bym"` | iid + ICAR, masing-masing dengan simpangan bakunya sendiri | kedua simpangan baku half-normal$(s)$ |
@@ -73,11 +73,11 @@ membuat satu skala prior masuk akal untuk semuanya (Sørbye dan Rue, 2014).
 | Parameter pencampur BYM2 $\phi$ | Prior PC dengan $P(\phi < 0{,}5) = 0{,}5$ | Uniform$(0, 1)$ |
 | Korelasi AR(1) $\rho$ | $N(0, 1/0.15)$ pada $\log\{(1 + \rho)/(1 - \rho)\}$ | Uniform$(-1, 1)$ |
 | $\lambda$ Leroux, $\rho$ SAR | Seragam | Seragam |
-| Koefisien $\beta$ | $N(0, 1000)$; *intercept* datar (INLA) atau hampir datar (JAX) | $N(0, 10^2)$ pada skala yang distandardisasi ($N(0, 2.5^2)$ untuk link logit) |
+| Koefisien $\beta$ | $N(0, 1000)$ pada skala yang distandardisasi; *intercept* datar (INLA) atau hampir datar (JAX) | $N(0, 10^2)$ pada skala yang distandardisasi ($N(0, 2.5^2)$ untuk link logit) |
 
 Di sini $\mathrm{sd}(y)$ adalah simpangan baku estimasi langsung yang teramati (simpangan baku
 respons unit untuk `hb_unit()`). Dengan `benchmark_method = "wfq"`, koefisien justru memakai prior
-yang hampir datar ($N(0, 10^6)$, *intercept* $N(0, 10^4)$) agar kovariat benchmarking tidak ikut
+yang hampir datar ($N(0, 10^6)$, *intercept* $N(0, 10^4)$, pada skala yang sama) agar kovariat benchmarking tidak ikut
 disusutkan. `inla_engine()` menuliskan prior half-normal sebagai prior `expression:` pada
 logaritma presisi $\theta = -2 \log \sigma$, sehingga INLA dan NumPyro memakai fungsi kepadatan
 yang sama.
@@ -87,6 +87,47 @@ berdistribusi Student-$t$ dengan derajat bebas $\nu \sim$ Uniform$(2.5, 30)$. De
 `prior_beta = "horseshoe"`, koefisien memakai prior *horseshoe* teregularisasi
 (Piironen dan Vehtari, 2017): skala lokal $\lambda_j \sim C^+(1)$, skala global
 $\tau \sim C^+(1)$, dan *slab* $c^2 \sim$ Inv-Gamma$(2, 8)$.
+
+## Satuan respons dan kovariat
+
+Estimasi seharusnya tidak berubah ketika pengeluaran dinyatakan dalam rupiah alih-alih juta rupiah,
+atau ketika sebuah kovariat berupa persentase alih-alih proporsi. Dengan `scale = TRUE`, nilai
+bawaan ketiga fungsi, estimasinya memang tidak berubah. Modelnya diestimasi pada
+
+- $y / s_y$ dengan $s_y = \mathrm{sd}(y)$ (dan $V_d / s_y^2$), hanya untuk model Gaussian;
+- setiap kolom matriks desain yang dibagi dengan simpangan bakunya $s_j$ pada baris yang tersampel.
+  Kolom yang hanya memiliki dua nilai dibagi dengan selisih keduanya, sehingga *dummy* 0/1 tidak
+  berubah. `jax_engine()` juga memusatkan kolom yang rata-ratanya berjarak lebih dari 10 simpangan
+  baku dari 0, misalnya tahun kalender, karena prior *intercept*-nya tidak sepenuhnya datar.
+
+Semua hasil kemudian dikembalikan ke satuan data: estimasi, simpangan baku, koefisien, varians, DIC,
+dan WAIC. Pada skala tersebut prior koefisiennya adalah $N(0, 1000)$, yang pada skala aslinya berarti
+
+$$\beta_j \sim N\left(0,\; 1000\, \frac{s_y^2}{s_j^2}\right).$$
+
+Prior yang mengikuti skala data sudah lazim dipakai: Gelman dkk. (2008) menerapkan prior bawaannya
+pada input yang sudah diskalakan, dan rstanarm memakai $N(0, 2.5^2 s_y^2 / s_j^2)$, bentuk yang sama
+tetapi jauh lebih ketat. Gómez-Rubio, Bivand, dan Rue (2021) menskalakan kovariat untuk INLA karena
+alasan numerik.
+
+Tanpa penskalaan (`scale = FALSE`) ada dua hal yang bergantung pada satuan. INLA memulai pencarian
+modus dari logaritma presisi 4, yaitu simpangan baku 0,14, apa pun responsnya; untuk respons dalam
+satuan besar, varians areanya tidak ditemukan. Selain itu, $N(0, 1000)$ pada koefisien mentah
+menyusutkan koefisien bila respons bersatuan besar atau simpangan baku kovariatnya kecil. Dalam
+simulasi pengeluaran per kapita (60 area, 25 himpunan data, `benchmarks/validation/units_scale.R`):
+
+| Satuan `y` | `scale` | RMSE (juta rupiah) | Cakupan 95% | Koefisien / koefisien sebenarnya | Estimasi yang gagal / memberi peringatan |
+|---|---|---|---|---|---|
+| juta rupiah | `TRUE` | 0,078 | 0,941 | 1,00 | 0 / 0 |
+| juta rupiah | `FALSE` | 0,078 | 0,941 | 1,00 | 0 / 0 |
+| rupiah | `TRUE` | 0,078 | 0,941 | 1,00 | 0 / 0 |
+| rupiah | `FALSE` | 1,21 | 0 | 0,00 | 2 / 6 |
+
+EBLUP, yang tidak memakai prior, memiliki RMSE 0,078 pada kedua satuan. Pada baris terakhir, 17 dari
+25 hasil salah tanpa peringatan apa pun.
+
+Bila skala datanya sudah wajar, `scale` hampir tidak berpengaruh: pada `mys`, estimasi model Gaussian
+dengan kedua pengaturan berbeda kurang dari 0,01 simpangan baku posterior.
 
 ## Prior untuk likelihood
 
@@ -112,7 +153,9 @@ jauh lebih kuat daripada yang ditunjukkan data. Dalam simulasi Fay-Herriot (30 a
 bawah PC$(1, 0.01)$ mencakup 94%, 85%, dan 38% rata-rata sebenarnya untuk data yang sama dalam tiga
 satuan (`y` dikalikan 0,1, 1, dan 10).
 
-Menskalakan prior terhadap respons menghilangkan ketergantungan pada satuan. Di antara prior yang
+Menskalakan prior terhadap respons membuat prior itu tidak bergantung pada satuan (koefisien dan
+pencarian modus oleh INLA memerlukan lebih dari itu, lihat
+[Satuan respons dan kovariat](#satuan-respons-dan-kovariat)). Di antara prior yang
 sudah diskalakan, *half-normal* mencapai cakupan setara dengan selang EBLUP, sedangkan prior PC,
 yang menaruh banyak massa peluang di dekat $\sigma = 0$, masih menyusutkan simpangan baku area
 (`benchmarks/validation/default_sd_prior.R`; 150 ulangan, `vardir` diketahui):
@@ -295,6 +338,13 @@ fit_nb <- hb_area(y ~ x,
 )
 ```
 
+Prior yang Anda tetapkan dinyatakan dalam satuan data, juga dengan `scale = TRUE`: `prior_prec`
+adalah prior untuk presisi suatu efek dalam satuan respons, dan
+`control.fixed = list(mean = 0, prec = 1)` adalah prior $N(0, 1)$ untuk koefisien kovariat sesuai
+satuan yang diberikan. Prior tersebut dikonversi untuk model yang diskalakan. Ini berlaku untuk prior
+`loggamma`, `pc.prec`, `gaussian`, `laplace`, `logtnormal`, `flat`, `expression:`, dan `table:`; prior
+lainnya menghasilkan galat pada model Gaussian dan memerlukan `scale = FALSE`.
+
 Argumen lainnya adalah `prior_phi` (BYM2), `prior_rho` (Leroux, SAR), `prior_prec_time` dan
 `prior_rho_time` (efek temporal), serta `prior_prec_subarea` (`hb_twofold()`).
 `jax_engine()` menyediakan dua himpunan prior seperti pada tabel pertama:
@@ -310,6 +360,11 @@ fit_jax <- hb_area(y ~ x1 + x2 + x3,
 
 - Gelman, A. (2006). Prior distributions for variance parameters in hierarchical models.
   *Bayesian Analysis*, 1(3), 515-534.
+- Gelman, A., Jakulin, A., Pittau, M. G. and Su, Y.-S. (2008). A weakly informative default
+  prior distribution for logistic and other regression models. *The Annals of Applied
+  Statistics*, 2(4), 1360-1383.
+- Gómez-Rubio, V., Bivand, R. S. and Rue, H. (2021). Estimating spatial econometrics models
+  with integrated nested Laplace approximation. *Mathematics*, 9(17), 2044.
 - Janicki, R. (2020). Properties of the beta regression model for small area estimation of
   proportions and application to estimation of poverty rates. *Communications in
   Statistics - Theory and Methods*, 49(9), 2264-2284.

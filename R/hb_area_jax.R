@@ -308,6 +308,7 @@
   zi_X = NULL,
   me = NULL,
   engine = jax_engine(),
+  scale = TRUE,
   sb_info = NULL,
   benchmark_weight = NULL,
   benchmark_target = NULL,
@@ -326,6 +327,7 @@
     cli::cli_abort("Covariates must not contain missing or non-finite values with {.code engine = \"jax\"}.")
   }
   obs <- !is.na(y_fit)
+  sc <- .hb_scaling(scale, y, X_mat, family)
 
   vardir_num <- if (!is.null(vardir)) as.numeric(vardir) else NULL
   if (!is.null(vardir_num) && family %in% c("gaussian", "beta", "gamma", "nbinomial")) {
@@ -364,6 +366,7 @@
   run_args <- list(
     engine,
     X = X_mat,
+    x_scale = .jax_x_scale(scale, sc, X_mat),
     y = y_fit,
     domain_idx = domain_idx,
     time_idx = time_idx,
@@ -391,7 +394,10 @@
       getOption("fastsae.extbeta_lambda_prior", "uniform"), c("uniform", "lognormal")
     )
   }
-  if (family == "zib") run_args$zi_X <- zi_X
+  if (family == "zib") {
+    run_args$zi_X <- zi_X
+    run_args$zi_scale <- .jax_x_scale(scale, .hb_scaling(scale, y, zi_X, family), zi_X)
+  }
   run_args <- c(run_args, .me_jax_args(me, colnames(X_mat)))
   if (family == "nbinomial" && !is.null(vardir_num)) {
     # Two stages, as the INLA engine: the size of each area from the posterior mean of
@@ -500,6 +506,7 @@
     prior_beta = prior_beta,
     robust = robust,
     engine_spec = engine,
+    scaling = sc,
     fit = fit_py,
     call = call
   )

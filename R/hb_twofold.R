@@ -58,6 +58,12 @@
 #'   in INLA's default \code{"compact"} mode, as in \code{\link{hb_area}};
 #'   \code{inla_engine(inla.mode = )} selects a mode. \code{jax_engine()} samples the same
 #'   model by MCMC (see the Engines section).
+#' @param scale Logical. If \code{TRUE} (default), the model is fitted to the response divided by
+#'   its standard deviation (\code{family = "gaussian"} only; the sampling variances accordingly) and to the
+#'   columns of the design matrix divided by theirs, and all results are returned in the units
+#'   of the data, so they do not depend on those units (rupiah or millions of rupiah, a
+#'   proportion or a percentage). \code{FALSE} fits the data as they are. See the section Units
+#'   of the data in \code{\link{hb_area}}.
 #' @param compute_area Logical. If \code{TRUE} (default), computes aggregate primary area-level
 #'   estimates and posterior standard errors: for the Gaussian model with INLA from the exact
 #'   posterior of the weighted sums of the sub-area predictors (INLA linear combinations),
@@ -112,8 +118,10 @@
 #'   \item \code{method}: Description of method.
 #'   \item \code{convergence}: Logical indicating convergence.
 #'   \item \code{level}: \code{"subarea"}.
-#'   \item \code{fit}: Raw fitted INLA model object, or the list returned by the Python backend
-#'     for the JAX engine.
+#'   \item \code{scaling}: Scales of the response (\code{y}) and of the design columns (\code{x})
+#'     used with \code{scale = TRUE}, as in \code{\link{hb_area}}.
+#'   \item \code{fit}: Fitted INLA model object, in the units of the data as described in
+#'     \code{\link{hb_area}}, or the list returned by the Python backend for the JAX engine.
 #'   \item \code{engine}, \code{engine_spec}: Engine name (\code{"inla"} or \code{"jax"}) and its
 #'     settings.
 #'   \item \code{draws}, \code{rhat_max}, \code{device}, \code{elapsed_seconds}: With the JAX
@@ -128,7 +136,8 @@
 #' structure. The standard deviations of the area effect (iid, Besag or BYM2) and of the iid
 #' sub-area effect have half-normal priors with scale \eqn{s_y}, the standard deviation of the
 #' sub-area direct estimates, for \code{family = "gaussian"}, and scale 1 on the link scale otherwise;
-#' the BYM2 mixing parameter has INLA's PC prior and the coefficients \eqn{N(0, 1000)} priors.
+#' the BYM2 mixing parameter has INLA's PC prior and the coefficients
+#' \eqn{N(0, 1000)} priors on the scale of the standardised data (see \code{scale}).
 #' \code{jax_engine(priors = "weakly_informative")} uses half-normal(1) standard deviations on
 #' the standardised scale instead. See \code{vignette("hb-priors", package = "fastsae")}.
 #' Under the earlier PC priors of \code{inla_engine()}, on simulated data (20 areas,
@@ -193,10 +202,12 @@ hb_twofold <- function(
   trials = NULL,
   exposure = NULL,
   engine = "inla",
+  scale = TRUE,
   compute_area = TRUE,
   print_result = TRUE
 ) {
   call_matched <- match.call()
+  .check_flag(scale, "scale")
   family <- match.arg(tolower(family), choices = c("gaussian", "binomial", "poisson"))
   pc_prec <- .default_prior_prec(.response_or_null(formula, data), family)
   engine <- .resolve_inla_engine(
@@ -295,21 +306,30 @@ hb_twofold <- function(
       formula = formula, mf = mf, y = y, domain_vec = domain_vec, subarea_vec = subarea_vec,
       unique_domains = unique_domains, family = family, spatial = spatial, adj_graph = adj_graph,
       vardir = vardir_vec, trials = trials_vec, exposure = exposure_vec, weight = weight_vec,
-      compute_area = compute_area, engine = engine, call = call_matched
+      compute_area = compute_area, engine = engine, scale = scale, call = call_matched
     )
     if (print_result) print(result)
     return(invisible(result))
   }
   .check_inla_installed()
 
+  # Units of the response and the covariates; the priors are given in the unit of the response
+  X_fit <- stats::model.matrix(attr(mf, "terms"), mf)
+  sc <- .hb_scaling(scale, y, X_fit, family)
+  design <- .inla_design(scale, X_fit, sc)
+  .check_scaled_inla_args(engine$inla_args, sc, design)
+  prior_prec_area <- .scale_prec_prior(prior_prec_area, sc$y, "prior_prec")
+  prior_prec_subarea <- .scale_prec_prior(prior_prec_subarea, sc$y, "prior_prec_subarea")
+
   # 5. Build Data for INLA
-  inla_data <- as.data.frame(mf[, term_labels, drop = FALSE])
+  inla_data <- if (scale) data.frame(y = y) else as.data.frame(mf[, term_labels, drop = FALSE])
+  inla_data[names(design$data)] <- design$data
   inla_data$y <- y
   inla_data$..area_id.. <- area_id
   inla_data$..subarea_id.. <- subarea_id
 
   # 6. Construct INLA Formula
-  fixed_str <- if (length(term_labels) > 0) paste(term_labels, collapse = " + ") else "1"
+  fixed_str <- .inla_fixed_str(formula, if (scale) design$cols else term_labels)
 
   # Area random effect
   rand_area_str <- switch(spatial,
@@ -381,6 +401,8 @@ hb_twofold <- function(
   # Gaussian only, as in hb_area(): classic is much slower for non-Gaussian data.
   if (family == "gaussian" && "inla.mode" %in% names(formals(INLA::inla))) inla_args$inla.mode <- "classic"
   inla_args <- utils::modifyList(inla_args, engine$inla_args)
+  inla_args$control.fixed <- .scale_control_fixed(inla_args$control.fixed, sc, design)
+  inla_args <- .scale_inla_args(inla_args, sc, "y")
 
   # 8. Fit INLA Model
   fit <- tryCatch(
@@ -392,6 +414,8 @@ hb_twofold <- function(
       ))
     }
   )
+
+  fit <- .unscale_inla_fit(fit, sc, design)
 
   # 9. Extract Sub-area Predictions
   pred_summary <- fit$summary.fitted.values[seq_len(n_subareas), , drop = FALSE]
@@ -539,6 +563,7 @@ hb_twofold <- function(
     inla_mode_status = fit$mode$mode.status,
     level = "subarea",
     formula = formula,
+    scaling = sc,
     fit = fit,
     engine = "inla",
     engine_spec = engine,

@@ -15,6 +15,7 @@ hb_unit(
   W = NULL,
   popnmean_xpop = NULL,
   engine = "inla",
+  scale = TRUE,
   print_result = TRUE
 )
 }
@@ -70,6 +71,13 @@ fitted in INLA's \code{"classic"} mode, the binomial and Poisson models in INLA'
 \code{"compact"} mode (for them classic was much slower: 72 s against 2.6 s for 4000
 binary units); \code{inla_engine(inla.mode = )} selects a mode.}
 
+\item{scale}{Logical. If \code{TRUE} (default), the model is fitted to the response divided by
+its standard deviation (\code{family = "gaussian"} only) and to the
+columns of the design matrix divided by theirs, and all results are returned in the units
+of the data, so they do not depend on those units (rupiah or millions of rupiah, a
+proportion or a percentage). \code{FALSE} fits the data as they are. See the section Units
+of the data in \code{\link{hb_area}}.}
+
 \item{print_result}{Logical. If \code{TRUE} (default), prints a summary of results.}
 }
 \value{
@@ -105,7 +113,10 @@ An object of class \code{c("fastsae_hb_unit", "fastsae_hb", "fastsae")} containi
   \item \code{family}: Response family used.
   \item \code{spatial}: Spatial model type used.
   \item \code{unsampled_domains}: Character vector of unsampled domain identifiers.
-  \item \code{fit}: Raw fitted INLA model object (the NumPyro output for \code{jax_engine()}).
+  \item \code{scaling}: Scales of the response (\code{y}) and of the design columns (\code{x})
+    used with \code{scale = TRUE}, as in \code{\link{hb_area}}.
+  \item \code{fit}: Fitted INLA model object, in the units of the data as described in
+    \code{\link{hb_area}} (the NumPyro output for \code{jax_engine()}).
   \item \code{engine}, \code{engine_spec}: Engine name (\code{"inla"} or \code{"jax"}) and its settings.
   \item \code{draws}, \code{rhat_max}, \code{device}, \code{elapsed_seconds}: With
     \code{jax_engine()}, the domains x draws matrix of the domain means (if
@@ -143,10 +154,10 @@ Both engines fit the same model from the sampled units, with the same default pr
 return the same structure. The standard deviations of the domain effect and, for
 \code{"gaussian"}, of the unit errors have half-normal priors with scale \eqn{s_y}, the
 standard deviation of the sampled unit responses (scale 1 on the link scale for
-\code{"binomial"} and \code{"poisson"}), and the coefficients \eqn{N(0, 1000)} priors.
+\code{"binomial"} and \code{"poisson"}), and the coefficients
+\eqn{N(0, 1000)} priors on the scale of the standardised data (see \code{scale}).
 \code{jax_engine(priors = "weakly_informative")} uses half-normal(1) standard deviations and
-\eqn{N(0, 10^2)} coefficients (\eqn{N(0, 2.5^2)} for \code{"binomial"}) on the standardised
-scale instead. See \code{vignette("hb-priors", package = "fastsae")}. The domain means, SDs and 2.5\%/97.5\% quantiles are computed from the MCMC
+\eqn{N(0, 10^2)} coefficients (\eqn{N(0, 2.5^2)} for \code{"binomial"}) on that scale instead. See \code{vignette("hb-priors", package = "fastsae")}. The domain means, SDs and 2.5\%/97.5\% quantiles are computed from the MCMC
 draws; with \code{popsize_var} each draw of the Gaussian domain mean includes the mean error of
 the non-sampled units, \eqn{N(0, \sigma_e^2 / (N_d - n_d))} for that draw of \eqn{\sigma_e^2}
 (the INLA engine adds its posterior mean to the variance and gives a normal interval).

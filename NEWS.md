@@ -190,6 +190,20 @@ estimators of 0.1.0. The changes below are relative to fastsae 0.1.0 on CRAN.
 
 ### Default priors and INLA settings of the HB models
 
+* `hb_area()`, `hb_unit()` and `hb_twofold()` have an argument `scale`. With `scale = TRUE`
+  (default) they fit the model to y / sd(y) (Gaussian models) and to the columns of the design
+  matrix divided by their standard deviation, with both engines, and return everything in the
+  units of the data, so the results do not depend on those units. The coefficients get the
+  prior N(0, 1000) on that scale. On the raw data, INLA starts at an SD of 0.14 and N(0, 1000)
+  is informative for a response in large units or a covariate with a small SD: for simulated
+  expenditure in rupiah the 95% intervals covered none of the area means, in most fits without
+  a warning, and in millions of rupiah 94% (`benchmarks/validation/units_scale.R`). Priors set
+  by the user stay in the units of the data; one that cannot be converted, and the INLA
+  arguments `lincomb`, `selection` and (Gaussian) `control.mode`, stop with an error that points
+  to `scale = FALSE`, which fits the data as they are. The scales are returned in `scaling`.
+  `jax_engine()` also centres covariates far from 0 (a mean of more than 10 SDs, such as
+  calendar years), whose coefficients its prior on the intercept shrank, and the covariates of
+  `zi_formula`.
 * The random-effect standard deviations get a half-normal prior with the scale of the
   response, sd(y), for Gaussian models and half-normal(1) on the link scale otherwise, instead
   of INLA's PC prior $P(\sigma > 1) = 0.01$, which depends on the unit of the response (on

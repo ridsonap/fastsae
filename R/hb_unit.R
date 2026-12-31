@@ -50,6 +50,12 @@
 #'   fitted in INLA's \code{"classic"} mode, the binomial and Poisson models in INLA's default
 #'   \code{"compact"} mode (for them classic was much slower: 72 s against 2.6 s for 4000
 #'   binary units); \code{inla_engine(inla.mode = )} selects a mode.
+#' @param scale Logical. If \code{TRUE} (default), the model is fitted to the response divided by
+#'   its standard deviation (\code{family = "gaussian"} only) and to the
+#'   columns of the design matrix divided by theirs, and all results are returned in the units
+#'   of the data, so they do not depend on those units (rupiah or millions of rupiah, a
+#'   proportion or a percentage). \code{FALSE} fits the data as they are. See the section Units
+#'   of the data in \code{\link{hb_area}}.
 #' @param print_result Logical. If \code{TRUE} (default), prints a summary of results.
 #'
 #' @returns An object of class \code{c("fastsae_hb_unit", "fastsae_hb", "fastsae")} containing:
@@ -84,7 +90,10 @@
 #'   \item \code{family}: Response family used.
 #'   \item \code{spatial}: Spatial model type used.
 #'   \item \code{unsampled_domains}: Character vector of unsampled domain identifiers.
-#'   \item \code{fit}: Raw fitted INLA model object (the NumPyro output for \code{jax_engine()}).
+#'   \item \code{scaling}: Scales of the response (\code{y}) and of the design columns (\code{x})
+#'     used with \code{scale = TRUE}, as in \code{\link{hb_area}}.
+#'   \item \code{fit}: Fitted INLA model object, in the units of the data as described in
+#'     \code{\link{hb_area}} (the NumPyro output for \code{jax_engine()}).
 #'   \item \code{engine}, \code{engine_spec}: Engine name (\code{"inla"} or \code{"jax"}) and its settings.
 #'   \item \code{draws}, \code{rhat_max}, \code{device}, \code{elapsed_seconds}: With
 #'     \code{jax_engine()}, the domains x draws matrix of the domain means (if
@@ -112,10 +121,10 @@
 #' return the same structure. The standard deviations of the domain effect and, for
 #' \code{"gaussian"}, of the unit errors have half-normal priors with scale \eqn{s_y}, the
 #' standard deviation of the sampled unit responses (scale 1 on the link scale for
-#' \code{"binomial"} and \code{"poisson"}), and the coefficients \eqn{N(0, 1000)} priors.
+#' \code{"binomial"} and \code{"poisson"}), and the coefficients
+#' \eqn{N(0, 1000)} priors on the scale of the standardised data (see \code{scale}).
 #' \code{jax_engine(priors = "weakly_informative")} uses half-normal(1) standard deviations and
-#' \eqn{N(0, 10^2)} coefficients (\eqn{N(0, 2.5^2)} for \code{"binomial"}) on the standardised
-#' scale instead. See \code{vignette("hb-priors", package = "fastsae")}. The domain means, SDs and 2.5\%/97.5\% quantiles are computed from the MCMC
+#' \eqn{N(0, 10^2)} coefficients (\eqn{N(0, 2.5^2)} for \code{"binomial"}) on that scale instead. See \code{vignette("hb-priors", package = "fastsae")}. The domain means, SDs and 2.5\%/97.5\% quantiles are computed from the MCMC
 #' draws; with \code{popsize_var} each draw of the Gaussian domain mean includes the mean error of
 #' the non-sampled units, \eqn{N(0, \sigma_e^2 / (N_d - n_d))} for that draw of \eqn{\sigma_e^2}
 #' (the INLA engine adds its posterior mean to the variance and gives a normal interval).
@@ -185,9 +194,11 @@ hb_unit <- function(
   W = NULL,
   popnmean_xpop = NULL,
   engine = "inla",
+  scale = TRUE,
   print_result = TRUE
 ) {
   family <- match.arg(family)
+  .check_flag(scale, "scale")
   engine <- .resolve_inla_engine(
     engine, "hb_unit",
     defaults = list(
@@ -349,7 +360,7 @@ hb_unit <- function(
       n_sample = n_sample, y_s = y_s, dom_s = dom_s, all_domains = all_domains,
       Xpop_domain = Xpop_domain, popsize_var = popsize_var, family = family,
       spatial = spatial, adj_graph = adj_graph, unsampled_domains = unsampled_domains,
-      engine = engine, call = cl
+      engine = engine, scale = scale, call = cl
     )
     if (print_result) {
       print(result)
@@ -360,8 +371,18 @@ hb_unit <- function(
     return(invisible(result))
   }
 
+  # Units of the response and the covariates (sampled units); the priors are given in the
+  # unit of the response
+  rhs <- stats::reformulate(term_labels)
+  X_fit <- stats::model.matrix(rhs, stats::model.frame(rhs, combined_df, na.action = stats::na.pass))
+  sc <- .hb_scaling(scale, combined_df$y, X_fit, family)
+  design <- .inla_design(scale, X_fit, sc)
+  .check_scaled_inla_args(engine$inla_args, sc, design)
+  combined_df[names(design$data)] <- design$data
+  prior_prec <- .scale_prec_prior(prior_prec, sc$y, "prior_prec")
+
   # 7. Construct INLA formula
-  fixed_str <- paste(term_labels, collapse = " + ")
+  fixed_str <- paste(if (scale) design$cols else term_labels, collapse = " + ")
   rand_str <- switch(spatial,
     "none" = "f(..dom_id.., model = 'iid', hyper = list(prec = prior_prec))",
     "bym2" = paste0(
@@ -397,7 +418,7 @@ hb_unit <- function(
   # cornsoybean, depending on threads); start it at the REML estimates.
   if (family == "gaussian" && spatial == "none") {
     theta0 <- .hb_unit_reml_start(formuladata_s, term_labels, y_s, unit_dom_id, n_domains)
-    if (!is.null(theta0)) inla_args$control.mode <- list(theta = theta0, restart = TRUE)
+    if (!is.null(theta0)) inla_args$control.mode <- list(theta = theta0 + 2 * log(sc$y), restart = TRUE)
   }
   # INLA's default "compact" mode gave different county means and SDs on
   # identical calls (cornsoybean), with SDs 8-15% above the exact posterior
@@ -413,6 +434,8 @@ hb_unit <- function(
   }
   # inla_engine(...) settings override; control.* lists are merged
   inla_args <- utils::modifyList(inla_args, engine$inla_args)
+  inla_args$control.fixed <- .scale_control_fixed(inla_args$control.fixed, sc, design)
+  inla_args <- .scale_inla_args(inla_args, sc, "y")
 
   # 8. Fit INLA model
   fit <- tryCatch(
@@ -424,6 +447,8 @@ hb_unit <- function(
       ))
     }
   )
+
+  fit <- .unscale_inla_fit(fit, sc, design)
 
   # 9. Extract domain predictions
   pred_indices <- (n_sample + 1):nrow(combined_df)
@@ -460,7 +485,9 @@ hb_unit <- function(
     if (family == "gaussian") {
       obs_idx <- grep("Gaussian", names(fit$marginals.hyperpar))
       if (length(obs_idx) > 0) {
-        s2e_post <- INLA::inla.emarginal(function(x) 1 / x, fit$marginals.hyperpar[[obs_idx[1]]])
+        s2e_post <- .post_mean_variance(
+          fit, names(fit$marginals.hyperpar)[obs_idx[1]], fit$summary.hyperpar$mean[obs_idx[1]]
+        )
         n_r <- pop_size - samp_size
         var_r <- var_r + ifelse(!is.na(n_r) & n_r > 0, s2e_post / n_r, 0)
       }
@@ -598,6 +625,7 @@ hb_unit <- function(
     inla_mode_status = fit$mode$mode.status,
     level = "unit",
     formula = formula,
+    scaling = sc,
     fit = fit,
     engine = "inla",
     engine_spec = engine,
