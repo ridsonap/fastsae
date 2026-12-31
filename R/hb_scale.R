@@ -100,15 +100,21 @@
 #' search left the means of binomial, Poisson, beta and gamma models up to 0.16 posterior SD
 #' from those with SD(x) = 1.
 #' @param skip Columns that enter through another term (covariates with measurement error).
-#' @return NULL with `scale = FALSE`, otherwise `data` (a list of columns) and `cols`, their
-#'   names in the formula, named by the columns of `X`.
+#' @param always Also with `scale = FALSE`, where the columns keep their names if INLA can use
+#'   them in a formula (a `lincomb` of the user refers to them).
+#' @return NULL with `scale = FALSE` (unless `always`), otherwise `data` (a list of columns)
+#'   and `cols`, their names in the formula, named by the columns of `X`.
 #' @noRd
-.inla_design <- function(scale, X, sc, skip = NULL) {
-  if (!scale) {
+.inla_design <- function(scale, X, sc, skip = NULL, always = FALSE) {
+  if (!scale && !always) {
     return(NULL)
   }
   cols <- setdiff(names(sc$x), skip)
   name <- stats::setNames(sprintf("..x%d..", seq_along(cols)), cols)
+  if (!scale) {
+    keep <- cols == make.names(cols) & cols != "y" # y: the response
+    name[keep] <- cols[keep]
+  }
   list(data = stats::setNames(lapply(cols, function(v) unname(X[, v]) / sc$x[[v]]), name), cols = name)
 }
 

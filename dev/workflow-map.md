@@ -282,7 +282,7 @@ Prior default: `.default_prior_prec()` → `.half_normal_prec(.prior_sd_scale(y)
 flowchart TD
   A["hb_unit(formula, data, Xpop, ...)"] --> B["1. cek dependensi, .resolve_inla_engine()"]
   B --> C["2-3. validasi; sampel unit → y, X, domain"]
-  C --> D["4. rata-rata populasi per domain (.pop_means, .check_xpop_na)<br/>domain tak tersampel; Xpop tingkat unit diagregasi"]
+  C --> D["4. matriks desain sampel dan rata-rata populasi per kolom desain (.unit_design, .check_xpop_na)<br/>dari popnmean_xpop, Xpop tingkat unit (dirata-ratakan), atau Xpop tingkat domain; domain tak tersampel"]
   D --> E["5. pembobot spasial (.convert_spatial_weights)"]
   E --> F["6. data: baris sampel + satu baris prediksi per domain (y = NA)<br/>populasi terhingga: prediksi pada rata-rata bagian non-sampel"]
   F --> G{"engine"}

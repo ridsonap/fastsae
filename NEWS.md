@@ -140,7 +140,10 @@ estimators of 0.1.0. The changes below are relative to fastsae 0.1.0 on CRAN.
   (the non-sampled part is predicted at the mean covariates; -8% and -16% bias in a
   simulation) and `hb_unit()` warns; unbiased estimation needs unit-level population
   covariates (Molina and Rao, 2010). The responses are checked (0/1 for binomial,
-  non-negative integers for Poisson).
+  non-negative integers for Poisson). The population means are those of the columns of the
+  design matrix: factors, interactions, transformed covariates and formulas without an
+  intercept are averaged over a unit-level `Xpop`, and with one row per domain `Xpop` or
+  `popnmean_xpop` has to give the mean of `log(x)` and the shares of the levels of a factor.
 * `hb_twofold()`: the two-fold sub-area model with an iid, Besag or BYM2 area effect and an iid
   sub-area effect (Gaussian, binomial, Poisson), with weighted area aggregates in `df_area`
   (Gaussian: exact INLA linear combinations; binomial and Poisson: draws from the Gaussian
