@@ -4,18 +4,23 @@
 #' proposed by Battese, Harter, and Fuller (1988), which combines survey data
 #' (sample units) and auxiliary population information.
 #'
-#' @param formula An object of class `formula` describing the model.
+#' @param formula An object of class `formula` describing the model. Factors, interactions,
+#'   transformed covariates such as `log(x)` and a model without an intercept (`y ~ 0 + x`) are
+#'   allowed, `offset()` is not.
 #' @param unit_data A `data.frame` containing the unit-level survey data.
-#' @param Xpop A `data.frame` with one row per domain: the domain identifier
-#'   (`domain_var`), the population size (`popsize_var`) and the population means of the
-#'   covariates, in columns named as the covariates in `formula`. Domains in `Xpop` without
-#'   sampled units are predicted synthetically.
+#' @param Xpop A `data.frame` with the domain identifier (`domain_var`), the population size
+#'   (`popsize_var`) and the covariates: either one row per domain with their population means,
+#'   in columns named as the covariates in `formula`, or one row per population unit. See
+#'   Details for transformed covariates and factors. Every sampled domain must be in `Xpop`;
+#'   its domains without sampled units are predicted synthetically.
 #' @param domain_var A character string giving the column name for domain identifier.
-#' @param popsize_var A character string for population size variable.
+#' @param popsize_var A character string for population size variable. In a unit-level `Xpop`
+#'   it has the same value in all rows of a domain.
 #' @param method Fitting method: "REML" (default) or "ML".
 #' @param popnmean_xpop Optional matrix or data frame of the population means of the
-#'   covariates (one row per domain, in the order of `Xpop`, columns as in the design matrix,
-#'   with or without the intercept); if `NULL`, they are taken from `Xpop`.
+#'   covariates: one row per domain, in the order in which the domains appear in `Xpop`, with
+#'   the columns of the design matrix (matched by name if all names are there, otherwise by
+#'   position, with or without the intercept). If `NULL` (default), they are taken from `Xpop`.
 #' @param B Number of bootstrap replicates for MSE (if mse_type = "bootstrap").
 #' @param mse_type MSE estimator: \code{"bootstrap"} (default; parametric bootstrap of
 #'   Gonzalez-Manteiga et al. (2008), as in \code{sae::pbmseBHF()}) or \code{"none"} (no MSE;
@@ -38,6 +43,15 @@
 #' and domain means. The estimates are those of \code{lme4::lmer} and
 #' \code{sae::eblupBHF} up to the optimiser tolerance of those packages. The
 #' standard errors in \code{estcoef} are from \eqn{(X'\hat V^{-1}X)^{-1}}.
+#'
+#' The model is linear in the columns of the design matrix, so the EBLUP of a domain mean
+#' needs the population mean of each column: for `log(x)` the mean of the logarithms, not the
+#' logarithm of the mean of `x`, and for a factor the share of each level. They are computed if
+#' `Xpop` holds the population units. With one row per domain, `Xpop` needs them in columns
+#' named after the design matrix (such as `log(x)`, or `regionB` for level B of `region`). A
+#' term is computed from the means of the covariates only if this gives its mean, as for
+#' `I(x / 1000)` or a factor that is constant within the domains; otherwise the function stops
+#' and names the missing columns.
 #'
 #' The bootstrap MSE refits the model in each replicate with the same code and
 #' runs replicates in parallel (\code{n_threads}); random draws are generated
@@ -108,46 +122,22 @@ eblup_bhf <- function(
   }
   mse_type <- match.arg(mse_type, choices = c("bootstrap", "none"))
   compute_mse <- mse_type == "bootstrap"
+  .check_no_offset(stats::terms(formula, data = unit_data))
 
-  # --- data preparation ---
-  formuladata <- stats::model.frame(formula, na.action = stats::na.omit, unit_data)
-  dom <- .get_variable(unit_data, domain_var)
-  if (!is.null(attr(formuladata, "na.action"))) {
-    dom <- dom[-attr(formuladata, "na.action")]
-  }
-  selectdom <- unique(dom)
-
-  # --- build design matrix and response ---
-  ys <- stats::model.response(formuladata)
-  Xs <- stats::model.matrix(formula, formuladata)
-
-  # --- prepare population data sorted to match selectdom ---
-  pop_dom <- .get_variable(Xpop, domain_var)
-  selectdom <- unique(c(selectdom, pop_dom))
-  dom_int <- match(dom, selectdom) - 1L
+  # --- sampled units, population means and sizes ---
+  prepared <- .bhf_data(formula, unit_data, Xpop, domain_var, popsize_var, popnmean_xpop)
+  ys <- prepared$ys
+  Xs <- prepared$Xs
+  dom <- prepared$dom
+  dom_int <- prepared$dom_int
+  selectdom <- prepared$selectdom
+  meanxpop <- prepared$meanxpop
+  popnsize <- prepared$popnsize
 
   # --- fit the nested error model (REML/ML, profiled in s2u/s2e; C++) ---
   fit <- .bhf_fit(Xs, ys, dom_int, length(selectdom), method)
   betaest <- matrix(fit$beta, ncol = 1, dimnames = list(colnames(Xs), NULL))
   upred <- .bhf_upred(fit, selectdom)
-
-  Xpop <- Xpop[order(match(pop_dom, selectdom)), , drop = FALSE]
-  popnsize <- .get_variable(Xpop, popsize_var)
-
-  if (is.null(popnmean_xpop)) {
-    formula_noy <- stats::reformulate(attr(stats::terms(formula), "term.labels"))
-    meanxpop <- .pop_means(formula_noy, Xpop)
-  } else {
-    meanxpop <- as.matrix(popnmean_xpop)
-    if (ncol(meanxpop) == ncol(Xs) - 1 && "(Intercept)" %in% colnames(Xs)) {
-      meanxpop <- cbind(`(Intercept)` = 1, meanxpop)
-    }
-  }
-
-  if (ncol(meanxpop) != ncol(Xs)) {
-    cli::cli_abort("Number of columns in auxiliary population means ({ncol(meanxpop)}) must match design matrix ({ncol(Xs)}).")
-  }
-  .check_xpop_na(meanxpop, .get_variable(Xpop, domain_var))
 
   sigma2_u <- fit$sigma2_u
   sigma2_e <- fit$sigma2_e
@@ -188,11 +178,11 @@ eblup_bhf <- function(
       Xpop = Xpop,
       domain_var = domain_var,
       popsize_var = popsize_var,
-      meanxpop = meanxpop,
       method = method,
       B = B,
       n_threads = n_threads,
-      seed = seed
+      seed = seed,
+      prepared = prepared
     ))
 
     mse_df <- data.frame(
@@ -280,6 +270,66 @@ eblup_bhf <- function(
   c(loglikelihood = loglik, AIC = -2 * loglik + 2 * k, BIC = -2 * loglik + k * log(n))
 }
 
+#' Sampled units, population means of the design columns and population sizes
+#'
+#' The domains are the sampled ones in the order of `unit_data`, then the others in the
+#' order of `Xpop`. The means come from `.unit_design()`, as in hb_unit().
+#' @return List: `ys`, `Xs`, `dom` and `dom_int` (0-based index of the domain) of the
+#'   sampled units, and `selectdom`, `meanxpop` and `popnsize` by domain.
+#' @noRd
+.bhf_data <- function(formula, unit_data, Xpop, domain_var, popsize_var, popnmean_xpop = NULL) {
+  # logical covariates are 0/1, so that Xpop can hold their shares
+  covariates <- all.vars(stats::delete.response(stats::terms(formula, data = unit_data)))
+  unit_data <- .logical_to_numeric(unit_data, covariates)
+  Xpop <- .logical_to_numeric(Xpop, covariates)
+
+  # --- sampled units ---
+  mf <- stats::model.frame(formula, na.action = stats::na.omit, unit_data, drop.unused.levels = TRUE)
+  dom <- .get_variable(unit_data, domain_var)
+  if (!is.null(attr(mf, "na.action"))) {
+    dom <- dom[-attr(mf, "na.action")]
+    unit_data <- unit_data[-attr(mf, "na.action"), , drop = FALSE]
+  }
+
+  # --- domains, in the order of Xpop ---
+  pop_dom <- .get_variable(Xpop, domain_var)
+  all_domains <- unique(pop_dom)
+  dom_id <- match(as.character(dom), as.character(all_domains))
+  if (anyNA(dom_id)) {
+    cli::cli_abort(
+      "The following domain(s) in {.arg unit_data} are missing from {.arg Xpop}: {paste(unique(dom[is.na(dom_id)]), collapse = ', ')}",
+      call = NULL
+    )
+  }
+  pop_id <- match(pop_dom, all_domains)
+  design <- .unit_design(mf, unit_data, dom_id, Xpop, pop_id, length(all_domains), popnmean_xpop)
+  .check_xpop_na(design$population, all_domains)
+  .check_unit_finite(design$sample, "unit_data")
+  .check_unit_finite(design$population, "Xpop")
+
+  popnsize <- .get_variable(Xpop, popsize_var)
+  first <- match(all_domains, pop_dom)
+  varies <- unique(pop_dom[which(popnsize != popnsize[first][pop_id])])
+  if (length(varies) > 0) {
+    cli::cli_abort(
+      "The population size {.arg popsize_var} differs between the rows of a domain in {.arg Xpop}: {.val {utils::head(varies, 10)}}.",
+      call = NULL
+    )
+  }
+
+  # --- sampled domains first ---
+  ord <- unique(c(dom_id, seq_along(all_domains)))
+  list(
+    ys = stats::model.response(mf),
+    Xs = design$sample,
+    dom = dom,
+    dom_int = match(dom_id, ord) - 1L,
+    selectdom = all_domains[ord],
+    meanxpop = design$population[ord, , drop = FALSE],
+    popnsize = as.numeric(popnsize[first][ord])
+  )
+}
+
 #' Fit the nested error model by REML/ML (C++, profiled likelihood)
 #' @noRd
 .bhf_fit <- function(Xs, ys, dom_int, n_dom, method) {
@@ -316,40 +366,19 @@ eblup_bhf <- function(
   B = 100,
   n_threads = 1,
   seed = -1,
-  meanxpop = NULL
+  prepared = .bhf_data(formula, unit_data, Xpop, domain_var, popsize_var)
 ) {
   method <- match.arg(method, choices = c("REML", "ML"))
 
-  # --- data preparation ---
-  formuladata <- stats::model.frame(formula, na.action = stats::na.omit, unit_data)
-  dom <- .get_variable(unit_data, domain_var)
-  if (!is.null(attr(formuladata, "na.action"))) {
-    dom <- dom[-attr(formuladata, "na.action")]
-  }
-  selectdom <- unique(dom)
-
-  # --- build design matrix and response ---
-  ys <- stats::model.response(formuladata)
-  Xs <- stats::model.matrix(formula, formuladata)
-
-  # --- prepare population data sorted to match selectdom ---
-  pop_dom <- .get_variable(Xpop, domain_var)
-  selectdom <- unique(c(selectdom, pop_dom))
-  Xpop <- Xpop[order(match(pop_dom, selectdom)), , drop = FALSE]
-  popnsize <- .get_variable(Xpop, popsize_var)
-  dom_int <- match(dom, selectdom) - 1L
-
-  # Use the same population means as the point estimate (incl. a user-supplied
-  # popnmean_xpop), so that the bootstrap targets the same estimator.
-  if (is.null(meanxpop)) {
-    formula_noy <- stats::reformulate(attr(stats::terms(formula), "term.labels"))
-    meanxpop <- .pop_means(formula_noy, Xpop)
-    if (ncol(meanxpop) == ncol(Xs) - 1 && "(Intercept)" %in% colnames(Xs)) {
-      meanxpop <- cbind(`(Intercept)` = 1, meanxpop)
-    }
-  }
-  meanxpop <- as.matrix(meanxpop)
-  storage.mode(meanxpop) <- "double"
+  # eblup_bhf() passes the data of the point estimate (incl. the means of popnmean_xpop),
+  # so that the bootstrap targets the same estimator
+  ys <- prepared$ys
+  Xs <- prepared$Xs
+  dom <- prepared$dom
+  dom_int <- prepared$dom_int
+  selectdom <- prepared$selectdom
+  meanxpop <- prepared$meanxpop
+  popnsize <- prepared$popnsize
 
   # --- initial fit and EBLUP ---
   fit <- .bhf_fit(Xs, ys, dom_int, length(selectdom), method)

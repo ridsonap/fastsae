@@ -142,6 +142,7 @@ spatial_test <- function(
   vardir_vec <- if (inherits(vardir, "gvf_smooth")) vardir$smooth_vardir else .get_variable(data, vardir)
 
   mf <- stats::model.frame(formula, data, na.action = stats::na.pass)
+  .check_no_offset(attr(mf, "terms"))
   y <- stats::model.response(mf, "numeric")
   X <- stats::model.matrix(attr(mf, "terms"), mf)
   sampled <- !is.na(y)

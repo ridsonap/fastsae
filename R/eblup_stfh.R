@@ -268,6 +268,7 @@ eblup_stfh <- function(
 
   # All cells (NA response = unsampled cell)
   mf <- stats::model.frame(formula, data, na.action = stats::na.pass)
+  .check_no_offset(attr(mf, "terms"))
   y <- stats::model.response(mf, "numeric")
 
   sb_info <- NULL

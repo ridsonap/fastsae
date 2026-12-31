@@ -410,13 +410,22 @@ utils::globalVariables(c("density", ".data"))
   .check_design(X[sampled, , drop = FALSE], paste0("sampled ", unit, "s"))
 }
 
-#' Population means of the auxiliary variables, one row per domain
+#' Stop on offset() in a formula
 #'
-#' Rows with a missing mean are kept (model.matrix() would drop them and
-#' misalign the domains) and rejected by .check_xpop_na().
+#' model.matrix() has no column for an offset, so the models would leave it out silently.
+#' @param terms_x Formula or terms object.
+#' @param arg Name of the argument that holds the formula.
+#' @param exposure Does the function have an argument `exposure` for counts?
 #' @noRd
-.pop_means <- function(formula_noy, Xpop) {
-  stats::model.matrix(formula_noy, stats::model.frame(formula_noy, Xpop, na.action = stats::na.pass))
+.check_no_offset <- function(terms_x, arg = "formula", exposure = FALSE, call = parent.frame()) {
+  if (is.null(attr(stats::terms(terms_x), "offset"))) {
+    return(invisible(TRUE))
+  }
+  cli::cli_abort(c(
+    "{.fn offset} is not supported in {.arg {arg}}.",
+    "i" = "In a linear model, subtract the offset from the response and add its (population) mean to the estimates.",
+    "i" = if (exposure) "For counts, give the expected counts or population sizes in {.arg exposure}."
+  ), call = call)
 }
 
 #' Check the population means of the unit-level models for missing values

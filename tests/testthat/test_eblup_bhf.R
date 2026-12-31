@@ -212,7 +212,7 @@ test_that("eblup_bhf works with popnmean_xpop and handles all options", {
       popsize_var = "PopnSegments",
       print_result = FALSE
     ),
-    "Number of columns in auxiliary population means"
+    "popnmean_xpop.* must be numeric with one row per domain"
   )
 
   # 3. Direct cpp call covering empty domain / warn_domains and error stops
@@ -419,4 +419,94 @@ test_that("eblup_bhf() reports the full log-likelihood, AIC and BIC of lme4", {
   expect_equal(fit$goodness[["loglikelihood"]], as.numeric(stats::logLik(ref)), tolerance = 1e-5)
   expect_equal(fit$goodness[["AIC"]], stats::AIC(ref), tolerance = 1e-5)
   expect_equal(fit$goodness[["BIC"]], stats::BIC(ref), tolerance = 1e-5)
+})
+
+# ============================================================================
+# Tests: the population means are those of the design matrix (see also hb_unit())
+# ============================================================================
+bhf_fit <- function(formula, d, Xpop, ..., mse_type = "none") {
+  # warns about the domain without a sample
+  suppressWarnings(eblup_bhf(formula, d$sample, Xpop, "dom", "N", mse_type = mse_type, print_result = FALSE, ...))
+}
+
+test_that("eblup_bhf() averages transformed covariates and factors over the population units", {
+  d <- unit_formula_data()
+  by_hand <- bhf_fit(y ~ lx + gb, d, d$means, mse_type = "bootstrap", B = 5, seed = 1)
+  own <- d$means
+  own[["log(x)"]] <- own$lx
+  for (Xpop in list(d$pop, own)) {
+    fit <- bhf_fit(y ~ log(x) + g, d, Xpop, mse_type = "bootstrap", B = 5, seed = 1)
+    expect_equal(rownames(fit$estcoef), c("(Intercept)", "log(x)", "gb"))
+    expect_equal(fit$df_eblup, by_hand$df_eblup)
+  }
+  # neither the log of the mean of x nor one level of g per domain
+  expect_error(bhf_fit(y ~ log(x) + gb, d, d$means), "population means of .*log\\(x\\)")
+  expect_error(bhf_fit(y ~ lx + g, d, transform(d$means, g = "a", gb = NULL)), "population means of .*gb")
+})
+
+test_that("eblup_bhf() agrees with sae for transformed covariates and without an intercept", {
+  d <- unit_formula_data()
+  s <- d$sample
+  ref <- function(formula, means) {
+    quiet(sae::eblupBHF(formula,
+      dom = dom, selectdom = 1:14, meanxpop = d$means[1:14, c("dom", means)],
+      popnsize = d$means[1:14, c("dom", "N")], data = s
+    ))
+  }
+  fit <- bhf_fit(y ~ log(x), d, d$pop)
+  sae_log <- ref(y ~ log(x), "lx")
+  expect_equal(fit$df_eblup$eblup[1:14], sae_log$eblup$eblup, tolerance = 1e-5)
+  fit0 <- bhf_fit(y ~ 0 + x, d, d$means)
+  expect_equal(rownames(fit0$estcoef), "x")
+  sae_0 <- ref(y ~ 0 + x, "x")
+  expect_equal(fit0$estcoef$beta, unname(as.numeric(sae_0$fit$fixed)), tolerance = 1e-5)
+  expect_equal(fit0$df_eblup$eblup[1:14], sae_0$eblup$eblup, tolerance = 1e-5)
+})
+
+test_that("eblup_bhf() takes popnmean_xpop and the sizes in the order of Xpop", {
+  d <- unit_formula_data()
+  d$means$N <- 40 + d$means$dom
+  ref <- bhf_fit(y ~ lx + gb, d, d$means, mse_type = "bootstrap", B = 3, seed = 1)$df_eblup
+  rev_means <- d$means[15:1, ]
+  P <- rev_means[c("lx", "gb")]
+  for (means in list(P, as.matrix(P), unname(as.matrix(P)), cbind(1, as.matrix(P)), P[2:1])) {
+    fit <- bhf_fit(y ~ log(x) + gb, d, rev_means[c("dom", "N")],
+      popnmean_xpop = if (is.null(colnames(means))) means else stats::setNames(as.data.frame(means), sub("^lx$", "log(x)", colnames(means))),
+      mse_type = "bootstrap", B = 3, seed = 1
+    )
+    expect_equal(fit$df_eblup, ref)
+  }
+  # sizes as a vector
+  fit <- suppressWarnings(eblup_bhf(y ~ lx + gb, d$sample, rev_means, "dom", rev_means$N,
+    mse_type = "none", print_result = FALSE
+  ))
+  expect_equal(fit$df_eblup$eblup, ref$eblup)
+})
+
+test_that("eblup_bhf() names a sampled domain that is missing in Xpop", {
+  d <- unit_formula_data()
+  expect_error(bhf_fit(y ~ x, d, d$means[-3, ]), "missing from .*Xpop.*: 3")
+})
+
+test_that("eblup_bhf() uses the size column of a unit-level Xpop", {
+  d <- unit_formula_data()
+  # a frame of 40 units per domain that stands for a larger population
+  d$pop$N <- 1000
+  d$means$N <- 1000
+  expect_equal(bhf_fit(y ~ lx, d, d$pop)$df_eblup$eblup, bhf_fit(y ~ lx, d, d$means)$df_eblup$eblup)
+  d$pop$N[2] <- 999
+  expect_error(bhf_fit(y ~ lx, d, d$pop), "population size .*differs .*: 1")
+})
+
+test_that("eblup_bhf() fits a model with an intercept only", {
+  d <- unit_formula_data()
+  fit <- bhf_fit(y ~ 1, d, d$means)
+  skip_if_not_installed("lme4")
+  ref <- lme4::lmer(y ~ 1 + (1 | dom), d$sample, control = lme4::lmerControl(optCtrl = list(rhoend = 1e-10)))
+  expect_equal(fit$estcoef$beta, unname(lme4::fixef(ref)), tolerance = 1e-5)
+  # N = 40, n = 8: 8 observed units and 32 predicted ones
+  pred <- lme4::fixef(ref) + lme4::ranef(ref)$dom[, 1]
+  ybar <- as.numeric(tapply(d$sample$y, d$sample$dom, mean))
+  expect_equal(fit$df_eblup$eblup[1:14], 0.2 * ybar + 0.8 * pred, tolerance = 1e-5)
+  expect_equal(fit$df_eblup$eblup[15], unname(lme4::fixef(ref)), tolerance = 1e-5)
 })

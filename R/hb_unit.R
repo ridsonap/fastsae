@@ -266,12 +266,7 @@ hb_unit <- function(
   if (length(attr(stats::terms(formula), "term.labels")) == 0) {
     cli::cli_abort("Formula must contain at least one predictor variable.")
   }
-  if (!is.null(attr(stats::terms(formula), "offset"))) {
-    cli::cli_abort(c(
-      "{.fn hb_unit} does not support {.fn offset} in {.arg formula}.",
-      "i" = "For {.code family = \"gaussian\"}, subtract it from the response and add its population mean to the estimates."
-    ))
-  }
+  .check_no_offset(formula)
   # logical covariates are 0/1, so that Xpop can hold their shares
   covariates <- all.vars(stats::delete.response(stats::terms(formula)))
   unit_data <- .logical_to_numeric(unit_data, covariates)

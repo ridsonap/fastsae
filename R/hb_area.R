@@ -118,7 +118,8 @@
 #' \eqn{\sigma_k} moved the means by up to 0.22 SD. The JAX engine samples them.
 #'
 #' @param formula An object of class \code{formula} specifying the fixed-effects model
-#'   (e.g., \code{y ~ x1 + x2}).
+#'   (e.g., \code{y ~ x1 + x2}). \code{offset()} is not supported; expected counts go in
+#'   \code{exposure}.
 #' @param data A \code{data.frame} containing the area-level data (one row per area, or per
 #'   area and period). Areas without a direct estimate (unsampled areas) are kept as rows
 #'   with \code{NA} response and their covariates; they are predicted from the model. An
@@ -783,6 +784,7 @@ hb_area <- function(
 
   # 2. Model frame & Response validation
   mf <- stats::model.frame(formula, data, na.action = stats::na.pass)
+  .check_no_offset(attr(mf, "terms"), exposure = TRUE)
   y <- stats::model.response(mf)
 
   # Validate optional inputs
@@ -1730,6 +1732,7 @@ hb_area <- function(
     cli::cli_abort("{.arg zi_formula} must be a one-sided formula, such as {.code ~ 1} or {.code ~ urban}.")
   }
   mf <- stats::model.frame(zi_formula, data, na.action = stats::na.pass)
+  .check_no_offset(attr(mf, "terms"), "zi_formula")
   Z <- stats::model.matrix(attr(mf, "terms"), mf)
   if (ncol(Z) == 0L) {
     cli::cli_abort("{.arg zi_formula} has no terms; use {.code ~ 1} for one zero-inflation probability.")

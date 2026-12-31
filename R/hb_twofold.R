@@ -11,7 +11,8 @@
 #' estimation.
 #'
 #' @param formula An object of class \code{formula} specifying the fixed-effects model
-#'   (e.g., \code{y ~ x1 + x2}).
+#'   (e.g., \code{y ~ x1 + x2}). \code{offset()} is not supported; expected counts go in
+#'   \code{exposure}.
 #' @param vardir Character string or vector specifying direct sampling variances
 #'   (\eqn{\psi_{ij}}) for continuous (Gaussian) responses. Required when \code{family = "gaussian"}.
 #' @param domain Character string, column name, or vector referencing the primary area identifier
@@ -259,6 +260,7 @@ hb_twofold <- function(
 
   # 2. Extract Response and Design Matrix
   mf <- stats::model.frame(formula, data, na.action = stats::na.pass)
+  .check_no_offset(attr(mf, "terms"), exposure = TRUE)
   y <- stats::model.response(mf)
   term_labels <- attr(stats::terms(formula), "term.labels")
 
