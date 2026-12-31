@@ -205,6 +205,14 @@ test_that("hb_unit() predicts the non-sampled units at their means of the design
   expect_equal(X[21:25, "log(x)"], mean_rest(log(rest$x)), ignore_attr = TRUE)
   expect_equal(X[21:25, "gb"], mean_rest(rest$g == "b"), ignore_attr = TRUE)
   expect_equal(X[21:25, "(Intercept)"], rep(1, 5), ignore_attr = TRUE)
+
+  # the sizes are those of the column, not the number of rows of a domain
+  d$pop$N <- 1000
+  d$means$N <- 1000
+  expect_equal(
+    backend_design(y ~ x, d$sample, d$pop, popsize_var = "N"),
+    backend_design(y ~ x, d$sample, d$means, popsize_var = "N")
+  )
 })
 
 test_that("domain-level Xpop: transformed covariates and factors need their own means", {

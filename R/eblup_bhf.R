@@ -15,7 +15,7 @@
 #'   its domains without sampled units are predicted synthetically.
 #' @param domain_var A character string giving the column name for domain identifier.
 #' @param popsize_var A character string for population size variable. In a unit-level `Xpop`
-#'   it has the same value in all rows of a domain.
+#'   it has the same value in all rows of a domain; its rows are not counted.
 #' @param method Fitting method: "REML" (default) or "ML".
 #' @param popnmean_xpop Optional matrix or data frame of the population means of the
 #'   covariates: one row per domain, in the order in which the domains appear in `Xpop`, with
@@ -307,15 +307,7 @@ eblup_bhf <- function(
   .check_unit_finite(design$sample, "unit_data")
   .check_unit_finite(design$population, "Xpop")
 
-  popnsize <- .get_variable(Xpop, popsize_var)
-  first <- match(all_domains, pop_dom)
-  varies <- unique(pop_dom[which(popnsize != popnsize[first][pop_id])])
-  if (length(varies) > 0) {
-    cli::cli_abort(
-      "The population size {.arg popsize_var} differs between the rows of a domain in {.arg Xpop}: {.val {utils::head(varies, 10)}}.",
-      call = NULL
-    )
-  }
+  popnsize <- .domain_sizes(.get_variable(Xpop, popsize_var), pop_id, all_domains)
 
   # --- sampled domains first ---
   ord <- unique(c(dom_id, seq_along(all_domains)))
@@ -326,7 +318,7 @@ eblup_bhf <- function(
     dom_int = match(dom_id, ord) - 1L,
     selectdom = all_domains[ord],
     meanxpop = design$population[ord, , drop = FALSE],
-    popnsize = as.numeric(popnsize[first][ord])
+    popnsize = popnsize[ord]
   )
 }
 

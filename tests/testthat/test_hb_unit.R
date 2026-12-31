@@ -573,3 +573,22 @@ test_that("hb_unit() uses popnmean_xpop", {
   # f_d ybar_s + (1 - f_d) (...): the population mean enters with weight 1 in all
   expect_equal(fit1$df_hb$hb - fit$df_hb$hb, rep(slope, 15), tolerance = 0.01)
 })
+
+test_that("hb_unit() uses the size column of a unit-level Xpop", {
+  skip_if_no_inla()
+  d <- unit_formula_data()
+  # a frame of 40 units per domain that stands for a larger population
+  d$pop$N <- 1000
+  d$means$N <- 1000
+  units <- unit_fit(y ~ lx, d, d$pop)$df_hb
+  means <- unit_fit(y ~ lx, d, d$means)$df_hb
+  expect_equal(units$pop_size, rep(1000, 15))
+  expect_equal(units$hb, means$hb, tolerance = 1e-4)
+  expect_equal(units$sd, means$sd, tolerance = 1e-3)
+  expect_equal(units$estimated_total, 1000 * units$hb)
+  # one size per domain, also if some rows lack it
+  for (bad in c(999, NA)) {
+    d$pop$N[2] <- bad
+    expect_error(unit_fit(y ~ lx, d, d$pop), "population size .*differs .*: 1")
+  }
+})

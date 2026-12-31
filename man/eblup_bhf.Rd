@@ -36,7 +36,7 @@ its domains without sampled units are predicted synthetically.}
 \item{domain_var}{A character string giving the column name for domain identifier.}
 
 \item{popsize_var}{A character string for population size variable. In a unit-level \code{Xpop}
-it has the same value in all rows of a domain.}
+it has the same value in all rows of a domain; its rows are not counted.}
 
 \item{method}{Fitting method: "REML" (default) or "ML".}
 

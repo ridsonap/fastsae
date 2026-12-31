@@ -494,8 +494,10 @@ test_that("eblup_bhf() uses the size column of a unit-level Xpop", {
   d$pop$N <- 1000
   d$means$N <- 1000
   expect_equal(bhf_fit(y ~ lx, d, d$pop)$df_eblup$eblup, bhf_fit(y ~ lx, d, d$means)$df_eblup$eblup)
-  d$pop$N[2] <- 999
-  expect_error(bhf_fit(y ~ lx, d, d$pop), "population size .*differs .*: 1")
+  for (bad in c(999, NA)) {
+    d$pop$N[2] <- bad
+    expect_error(bhf_fit(y ~ lx, d, d$pop), "population size .*differs .*: 1")
+  }
 })
 
 test_that("eblup_bhf() fits a model with an intercept only", {
