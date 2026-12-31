@@ -229,7 +229,12 @@ relative to fastsae 0.1.0 on CRAN.
   [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
   warns; unbiased estimation needs unit-level population covariates
   (Molina and Rao, 2010). The responses are checked (0/1 for binomial,
-  non-negative integers for Poisson).
+  non-negative integers for Poisson). The population means are those of
+  the columns of the design matrix: factors, interactions, transformed
+  covariates and formulas without an intercept are averaged over a
+  unit-level `Xpop`, and with one row per domain `Xpop` or
+  `popnmean_xpop` has to give the mean of `log(x)` and the shares of the
+  levels of a factor.
 - [`hb_twofold()`](https://ridsonap.is-a.dev/fastsae/reference/hb_twofold.md):
   the two-fold sub-area model with an iid, Besag or BYM2 area effect and
   an iid sub-area effect (Gaussian, binomial, Poisson), with weighted

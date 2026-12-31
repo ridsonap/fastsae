@@ -332,6 +332,15 @@ fit_hbu1$df_hb[fit_hbu1$df_hb$domain == 1, c("domain", "samp_size", "hb", "sd")]
 Rata-rata populasi di `Xpop` harus lengkap. Rata-rata yang hilang
 menimbulkan galat, karena prediksi untuk *county* tersebut akan keliru.
 [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
+memprediksi pada rata-rata kolom matriks desain: untuk `log(x)` di
+formula, yang dibutuhkan adalah rata-rata populasi dari `log(x)`, bukan
+logaritma dari rata-ratanya, dan untuk faktor adalah proporsi setiap
+kategori. Nilai-nilai ini dihitung otomatis bila `Xpop` berisi unit
+populasi. Bila tidak, `Xpop` harus memuatnya dalam kolom dengan nama
+seperti di matriks desain (misalnya `log(x)`), dan
+[`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
+berhenti dengan galat bila kolom tersebut tidak ada.
+[`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
 juga dapat mengestimasi respons binomial dan Poisson (`family`) serta
 efek *county* spasial (`spatial = "bym2"` atau `"besag"` dengan matriks
 kedekatan `W`). Untuk respons binomial dan Poisson, rata-rata *county*

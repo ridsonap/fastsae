@@ -427,7 +427,15 @@ populasinya, baik oleh <code><a href="../../reference/eblup_bhf.html">eblup_bhf(
 <span><span class="co">#&gt; 1      1         0 119.4832 11.07135</span></span></code></pre></div>
 <p>Rata-rata populasi di <code>Xpop</code> harus lengkap. Rata-rata yang
 hilang menimbulkan galat, karena prediksi untuk <em>county</em> tersebut
-akan keliru. <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> juga dapat mengestimasi respons
+akan keliru. <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> memprediksi pada rata-rata kolom
+matriks desain: untuk <code>log(x)</code> di formula, yang dibutuhkan
+adalah rata-rata populasi dari <code>log(x)</code>, bukan logaritma dari
+rata-ratanya, dan untuk faktor adalah proporsi setiap kategori.
+Nilai-nilai ini dihitung otomatis bila <code>Xpop</code> berisi unit
+populasi. Bila tidak, <code>Xpop</code> harus memuatnya dalam kolom
+dengan nama seperti di matriks desain (misalnya <code>log(x)</code>),
+dan <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> berhenti dengan galat bila kolom tersebut
+tidak ada. <code><a href="../../reference/hb_unit.html">hb_unit()</a></code> juga dapat mengestimasi respons
 binomial dan Poisson (<code>family</code>) serta efek <em>county</em>
 spasial (<code>spatial = "bym2"</code> atau <code>"besag"</code> dengan
 matriks kedekatan <code>W</code>). Untuk respons binomial dan Poisson,

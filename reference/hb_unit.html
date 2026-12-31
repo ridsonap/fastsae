@@ -123,7 +123,9 @@ population adjustments.</p>
 
 <dl><dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
 <dd><p>An object of class <code>formula</code> specifying the unit-level
-fixed-effects model (e.g., <code>y ~ x1 + x2</code>).</p></dd>
+fixed-effects model (e.g., <code>y ~ x1 + x2</code>). Factors, interactions, transformed
+covariates such as <code>log(x)</code> and a model without an intercept (<code>y ~ 0 + x</code>) are
+allowed, <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> is not.</p></dd>
 
 
 <dt id="arg-unit-data">unit_data<a class="anchor" aria-label="anchor" href="#arg-unit-data"></a></dt>
@@ -133,7 +135,8 @@ fixed-effects model (e.g., <code>y ~ x1 + x2</code>).</p></dd>
 <dt id="arg-xpop">Xpop<a class="anchor" aria-label="anchor" href="#arg-xpop"></a></dt>
 <dd><p>A <code>data.frame</code> containing auxiliary population information for all
 domains (either domain population means or unit-level population records). Must contain
-the domain identifier specified by <code>domain_var</code>.</p></dd>
+the domain identifier specified by <code>domain_var</code>. See Details for transformed
+covariates and factors.</p></dd>
 
 
 <dt id="arg-domain-var">domain_var<a class="anchor" aria-label="anchor" href="#arg-domain-var"></a></dt>
@@ -171,8 +174,11 @@ match the total number of unique domains in <code>Xpop</code>. Required when <co
 
 
 <dt id="arg-popnmean-xpop">popnmean_xpop<a class="anchor" aria-label="anchor" href="#arg-popnmean-xpop"></a></dt>
-<dd><p>Optional matrix or data frame of auxiliary population means per domain.
-If <code>NULL</code> (default), means are extracted directly from <code>Xpop</code>.</p></dd>
+<dd><p>Optional matrix or data frame of the population means of the
+covariates: one row per domain, in the order in which the domains appear in <code>Xpop</code>,
+with the columns of the design matrix (matched by name if all names are there, otherwise by
+position, with or without the intercept). If <code>NULL</code> (default), they are taken from
+<code>Xpop</code>.</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
@@ -243,7 +249,15 @@ of the data in <code><a href="hb_area.html">hb_area</a></code>.</p></dd>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>Non-Gaussian families.</strong> The non-sampled part of a domain mean is predicted at the
+    <p><strong>Population means.</strong> The domain means are predicted at the population means of the
+columns of the design matrix (Battese, Harter and Fuller, 1988). For a transformed covariate
+this is the mean of <code>log(x)</code>, not the logarithm of the mean of <code>x</code>, and for a factor
+the share of each level. With unit-level records in <code>Xpop</code> they are computed from
+the records. With one row per domain, <code>Xpop</code> needs a column with the name of each such
+column (<code>`log(x)`</code>, <code>gb</code> for level <code>b</code> of <code>g</code>); a term is computed from the
+covariates in <code>Xpop</code> only if this gives its mean, as for <code>I(x / 1000)</code> or a factor
+that is constant within the domains, and is an error otherwise.</p>
+<p><strong>Non-Gaussian families.</strong> The non-sampled part of a domain mean is predicted at the
 mean covariates of the non-sampled units, \(g^{-1}(\bar x_{d,r}^\top\beta + u_d)\). For the
 identity link of <code>"gaussian"</code> this is the mean of \(x_j^\top\beta + u_d\) over the
 units. For the logit and log links of <code>"binomial"</code> and <code>"poisson"</code> it is not: the

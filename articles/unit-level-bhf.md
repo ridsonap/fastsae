@@ -314,6 +314,15 @@ fit_hbu1$df_hb[fit_hbu1$df_hb$domain == 1, c("domain", "samp_size", "hb", "sd")]
 The population means in `Xpop` must be complete: a missing mean is an
 error, since the prediction of that county would be wrong.
 [`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
+predicts at the means of the columns of the design matrix: for `log(x)`
+in the formula it needs the population mean of `log(x)`, not the
+logarithm of the mean, and for a factor the share of each level. It
+computes them if `Xpop` holds the population units; otherwise `Xpop`
+needs them in columns named after the design matrix (such as `log(x)`),
+and
+[`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
+stops if they are missing.
+[`hb_unit()`](https://ridsonap.is-a.dev/fastsae/reference/hb_unit.md)
 also fits binomial and Poisson responses (`family`) and a spatial county
 effect (`spatial = "bym2"` or `"besag"` with a proximity matrix `W`).
 For binomial and Poisson responses the county means are predicted at the

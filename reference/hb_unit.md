@@ -33,7 +33,10 @@ hb_unit(
 - formula:
 
   An object of class `formula` specifying the unit-level fixed-effects
-  model (e.g., `y ~ x1 + x2`).
+  model (e.g., `y ~ x1 + x2`). Factors, interactions, transformed
+  covariates such as `log(x)` and a model without an intercept
+  (`y ~ 0 + x`) are allowed,
+  [`offset()`](https://rdrr.io/r/stats/offset.html) is not.
 
 - unit_data:
 
@@ -44,7 +47,7 @@ hb_unit(
   A `data.frame` containing auxiliary population information for all
   domains (either domain population means or unit-level population
   records). Must contain the domain identifier specified by
-  `domain_var`.
+  `domain_var`. See Details for transformed covariates and factors.
 
 - domain_var:
 
@@ -98,8 +101,11 @@ hb_unit(
 
 - popnmean_xpop:
 
-  Optional matrix or data frame of auxiliary population means per
-  domain. If `NULL` (default), means are extracted directly from `Xpop`.
+  Optional matrix or data frame of the population means of the
+  covariates: one row per domain, in the order in which the domains
+  appear in `Xpop`, with the columns of the design matrix (matched by
+  name if all names are there, otherwise by position, with or without
+  the intercept). If `NULL` (default), they are taken from `Xpop`.
 
 - engine:
 
@@ -218,6 +224,17 @@ containing:
 - `call`: Matched function call.
 
 ## Details
+
+**Population means.** The domain means are predicted at the population
+means of the columns of the design matrix (Battese, Harter and Fuller,
+1988). For a transformed covariate this is the mean of `log(x)`, not the
+logarithm of the mean of `x`, and for a factor the share of each level.
+With unit-level records in `Xpop` they are computed from the records.
+With one row per domain, `Xpop` needs a column with the name of each
+such column (`` `log(x)` ``, `gb` for level `b` of `g`); a term is
+computed from the covariates in `Xpop` only if this gives its mean, as
+for `I(x / 1000)` or a factor that is constant within the domains, and
+is an error otherwise.
 
 **Non-Gaussian families.** The non-sampled part of a domain mean is
 predicted at the mean covariates of the non-sampled units, \\g^{-1}(\bar
